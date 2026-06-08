@@ -13,8 +13,12 @@
   },
   "scripts": {
     "test": "formatted",
-    "bundle": "esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --inject:src/polyfills.js",
+    "build:css": "tailwindcss -i ./src/input.css -o ./src/static/tailwind.css",
+    "build:css:watch": "tailwindcss -i ./src/input.css -o ./src/static/tailwind.css --watch",
+    "bundle": "npm run build:css && esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --inject:src/polyfills.js",
+    "bundle:watch": "esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --inject:src/polyfills.js --watch=forever",
     "start": "npm run bundle && electron .",
+    "dev": "concurrently -k -n css,js,electron -c cyan,green,white \"npm run build:css:watch\" \"npm run bundle:watch\" \"sleep 2 && electron .\"",
     "build": "npm run bundle && electron-builder",
     "build:win32": "npm run bundle && electron-builder --win",
     "build:mac": "npm run bundle && electron-builder --mac",
@@ -41,16 +45,18 @@
     "nprogress": "^0.2.0",
     "tldjs": "^2.3.2",
     "vkey": "^1.0.1",
-    "vxv": "^3.1.6",
     "xou": "^2.0.2"
   },
   "devDependencies": {
+    "concurrently": "^10.0.3",
     "electron": "^39.2.7",
     "electron-builder": "^26.0.12",
     "electron-reload": "^2.0.0-alpha.1",
+    "electronmon": "^2.0.4",
     "esbuild": "^0.27.3",
     "formatted": "^1.0.0",
     "process": "^0.11.10",
+    "tailwindcss": "^3.4.19",
     "url": "^0.11.4",
     "util": "^0.12.5"
   },

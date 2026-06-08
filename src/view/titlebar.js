@@ -1,9 +1,6 @@
 const html = require('xou');
-const vxv = require('vxv');
 const vkey = require('vkey');
 const betterUrl = require('./utils/betterURL');
-
-// require('electron-titlebar');
 
 const icons = {
   back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
@@ -14,95 +11,9 @@ const icons = {
   history: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
 };
 
-const topbarStyle = vxv`
-width: 100%;
--webkit-app-region: drag;
-z-index: 9999;
-position: relative;
-
-& .bar {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  padding-top: 14px; /* Increase top padding for traffic lights */
-  height: 54px;      /* Taller header */
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: 80px; 
-  padding-right: 24px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03); /* Soft, deep shadow */
-  border-bottom: 1px solid rgba(0,0,0,0.05); /* Very subtle border */
-}
-
-& .controls {
-  display: flex;
-  align-items: center;
-  gap: 12px; /* More breathing room */
-  -webkit-app-region: no-drag;
-}
-
-& .btn {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: #5f6368;
-  padding: 8px; /* Larger hit area */
-  border-radius: 8px; /* Softer corners */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  
-  &:hover {
-    background: rgba(0,0,0,0.06);
-    color: #000;
-    transform: translateY(-1px); /* Micro-interaction */
-  }
-  
-  &:active {
-    transform: translateY(0px);
-  }
-}
-
-& .input-container {
-  flex: 1;
-  text-align: center;
-  margin: 0 24px;
-}
-
-& .input {
-  text-align: center;
-  background: #f1f3f4;
-  color: #202124;
-  padding: 10px 20px;
-  width: 100%;
-  max-width: 600px;
-  border: 1px solid transparent;
-  border-radius: 12px; /* Modern curve */
-  outline: none;
-  font-size: 13px;
-  font-weight: 500;
-  transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
-  -webkit-app-region: no-drag;
-  box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
-
-  &:hover {
-    background: #e8eaed;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
-  }
-
-  &:focus {
-    background: white;
-    border-color: #1a73e8; /* Accent color focus */
-    box-shadow: 0 2px 8px rgba(26,115,232,0.15);
-    text-align: left;
-    padding-left: 20px;
-  }
-}
-`;
+const btnClass = 'bg-transparent border-none cursor-pointer text-gray-500 dark:text-gray-400 p-2 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-black dark:hover:text-white hover:-translate-y-px active:translate-y-0';
 
 module.exports = (emitter, state) => {
-  // Tooltip map
   const tooltips = {
     back: 'Go Back',
     forward: 'Go Forward',
@@ -112,36 +23,31 @@ module.exports = (emitter, state) => {
     history: 'View History'
   };
 
-  // Helper to create button with icon
   const btn = (iconName, action) => {
-    // Create a temporary container to parse the SVG string
     const div = document.createElement('div');
     div.innerHTML = icons[iconName];
     const svg = div.firstChild;
 
-    return html`<button class="btn" onclick=${action} title="${tooltips[iconName] || iconName}">
+    return html`<button class="${btnClass}" onclick=${action} title="${tooltips[iconName] || iconName}">
       ${svg}
     </button>`;
   };
 
   const element = html`<div>
-    <div id="titlebar" class="${topbarStyle}">
-      <div class="bar">
-        <!-- Left Controls -->
-        <div class="controls">
+    <div id="titlebar" class="w-full z-[9999] relative select-none">
+      <div class="bar flex items-center justify-between pl-20  bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-b border-black/5 dark:border-white/5 shadow-sm border-red-500">
+        <div class="controls flex items-center gap-3 select-none">
           ${btn('back', () => emitter.emit('webview-back'))}
           ${btn('forward', () => emitter.emit('webview-forward'))}
           ${btn('reload', () => emitter.emit('webview-reload'))}
           ${btn('home', () => emitter.emit('webview-home'))}
         </div>
 
-        <!-- Address Bar -->
-        <div class="input-container">
-          <input type="text" class="input urlbar" value="${state.url}">
+        <div class="flex-1 text-center mx-6">
+          <input type="text" class="urlbar text-center bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-5   w-full max-w-[600px] border border-transparent rounded-xl outline-none text-sm  transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] select-auto shadow-inner hover:bg-gray-200 dark:hover:bg-gray-700 focus:bg-white dark:focus:bg-gray-900 focus:border-blue-600 dark:focus:border-blue-400 focus:shadow-[0_2px_8px_rgba(26,115,232,0.15)] dark:focus:shadow-[0_2px_8px_rgba(66,133,244,0.3)] focus:text-left" value="${state.url}">
         </div>
 
-        <!-- Right Controls -->
-        <div class="controls">
+        <div class="controls flex items-center gap-3 select-none">
           ${btn('newTab', () => emitter.emit('tabs-create'))}
           ${btn('history', () => emitter.emit('history-toggle'))}
         </div>
@@ -151,7 +57,6 @@ module.exports = (emitter, state) => {
 
   document.body.appendChild(element);
 
-  // Address Bar Logic
   emitter.on('titlebar-title-updated', () => {
     if (!state.hovering) {
       const urlbar = document.querySelector('.urlbar');
@@ -172,7 +77,6 @@ module.exports = (emitter, state) => {
 
   const urlInput = document.querySelector('.urlbar');
 
-  // ✅ FIX: Add null check for urlInput
   if (!urlInput) {
     console.error('URL input element not found');
     return;

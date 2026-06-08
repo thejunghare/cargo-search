@@ -75,6 +75,13 @@ module.exports = (emitter, state) => {
       return;
     }
 
+    // Command/Ctrl + Shift + T: Cycle theme
+    if (isCmdOrCtrl && isShift && key === 't') {
+      ev.preventDefault();
+      emitter.emit('theme-cycle');
+      return;
+    }
+
     // Command/Ctrl + 1-9: Switch to tab
     if (isCmdOrCtrl && !isShift && key >= '1' && key <= '9') {
       ev.preventDefault();

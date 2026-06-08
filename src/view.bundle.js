@@ -220,6 +220,39 @@
     }
   });
 
+  // src/view/theme.js
+  var require_theme = __commonJS({
+    "src/view/theme.js"(exports, module) {
+      init_polyfills();
+      var STORAGE_KEY = "cargo-theme-pref";
+      module.exports = (emitter2, state2) => {
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const applyTheme = (pref) => {
+          let isDark;
+          if (pref === "system") {
+            isDark = mq.matches;
+          } else {
+            isDark = pref === "dark";
+          }
+          document.documentElement.classList.toggle("dark", isDark);
+          state2.effectiveTheme = isDark ? "dark" : "light";
+          emitter2.emit("theme-changed", state2.effectiveTheme);
+        };
+        state2.themePref = localStorage.getItem(STORAGE_KEY) || "system";
+        applyTheme(state2.themePref);
+        mq.addEventListener("change", () => {
+          if (state2.themePref === "system") applyTheme("system");
+        });
+        emitter2.on("theme-cycle", () => {
+          const cycle = { light: "dark", dark: "system", system: "light" };
+          state2.themePref = cycle[state2.themePref];
+          localStorage.setItem(STORAGE_KEY, state2.themePref);
+          applyTheme(state2.themePref);
+        });
+      };
+    }
+  });
+
   // node_modules/hyperscript-attribute-to-property/index.js
   var require_hyperscript_attribute_to_property = __commonJS({
     "node_modules/hyperscript-attribute-to-property/index.js"(exports, module) {
@@ -1258,1423 +1291,6 @@
       init_polyfills();
       module.exports = typeof window !== "undefined" ? require_lib() : require_xou_server();
       module.exports.update = require_nanomorph();
-    }
-  });
-
-  // node_modules/vxv-hash/dist/vxv-hash.umd.js
-  var require_vxv_hash_umd = __commonJS({
-    "node_modules/vxv-hash/dist/vxv-hash.umd.js"(exports, module) {
-      init_polyfills();
-      !(function(e, n) {
-        "object" == typeof exports && "undefined" != typeof module ? n() : "function" == typeof define && define.amd ? define(n) : n();
-      })(0, function() {
-        module.exports = function(e) {
-          var n = 0, o = e.length, t = 0;
-          if (o > 0) for (; t < o; ) n = (n << 5) - n + e.charCodeAt(t++) | 0;
-          return Math.abs(n);
-        };
-      });
-    }
-  });
-
-  // node_modules/vxv-insert/dist/vxv-insert.umd.js
-  var require_vxv_insert_umd = __commonJS({
-    "node_modules/vxv-insert/dist/vxv-insert.umd.js"(exports, module) {
-      init_polyfills();
-      !(function(e, t) {
-        "object" == typeof exports && "undefined" != typeof module ? t() : "function" == typeof define && define.amd ? define(t) : t();
-      })(0, function() {
-        module.exports = function(e, t) {
-          if ("object" == typeof window && null == window.document.querySelector("._vxv_" + t)) {
-            var n = window.document.createElement("style");
-            n.setAttribute("type", "text/css"), n.setAttribute("class", "_vxv_ _vxv_" + t), n.innerHTML = e, window.document.head.appendChild(n);
-          }
-        };
-      });
-    }
-  });
-
-  // node_modules/stylis/stylis.js
-  var require_stylis = __commonJS({
-    "node_modules/stylis/stylis.js"(exports, module) {
-      init_polyfills();
-      (function(factory) {
-        typeof exports === "object" && typeof module !== "undefined" ? module["exports"] = factory(null) : typeof define === "function" && define["amd"] ? define(factory(null)) : window["stylis"] = factory(null);
-      })(
-        /** @param {*=} options */
-        function factory(options) {
-          "use strict";
-          var nullptn = /^\0+/g;
-          var formatptn = /[\0\r\f]/g;
-          var colonptn = /: */g;
-          var cursorptn = /zoo|gra/;
-          var transformptn = /([,: ])(transform)/g;
-          var animationptn = /,+\s*(?![^(]*[)])/g;
-          var propertiesptn = / +\s*(?![^(]*[)])/g;
-          var elementptn = / *[\0] */g;
-          var selectorptn = /,\r+?/g;
-          var andptn = /([\t\r\n ])*\f?&/g;
-          var escapeptn = /:global\(((?:[^\(\)\[\]]*|\[.*\]|\([^\(\)]*\))*)\)/g;
-          var invalidptn = /\W+/g;
-          var keyframeptn = /@(k\w+)\s*(\S*)\s*/;
-          var plcholdrptn = /::(place)/g;
-          var readonlyptn = /:(read-only)/g;
-          var beforeptn = /\s+(?=[{\];=:>])/g;
-          var afterptn = /([[}=:>])\s+/g;
-          var tailptn = /(\{[^{]+?);(?=\})/g;
-          var whiteptn = /\s{2,}/g;
-          var pseudoptn = /([^\(])(:+) */g;
-          var writingptn = /[svh]\w+-[tblr]{2}/;
-          var gradientptn = /([\w-]+t\()/g;
-          var supportsptn = /\(\s*(.*)\s*\)/g;
-          var propertyptn = /([\s\S]*?);/g;
-          var selfptn = /-self|flex-/g;
-          var pseudofmt = /[^]*?(:[rp][el]a[\w-]+)[^]*/;
-          var trimptn = /[ \t]+$/;
-          var dimensionptn = /stretch|:\s*\w+\-(?:conte|avail)/;
-          var imgsrcptn = /([^-])(image-set\()/;
-          var webkit = "-webkit-";
-          var moz = "-moz-";
-          var ms = "-ms-";
-          var SEMICOLON = 59;
-          var CLOSEBRACES = 125;
-          var OPENBRACES = 123;
-          var OPENPARENTHESES = 40;
-          var CLOSEPARENTHESES = 41;
-          var OPENBRACKET = 91;
-          var CLOSEBRACKET = 93;
-          var NEWLINE = 10;
-          var CARRIAGE = 13;
-          var TAB = 9;
-          var AT = 64;
-          var SPACE = 32;
-          var AND = 38;
-          var DASH = 45;
-          var UNDERSCORE = 95;
-          var STAR = 42;
-          var COMMA = 44;
-          var COLON = 58;
-          var SINGLEQUOTE = 39;
-          var DOUBLEQUOTE = 34;
-          var FOWARDSLASH = 47;
-          var GREATERTHAN = 62;
-          var PLUS = 43;
-          var TILDE = 126;
-          var NULL = 0;
-          var FORMFEED = 12;
-          var VERTICALTAB = 11;
-          var KEYFRAME = 107;
-          var MEDIA = 109;
-          var SUPPORTS = 115;
-          var PLACEHOLDER = 112;
-          var READONLY = 111;
-          var IMPORT = 105;
-          var CHARSET = 99;
-          var DOCUMENT = 100;
-          var PAGE = 112;
-          var column = 1;
-          var line = 1;
-          var pattern = 0;
-          var cascade = 1;
-          var prefix = 1;
-          var escape2 = 1;
-          var compress = 0;
-          var semicolon = 0;
-          var preserve = 0;
-          var array = [];
-          var plugins = [];
-          var plugged = 0;
-          var should = null;
-          var POSTS = -2;
-          var PREPS = -1;
-          var UNKWN = 0;
-          var PROPS = 1;
-          var BLCKS = 2;
-          var ATRUL = 3;
-          var unkwn = 0;
-          var keyed = 1;
-          var key = "";
-          var nscopealt = "";
-          var nscope = "";
-          function compile(parent, current, body, id, depth) {
-            var bracket = 0;
-            var comment = 0;
-            var parentheses = 0;
-            var quote = 0;
-            var first = 0;
-            var second = 0;
-            var code = 0;
-            var tail = 0;
-            var trail = 0;
-            var peak = 0;
-            var counter = 0;
-            var context = 0;
-            var atrule = 0;
-            var pseudo = 0;
-            var caret = 0;
-            var format = 0;
-            var insert = 0;
-            var invert = 0;
-            var length = 0;
-            var eof = body.length;
-            var eol = eof - 1;
-            var char = "";
-            var chars = "";
-            var child = "";
-            var out = "";
-            var children = "";
-            var flat = "";
-            var selector;
-            var result;
-            while (caret < eof) {
-              code = body.charCodeAt(caret);
-              if (caret === eol) {
-                if (comment + quote + parentheses + bracket !== 0) {
-                  if (comment !== 0) {
-                    code = comment === FOWARDSLASH ? NEWLINE : FOWARDSLASH;
-                  }
-                  quote = parentheses = bracket = 0;
-                  eof++;
-                  eol++;
-                }
-              }
-              if (comment + quote + parentheses + bracket === 0) {
-                if (caret === eol) {
-                  if (format > 0) {
-                    chars = chars.replace(formatptn, "");
-                  }
-                  if (chars.trim().length > 0) {
-                    switch (code) {
-                      case SPACE:
-                      case TAB:
-                      case SEMICOLON:
-                      case CARRIAGE:
-                      case NEWLINE: {
-                        break;
-                      }
-                      default: {
-                        chars += body.charAt(caret);
-                      }
-                    }
-                    code = SEMICOLON;
-                  }
-                }
-                if (insert === 1) {
-                  switch (code) {
-                    // false flags
-                    case OPENBRACES:
-                    case CLOSEBRACES:
-                    case SEMICOLON:
-                    case DOUBLEQUOTE:
-                    case SINGLEQUOTE:
-                    case OPENPARENTHESES:
-                    case CLOSEPARENTHESES:
-                    case COMMA: {
-                      insert = 0;
-                    }
-                    // ignore
-                    case TAB:
-                    case CARRIAGE:
-                    case NEWLINE:
-                    case SPACE: {
-                      break;
-                    }
-                    // valid
-                    default: {
-                      insert = 0;
-                      length = caret;
-                      first = code;
-                      caret--;
-                      code = SEMICOLON;
-                      while (length < eof) {
-                        switch (body.charCodeAt(length++)) {
-                          case NEWLINE:
-                          case CARRIAGE:
-                          case SEMICOLON: {
-                            ++caret;
-                            code = first;
-                            length = eof;
-                            break;
-                          }
-                          case COLON: {
-                            if (format > 0) {
-                              ++caret;
-                              code = first;
-                            }
-                          }
-                          case OPENBRACES: {
-                            length = eof;
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-                switch (code) {
-                  case OPENBRACES: {
-                    chars = chars.trim();
-                    first = chars.charCodeAt(0);
-                    counter = 1;
-                    length = ++caret;
-                    while (caret < eof) {
-                      switch (code = body.charCodeAt(caret)) {
-                        case OPENBRACES: {
-                          counter++;
-                          break;
-                        }
-                        case CLOSEBRACES: {
-                          counter--;
-                          break;
-                        }
-                        case FOWARDSLASH: {
-                          switch (second = body.charCodeAt(caret + 1)) {
-                            // /*, //
-                            case STAR:
-                            case FOWARDSLASH: {
-                              caret = delimited(second, caret, eol, body);
-                            }
-                          }
-                          break;
-                        }
-                        // given "[" === 91 & "]" === 93 hence forth 91 + 1 + 1 === 93
-                        case OPENBRACKET: {
-                          code++;
-                        }
-                        // given "(" === 40 & ")" === 41 hence forth 40 + 1 === 41
-                        case OPENPARENTHESES: {
-                          code++;
-                        }
-                        // quote tail delimiter is identical to the head delimiter hence noop,
-                        // fallthrough clauses have been shifted to the correct tail delimiter
-                        case DOUBLEQUOTE:
-                        case SINGLEQUOTE: {
-                          while (caret++ < eol) {
-                            if (body.charCodeAt(caret) === code) {
-                              break;
-                            }
-                          }
-                        }
-                      }
-                      if (counter === 0) {
-                        break;
-                      }
-                      caret++;
-                    }
-                    child = body.substring(length, caret);
-                    if (first === NULL) {
-                      first = (chars = chars.replace(nullptn, "").trim()).charCodeAt(0);
-                    }
-                    switch (first) {
-                      // @at-rule
-                      case AT: {
-                        if (format > 0) {
-                          chars = chars.replace(formatptn, "");
-                        }
-                        second = chars.charCodeAt(1);
-                        switch (second) {
-                          case DOCUMENT:
-                          case MEDIA:
-                          case SUPPORTS:
-                          case DASH: {
-                            selector = current;
-                            break;
-                          }
-                          default: {
-                            selector = array;
-                          }
-                        }
-                        child = compile(current, selector, child, second, depth + 1);
-                        length = child.length;
-                        if (preserve > 0 && length === 0) {
-                          length = chars.length;
-                        }
-                        if (plugged > 0) {
-                          selector = select(array, chars, invert);
-                          result = proxy(ATRUL, child, selector, current, line, column, length, second, depth, id);
-                          chars = selector.join("");
-                          if (result !== void 0) {
-                            if ((length = (child = result.trim()).length) === 0) {
-                              second = 0;
-                              child = "";
-                            }
-                          }
-                        }
-                        if (length > 0) {
-                          switch (second) {
-                            case SUPPORTS: {
-                              chars = chars.replace(supportsptn, supports);
-                            }
-                            case DOCUMENT:
-                            case MEDIA:
-                            case DASH: {
-                              child = chars + "{" + child + "}";
-                              break;
-                            }
-                            case KEYFRAME: {
-                              chars = chars.replace(keyframeptn, "$1 $2" + (keyed > 0 ? key : ""));
-                              child = chars + "{" + child + "}";
-                              if (prefix === 1 || prefix === 2 && vendor("@" + child, 3)) {
-                                child = "@" + webkit + child + "@" + child;
-                              } else {
-                                child = "@" + child;
-                              }
-                              break;
-                            }
-                            default: {
-                              child = chars + child;
-                              if (id === PAGE) {
-                                child = (out += child, "");
-                              }
-                            }
-                          }
-                        } else {
-                          child = "";
-                        }
-                        break;
-                      }
-                      // selector
-                      default: {
-                        child = compile(current, select(current, chars, invert), child, id, depth + 1);
-                      }
-                    }
-                    children += child;
-                    context = 0;
-                    insert = 0;
-                    pseudo = 0;
-                    format = 0;
-                    invert = 0;
-                    atrule = 0;
-                    chars = "";
-                    child = "";
-                    code = body.charCodeAt(++caret);
-                    break;
-                  }
-                  case CLOSEBRACES:
-                  case SEMICOLON: {
-                    chars = (format > 0 ? chars.replace(formatptn, "") : chars).trim();
-                    if ((length = chars.length) > 1) {
-                      if (pseudo === 0) {
-                        first = chars.charCodeAt(0);
-                        if (first === DASH || first > 96 && first < 123) {
-                          length = (chars = chars.replace(" ", ":")).length;
-                        }
-                      }
-                      if (plugged > 0) {
-                        if ((result = proxy(PROPS, chars, current, parent, line, column, out.length, id, depth, id)) !== void 0) {
-                          if ((length = (chars = result.trim()).length) === 0) {
-                            chars = "\0\0";
-                          }
-                        }
-                      }
-                      first = chars.charCodeAt(0);
-                      second = chars.charCodeAt(1);
-                      switch (first) {
-                        case NULL: {
-                          break;
-                        }
-                        case AT: {
-                          if (second === IMPORT || second === CHARSET) {
-                            flat += chars + body.charAt(caret);
-                            break;
-                          }
-                        }
-                        default: {
-                          if (chars.charCodeAt(length - 1) === COLON) {
-                            break;
-                          }
-                          out += property(chars, first, second, chars.charCodeAt(2));
-                        }
-                      }
-                    }
-                    context = 0;
-                    insert = 0;
-                    pseudo = 0;
-                    format = 0;
-                    invert = 0;
-                    chars = "";
-                    code = body.charCodeAt(++caret);
-                    break;
-                  }
-                }
-              }
-              switch (code) {
-                case CARRIAGE:
-                case NEWLINE: {
-                  if (comment + quote + parentheses + bracket + semicolon === 0) {
-                    switch (peak) {
-                      case CLOSEPARENTHESES:
-                      case SINGLEQUOTE:
-                      case DOUBLEQUOTE:
-                      case AT:
-                      case TILDE:
-                      case GREATERTHAN:
-                      case STAR:
-                      case PLUS:
-                      case FOWARDSLASH:
-                      case DASH:
-                      case COLON:
-                      case COMMA:
-                      case SEMICOLON:
-                      case OPENBRACES:
-                      case CLOSEBRACES: {
-                        break;
-                      }
-                      default: {
-                        if (pseudo > 0) {
-                          insert = 1;
-                        }
-                      }
-                    }
-                  }
-                  if (comment === FOWARDSLASH) {
-                    comment = 0;
-                  } else if (cascade + context === 0 && id !== KEYFRAME && chars.length > 0) {
-                    format = 1;
-                    chars += "\0";
-                  }
-                  if (plugged * unkwn > 0) {
-                    proxy(UNKWN, chars, current, parent, line, column, out.length, id, depth, id);
-                  }
-                  column = 1;
-                  line++;
-                  break;
-                }
-                case SEMICOLON:
-                case CLOSEBRACES: {
-                  if (comment + quote + parentheses + bracket === 0) {
-                    column++;
-                    break;
-                  }
-                }
-                default: {
-                  column++;
-                  char = body.charAt(caret);
-                  switch (code) {
-                    case TAB:
-                    case SPACE: {
-                      if (quote + bracket + comment === 0) {
-                        switch (tail) {
-                          case COMMA:
-                          case COLON:
-                          case TAB:
-                          case SPACE: {
-                            char = "";
-                            break;
-                          }
-                          default: {
-                            if (code !== SPACE) {
-                              char = " ";
-                            }
-                          }
-                        }
-                      }
-                      break;
-                    }
-                    // escape breaking control characters
-                    case NULL: {
-                      char = "\\0";
-                      break;
-                    }
-                    case FORMFEED: {
-                      char = "\\f";
-                      break;
-                    }
-                    case VERTICALTAB: {
-                      char = "\\v";
-                      break;
-                    }
-                    // &
-                    case AND: {
-                      if (quote + comment + bracket === 0 && cascade > 0) {
-                        invert = 1;
-                        format = 1;
-                        char = "\f" + char;
-                      }
-                      break;
-                    }
-                    // ::p<l>aceholder, l
-                    // :read-on<l>y, l
-                    case 108: {
-                      if (quote + comment + bracket + pattern === 0 && pseudo > 0) {
-                        switch (caret - pseudo) {
-                          // ::placeholder
-                          case 2: {
-                            if (tail === PLACEHOLDER && body.charCodeAt(caret - 3) === COLON) {
-                              pattern = tail;
-                            }
-                          }
-                          // :read-only
-                          case 8: {
-                            if (trail === READONLY) {
-                              pattern = trail;
-                            }
-                          }
-                        }
-                      }
-                      break;
-                    }
-                    // :<pattern>
-                    case COLON: {
-                      if (quote + comment + bracket === 0) {
-                        pseudo = caret;
-                      }
-                      break;
-                    }
-                    // selectors
-                    case COMMA: {
-                      if (comment + parentheses + quote + bracket === 0) {
-                        format = 1;
-                        char += "\r";
-                      }
-                      break;
-                    }
-                    // quotes
-                    case DOUBLEQUOTE:
-                    case SINGLEQUOTE: {
-                      if (comment === 0) {
-                        quote = quote === code ? 0 : quote === 0 ? code : quote;
-                      }
-                      break;
-                    }
-                    // attributes
-                    case OPENBRACKET: {
-                      if (quote + comment + parentheses === 0) {
-                        bracket++;
-                      }
-                      break;
-                    }
-                    case CLOSEBRACKET: {
-                      if (quote + comment + parentheses === 0) {
-                        bracket--;
-                      }
-                      break;
-                    }
-                    // functions
-                    case CLOSEPARENTHESES: {
-                      if (quote + comment + bracket === 0) {
-                        parentheses--;
-                      }
-                      break;
-                    }
-                    case OPENPARENTHESES: {
-                      if (quote + comment + bracket === 0) {
-                        if (context === 0) {
-                          switch (tail * 2 + trail * 3) {
-                            // :matches
-                            case 533: {
-                              break;
-                            }
-                            // :global, :not, :nth-child etc...
-                            default: {
-                              counter = 0;
-                              context = 1;
-                            }
-                          }
-                        }
-                        parentheses++;
-                      }
-                      break;
-                    }
-                    case AT: {
-                      if (comment + parentheses + quote + bracket + pseudo + atrule === 0) {
-                        atrule = 1;
-                      }
-                      break;
-                    }
-                    // block/line comments
-                    case STAR:
-                    case FOWARDSLASH: {
-                      if (quote + bracket + parentheses > 0) {
-                        break;
-                      }
-                      switch (comment) {
-                        // initialize line/block comment context
-                        case 0: {
-                          switch (code * 2 + body.charCodeAt(caret + 1) * 3) {
-                            // //
-                            case 235: {
-                              comment = FOWARDSLASH;
-                              break;
-                            }
-                            // /*
-                            case 220: {
-                              length = caret;
-                              comment = STAR;
-                              break;
-                            }
-                          }
-                          break;
-                        }
-                        // end block comment context
-                        case STAR: {
-                          if (code === FOWARDSLASH && tail === STAR && length + 2 !== caret) {
-                            if (body.charCodeAt(length + 2) === 33) {
-                              out += body.substring(length, caret + 1);
-                            }
-                            char = "";
-                            comment = 0;
-                          }
-                        }
-                      }
-                    }
-                  }
-                  if (comment === 0) {
-                    if (cascade + quote + bracket + atrule === 0 && id !== KEYFRAME && code !== SEMICOLON) {
-                      switch (code) {
-                        case COMMA:
-                        case TILDE:
-                        case GREATERTHAN:
-                        case PLUS:
-                        case CLOSEPARENTHESES:
-                        case OPENPARENTHESES: {
-                          if (context === 0) {
-                            switch (tail) {
-                              case TAB:
-                              case SPACE:
-                              case NEWLINE:
-                              case CARRIAGE: {
-                                char = char + "\0";
-                                break;
-                              }
-                              default: {
-                                char = "\0" + char + (code === COMMA ? "" : "\0");
-                              }
-                            }
-                            format = 1;
-                          } else {
-                            switch (code) {
-                              case OPENPARENTHESES: {
-                                if (pseudo + 7 === caret && tail === 108) {
-                                  pseudo = 0;
-                                }
-                                context = ++counter;
-                                break;
-                              }
-                              case CLOSEPARENTHESES: {
-                                if ((context = --counter) === 0) {
-                                  format = 1;
-                                  char += "\0";
-                                }
-                                break;
-                              }
-                            }
-                          }
-                          break;
-                        }
-                        case TAB:
-                        case SPACE: {
-                          switch (tail) {
-                            case NULL:
-                            case OPENBRACES:
-                            case CLOSEBRACES:
-                            case SEMICOLON:
-                            case COMMA:
-                            case FORMFEED:
-                            case TAB:
-                            case SPACE:
-                            case NEWLINE:
-                            case CARRIAGE: {
-                              break;
-                            }
-                            default: {
-                              if (context === 0) {
-                                format = 1;
-                                char += "\0";
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                    chars += char;
-                    if (code !== SPACE && code !== TAB) {
-                      peak = code;
-                    }
-                  }
-                }
-              }
-              trail = tail;
-              tail = code;
-              caret++;
-            }
-            length = out.length;
-            if (preserve > 0) {
-              if (length === 0 && children.length === 0 && current[0].length === 0 === false) {
-                if (id !== MEDIA || current.length === 1 && (cascade > 0 ? nscopealt : nscope) === current[0]) {
-                  length = current.join(",").length + 2;
-                }
-              }
-            }
-            if (length > 0) {
-              selector = cascade === 0 && id !== KEYFRAME ? isolate(current) : current;
-              if (plugged > 0) {
-                result = proxy(BLCKS, out, selector, parent, line, column, length, id, depth, id);
-                if (result !== void 0 && (out = result).length === 0) {
-                  return flat + out + children;
-                }
-              }
-              out = selector.join(",") + "{" + out + "}";
-              if (prefix * pattern !== 0) {
-                if (prefix === 2 && !vendor(out, 2))
-                  pattern = 0;
-                switch (pattern) {
-                  // ::read-only
-                  case READONLY: {
-                    out = out.replace(readonlyptn, ":" + moz + "$1") + out;
-                    break;
-                  }
-                  // ::placeholder
-                  case PLACEHOLDER: {
-                    out = out.replace(plcholdrptn, "::" + webkit + "input-$1") + out.replace(plcholdrptn, "::" + moz + "$1") + out.replace(plcholdrptn, ":" + ms + "input-$1") + out;
-                    break;
-                  }
-                }
-                pattern = 0;
-              }
-            }
-            return flat + out + children;
-          }
-          function select(parent, current, invert) {
-            var selectors = current.trim().split(selectorptn);
-            var out = selectors;
-            var length = selectors.length;
-            var l = parent.length;
-            switch (l) {
-              // 0-1 parent selectors
-              case 0:
-              case 1: {
-                for (var i = 0, selector = l === 0 ? "" : parent[0] + " "; i < length; ++i) {
-                  out[i] = scope(selector, out[i], invert, l).trim();
-                }
-                break;
-              }
-              // >2 parent selectors, nested
-              default: {
-                for (var i = 0, j = 0, out = []; i < length; ++i) {
-                  for (var k = 0; k < l; ++k) {
-                    out[j++] = scope(parent[k] + " ", selectors[i], invert, l).trim();
-                  }
-                }
-              }
-            }
-            return out;
-          }
-          function scope(parent, current, invert, level) {
-            var selector = current;
-            var code = selector.charCodeAt(0);
-            if (code < 33) {
-              code = (selector = selector.trim()).charCodeAt(0);
-            }
-            switch (code) {
-              // &
-              case AND: {
-                switch (cascade + level) {
-                  case 0:
-                  case 1: {
-                    if (parent.trim().length === 0) {
-                      break;
-                    }
-                  }
-                  default: {
-                    return selector.replace(andptn, "$1" + parent.trim());
-                  }
-                }
-                break;
-              }
-              // :
-              case COLON: {
-                switch (selector.charCodeAt(1)) {
-                  // g in :global
-                  case 103: {
-                    if (escape2 > 0 && cascade > 0) {
-                      return selector.replace(escapeptn, "$1").replace(andptn, "$1" + nscope);
-                    }
-                    break;
-                  }
-                  default: {
-                    return parent.trim() + selector.replace(andptn, "$1" + parent.trim());
-                  }
-                }
-              }
-              default: {
-                if (invert * cascade > 0 && selector.indexOf("\f") > 0) {
-                  return selector.replace(andptn, (parent.charCodeAt(0) === COLON ? "" : "$1") + parent.trim());
-                }
-              }
-            }
-            return parent + selector;
-          }
-          function property(input, first, second, third) {
-            var index = 0;
-            var out = input + ";";
-            var hash = first * 2 + second * 3 + third * 4;
-            var cache;
-            if (hash === 944) {
-              return animation(out);
-            } else if (prefix === 0 || prefix === 2 && !vendor(out, 1)) {
-              return out;
-            }
-            switch (hash) {
-              // text-decoration/text-size-adjust/text-shadow/text-align/text-transform: t, e, x
-              case 1015: {
-                return out.charCodeAt(10) === 97 ? webkit + out + out : out;
-              }
-              // filter/fill f, i, l
-              case 951: {
-                return out.charCodeAt(3) === 116 ? webkit + out + out : out;
-              }
-              // color/column, c, o, l
-              case 963: {
-                return out.charCodeAt(5) === 110 ? webkit + out + out : out;
-              }
-              // box-decoration-break, b, o, x
-              case 1009: {
-                if (out.charCodeAt(4) !== 100) {
-                  break;
-                }
-              }
-              // mask, m, a, s
-              // clip-path, c, l, i
-              case 969:
-              case 942: {
-                return webkit + out + out;
-              }
-              // appearance: a, p, p
-              case 978: {
-                return webkit + out + moz + out + out;
-              }
-              // hyphens: h, y, p
-              // user-select: u, s, e
-              case 1019:
-              case 983: {
-                return webkit + out + moz + out + ms + out + out;
-              }
-              // background/backface-visibility, b, a, c
-              case 883: {
-                if (out.charCodeAt(8) === DASH) {
-                  return webkit + out + out;
-                }
-                if (out.indexOf("image-set(", 11) > 0) {
-                  return out.replace(imgsrcptn, "$1" + webkit + "$2") + out;
-                }
-                return out;
-              }
-              // flex: f, l, e
-              case 932: {
-                if (out.charCodeAt(4) === DASH) {
-                  switch (out.charCodeAt(5)) {
-                    // flex-grow, g
-                    case 103: {
-                      return webkit + "box-" + out.replace("-grow", "") + webkit + out + ms + out.replace("grow", "positive") + out;
-                    }
-                    // flex-shrink, s
-                    case 115: {
-                      return webkit + out + ms + out.replace("shrink", "negative") + out;
-                    }
-                    // flex-basis, b
-                    case 98: {
-                      return webkit + out + ms + out.replace("basis", "preferred-size") + out;
-                    }
-                  }
-                }
-                return webkit + out + ms + out + out;
-              }
-              // order: o, r, d
-              case 964: {
-                return webkit + out + ms + "flex-" + out + out;
-              }
-              // justify-items/justify-content, j, u, s
-              case 1023: {
-                if (out.charCodeAt(8) !== 99) {
-                  break;
-                }
-                cache = out.substring(out.indexOf(":", 15)).replace("flex-", "").replace("space-between", "justify");
-                return webkit + "box-pack" + cache + webkit + out + ms + "flex-pack" + cache + out;
-              }
-              // cursor, c, u, r
-              case 1005: {
-                return cursorptn.test(out) ? out.replace(colonptn, ":" + webkit) + out.replace(colonptn, ":" + moz) + out : out;
-              }
-              // writing-mode, w, r, i
-              case 1e3: {
-                cache = out.substring(13).trim();
-                index = cache.indexOf("-") + 1;
-                switch (cache.charCodeAt(0) + cache.charCodeAt(index)) {
-                  // vertical-lr
-                  case 226: {
-                    cache = out.replace(writingptn, "tb");
-                    break;
-                  }
-                  // vertical-rl
-                  case 232: {
-                    cache = out.replace(writingptn, "tb-rl");
-                    break;
-                  }
-                  // horizontal-tb
-                  case 220: {
-                    cache = out.replace(writingptn, "lr");
-                    break;
-                  }
-                  default: {
-                    return out;
-                  }
-                }
-                return webkit + out + ms + cache + out;
-              }
-              // position: sticky
-              case 1017: {
-                if (out.indexOf("sticky", 9) === -1) {
-                  return out;
-                }
-              }
-              // display(flex/inline-flex/inline-box): d, i, s
-              case 975: {
-                index = (out = input).length - 10;
-                cache = (out.charCodeAt(index) === 33 ? out.substring(0, index) : out).substring(input.indexOf(":", 7) + 1).trim();
-                switch (hash = cache.charCodeAt(0) + (cache.charCodeAt(7) | 0)) {
-                  // inline-
-                  case 203: {
-                    if (cache.charCodeAt(8) < 111) {
-                      break;
-                    }
-                  }
-                  // inline-box/sticky
-                  case 115: {
-                    out = out.replace(cache, webkit + cache) + ";" + out;
-                    break;
-                  }
-                  // inline-flex
-                  // flex
-                  case 207:
-                  case 102: {
-                    out = out.replace(cache, webkit + (hash > 102 ? "inline-" : "") + "box") + ";" + out.replace(cache, webkit + cache) + ";" + out.replace(cache, ms + cache + "box") + ";" + out;
-                  }
-                }
-                return out + ";";
-              }
-              // align-items, align-center, align-self: a, l, i, -
-              case 938: {
-                if (out.charCodeAt(5) === DASH) {
-                  switch (out.charCodeAt(6)) {
-                    // align-items, i
-                    case 105: {
-                      cache = out.replace("-items", "");
-                      return webkit + out + webkit + "box-" + cache + ms + "flex-" + cache + out;
-                    }
-                    // align-self, s
-                    case 115: {
-                      return webkit + out + ms + "flex-item-" + out.replace(selfptn, "") + out;
-                    }
-                    // align-content
-                    default: {
-                      return webkit + out + ms + "flex-line-pack" + out.replace("align-content", "").replace(selfptn, "") + out;
-                    }
-                  }
-                }
-                break;
-              }
-              // min/max
-              case 973:
-              case 989: {
-                if (out.charCodeAt(3) !== DASH || out.charCodeAt(4) === 122) {
-                  break;
-                }
-              }
-              // height/width: min-content / width: max-content
-              case 931:
-              case 953: {
-                if (dimensionptn.test(input) === true) {
-                  if ((cache = input.substring(input.indexOf(":") + 1)).charCodeAt(0) === 115)
-                    return property(input.replace("stretch", "fill-available"), first, second, third).replace(":fill-available", ":stretch");
-                  else
-                    return out.replace(cache, webkit + cache) + out.replace(cache, moz + cache.replace("fill-", "")) + out;
-                }
-                break;
-              }
-              // transform, transition: t, r, a
-              case 962: {
-                out = webkit + out + (out.charCodeAt(5) === 102 ? ms + out : "") + out;
-                if (second + third === 211 && out.charCodeAt(13) === 105 && out.indexOf("transform", 10) > 0) {
-                  return out.substring(0, out.indexOf(";", 27) + 1).replace(transformptn, "$1" + webkit + "$2") + out;
-                }
-                break;
-              }
-            }
-            return out;
-          }
-          function vendor(content, context) {
-            var index = content.indexOf(context === 1 ? ":" : "{");
-            var key2 = content.substring(0, context !== 3 ? index : 10);
-            var value = content.substring(index + 1, content.length - 1);
-            return should(context !== 2 ? key2 : key2.replace(pseudofmt, "$1"), value, context);
-          }
-          function supports(match2, group) {
-            var out = property(group, group.charCodeAt(0), group.charCodeAt(1), group.charCodeAt(2));
-            return out !== group + ";" ? out.replace(propertyptn, " or ($1)").substring(4) : "(" + group + ")";
-          }
-          function animation(input) {
-            var length = input.length;
-            var index = input.indexOf(":", 9) + 1;
-            var declare = input.substring(0, index).trim();
-            var out = input.substring(index, length - 1).trim();
-            switch (input.charCodeAt(9) * keyed) {
-              case 0: {
-                break;
-              }
-              // animation-*, -
-              case DASH: {
-                if (input.charCodeAt(10) !== 110) {
-                  break;
-                }
-              }
-              // animation/animation-name
-              default: {
-                var list = out.split((out = "", animationptn));
-                for (var i = 0, index = 0, length = list.length; i < length; index = 0, ++i) {
-                  var value = list[i];
-                  var items = value.split(propertiesptn);
-                  while (value = items[index]) {
-                    var peak = value.charCodeAt(0);
-                    if (keyed === 1 && // letters
-                    (peak > AT && peak < 90 || peak > 96 && peak < 123 || peak === UNDERSCORE || // dash but not in sequence i.e --
-                    peak === DASH && value.charCodeAt(1) !== DASH)) {
-                      switch (isNaN(parseFloat(value)) + (value.indexOf("(") !== -1)) {
-                        case 1: {
-                          switch (value) {
-                            // not a valid reserved keyword
-                            case "infinite":
-                            case "alternate":
-                            case "backwards":
-                            case "running":
-                            case "normal":
-                            case "forwards":
-                            case "both":
-                            case "none":
-                            case "linear":
-                            case "ease":
-                            case "ease-in":
-                            case "ease-out":
-                            case "ease-in-out":
-                            case "paused":
-                            case "reverse":
-                            case "alternate-reverse":
-                            case "inherit":
-                            case "initial":
-                            case "unset":
-                            case "step-start":
-                            case "step-end": {
-                              break;
-                            }
-                            default: {
-                              value += key;
-                            }
-                          }
-                        }
-                      }
-                    }
-                    items[index++] = value;
-                  }
-                  out += (i === 0 ? "" : ",") + items.join(" ");
-                }
-              }
-            }
-            out = declare + out + ";";
-            if (prefix === 1 || prefix === 2 && vendor(out, 1))
-              return webkit + out + out;
-            return out;
-          }
-          function isolate(current) {
-            for (var i = 0, length = current.length, selector = Array(length), padding, element; i < length; ++i) {
-              var elements = current[i].split(elementptn);
-              var out = "";
-              for (var j = 0, size = 0, tail = 0, code = 0, l = elements.length; j < l; ++j) {
-                if ((size = (element = elements[j]).length) === 0 && l > 1) {
-                  continue;
-                }
-                tail = out.charCodeAt(out.length - 1);
-                code = element.charCodeAt(0);
-                padding = "";
-                if (j !== 0) {
-                  switch (tail) {
-                    case STAR:
-                    case TILDE:
-                    case GREATERTHAN:
-                    case PLUS:
-                    case SPACE:
-                    case OPENPARENTHESES: {
-                      break;
-                    }
-                    default: {
-                      padding = " ";
-                    }
-                  }
-                }
-                switch (code) {
-                  case AND: {
-                    element = padding + nscopealt;
-                  }
-                  case TILDE:
-                  case GREATERTHAN:
-                  case PLUS:
-                  case SPACE:
-                  case CLOSEPARENTHESES:
-                  case OPENPARENTHESES: {
-                    break;
-                  }
-                  case OPENBRACKET: {
-                    element = padding + element + nscopealt;
-                    break;
-                  }
-                  case COLON: {
-                    switch (element.charCodeAt(1) * 2 + element.charCodeAt(2) * 3) {
-                      // :global
-                      case 530: {
-                        if (escape2 > 0) {
-                          element = padding + element.substring(8, size - 1);
-                          break;
-                        }
-                      }
-                      // :hover, :nth-child(), ...
-                      default: {
-                        if (j < 1 || elements[j - 1].length < 1) {
-                          element = padding + nscopealt + element;
-                        }
-                      }
-                    }
-                    break;
-                  }
-                  case COMMA: {
-                    padding = "";
-                  }
-                  default: {
-                    if (size > 1 && element.indexOf(":") > 0) {
-                      element = padding + element.replace(pseudoptn, "$1" + nscopealt + "$2");
-                    } else {
-                      element = padding + element + nscopealt;
-                    }
-                  }
-                }
-                out += element;
-              }
-              selector[i] = out.replace(formatptn, "").trim();
-            }
-            return selector;
-          }
-          function proxy(context, content, selectors, parents, line2, column2, length, id, depth, at) {
-            for (var i = 0, out = content, next; i < plugged; ++i) {
-              switch (next = plugins[i].call(stylis, context, out, selectors, parents, line2, column2, length, id, depth, at)) {
-                case void 0:
-                case false:
-                case true:
-                case null: {
-                  break;
-                }
-                default: {
-                  out = next;
-                }
-              }
-            }
-            if (out !== content) {
-              return out;
-            }
-          }
-          function delimited(code, index, length, body) {
-            for (var i = index + 1; i < length; ++i) {
-              switch (body.charCodeAt(i)) {
-                // /*
-                case FOWARDSLASH: {
-                  if (code === STAR) {
-                    if (body.charCodeAt(i - 1) === STAR && index + 2 !== i) {
-                      return i + 1;
-                    }
-                  }
-                  break;
-                }
-                // //
-                case NEWLINE: {
-                  if (code === FOWARDSLASH) {
-                    return i + 1;
-                  }
-                }
-              }
-            }
-            return i;
-          }
-          function match(type, index, length, body) {
-            for (var i = index + 1; i < length; ++i) {
-              switch (body.charCodeAt(i)) {
-                case type: {
-                  return i;
-                }
-              }
-            }
-            return i;
-          }
-          function minify(output) {
-            return output.replace(formatptn, "").replace(beforeptn, "").replace(afterptn, "$1").replace(tailptn, "$1").replace(whiteptn, " ");
-          }
-          function use(plugin) {
-            switch (plugin) {
-              case void 0:
-              case null: {
-                plugged = plugins.length = 0;
-                break;
-              }
-              default: {
-                if (typeof plugin === "function") {
-                  plugins[plugged++] = plugin;
-                } else if (typeof plugin === "object") {
-                  for (var i = 0, length = plugin.length; i < length; ++i) {
-                    use(plugin[i]);
-                  }
-                } else {
-                  unkwn = !!plugin | 0;
-                }
-              }
-            }
-            return use;
-          }
-          function set(options2) {
-            for (var name in options2) {
-              var value = options2[name];
-              switch (name) {
-                case "keyframe":
-                  keyed = value | 0;
-                  break;
-                case "global":
-                  escape2 = value | 0;
-                  break;
-                case "cascade":
-                  cascade = value | 0;
-                  break;
-                case "compress":
-                  compress = value | 0;
-                  break;
-                case "semicolon":
-                  semicolon = value | 0;
-                  break;
-                case "preserve":
-                  preserve = value | 0;
-                  break;
-                case "prefix":
-                  should = null;
-                  if (!value) {
-                    prefix = 0;
-                  } else if (typeof value !== "function") {
-                    prefix = 1;
-                  } else {
-                    prefix = 2;
-                    should = value;
-                  }
-              }
-            }
-            return set;
-          }
-          function stylis(selector, input) {
-            if (this !== void 0 && this.constructor === stylis) {
-              return factory(selector);
-            }
-            var ns = selector;
-            var code = ns.charCodeAt(0);
-            if (code < 33) {
-              code = (ns = ns.trim()).charCodeAt(0);
-            }
-            if (keyed > 0) {
-              key = ns.replace(invalidptn, code === OPENBRACKET ? "" : "-");
-            }
-            code = 1;
-            if (cascade === 1) {
-              nscope = ns;
-            } else {
-              nscopealt = ns;
-            }
-            var selectors = [nscope];
-            var result;
-            if (plugged > 0) {
-              result = proxy(PREPS, input, selectors, selectors, line, column, 0, 0, 0, 0);
-              if (result !== void 0 && typeof result === "string") {
-                input = result;
-              }
-            }
-            var output = compile(array, selectors, input, 0, 0);
-            if (plugged > 0) {
-              result = proxy(POSTS, output, selectors, selectors, line, column, output.length, 0, 0, 0);
-              if (result !== void 0 && typeof (output = result) !== "string") {
-                code = 0;
-              }
-            }
-            key = "";
-            nscope = "";
-            nscopealt = "";
-            pattern = 0;
-            line = 1;
-            column = 1;
-            return compress * code === 0 ? output : minify(output);
-          }
-          stylis["use"] = use;
-          stylis["set"] = set;
-          if (options !== void 0) {
-            set(options);
-          }
-          return stylis;
-        }
-      );
-    }
-  });
-
-  // node_modules/vxv-parser/dist/vxv-parser.umd.js
-  var require_vxv_parser_umd = __commonJS({
-    "node_modules/vxv-parser/dist/vxv-parser.umd.js"(exports, module) {
-      init_polyfills();
-      !(function(e, n) {
-        "object" == typeof exports && "undefined" != typeof module ? n() : "function" == typeof define && define.amd ? define(n) : n();
-      })(0, function() {
-        var e = require_stylis();
-        e.set({ semicolon: true });
-        module.exports = function(n, o) {
-          return e(n, o);
-        };
-      });
-    }
-  });
-
-  // node_modules/vxv-state/dist/vxv-state.umd.js
-  var require_vxv_state_umd = __commonJS({
-    "node_modules/vxv-state/dist/vxv-state.umd.js"(exports, module) {
-      init_polyfills();
-      !(function(e, n) {
-        "object" == typeof exports && "undefined" != typeof module ? n() : "function" == typeof define && define.amd ? define(n) : n();
-      })(0, function() {
-        var e = {};
-        module.exports = { set: function(n, o) {
-          e[n] = o;
-        }, all: function() {
-          return e;
-        } };
-      });
-    }
-  });
-
-  // node_modules/vxv/dist/vxv.umd.js
-  var require_vxv_umd = __commonJS({
-    "node_modules/vxv/dist/vxv.umd.js"(exports, module) {
-      init_polyfills();
-      !(function(e, r) {
-        "object" == typeof exports && "undefined" != typeof module ? r() : "function" == typeof define && define.amd ? define(r) : r();
-      })(0, function() {
-        var e = require_vxv_hash_umd(), r = require_vxv_insert_umd(), t = require_vxv_parser_umd(), n = require_vxv_state_umd(), v = function(v2) {
-          for (var i = [], o = arguments.length - 1; o-- > 0; ) i[o] = arguments[o + 1];
-          v2 = Array.isArray(v2) ? v2 : [v2];
-          var a = function(e2) {
-            for (var r2 = [], t2 = arguments.length - 1; t2-- > 0; ) r2[t2] = arguments[t2 + 1];
-            var v3 = "";
-            for (var i2 in e2) String(r2[i2]).startsWith("vxv_") ? v3 += n.all()[r2[i2].substring(4)] : v3 += e2[i2] + (void 0 !== r2[i2] ? r2[i2] : "");
-            return v3;
-          }.apply(void 0, [v2].concat(i)), f = e(a), u = t(".vxv_" + f, a);
-          return n.set(f, u), r(u, f), "vxv_" + f;
-        };
-        v.state = n, module.exports = v;
-      });
     }
   });
 
@@ -8317,7 +6933,6 @@
     "src/view/webview.js"(exports, module) {
       init_polyfills();
       var html = require_xou();
-      var vxv = require_vxv_umd();
       var { parse } = require_tldjs();
       var normalizeUrl2 = (init_normalize_url(), __toCommonJS(normalize_url_exports));
       var pages = require_pages();
@@ -8342,13 +6957,27 @@
         }
       };
       module.exports = (emitter2, state2) => {
+        const injectTheme = (webview2) => {
+          try {
+            webview2.executeJavaScript(`
+        document.documentElement.classList.toggle('dark', '${state2.effectiveTheme}' === 'dark');
+      `);
+          } catch (e) {
+          }
+        };
+        const applyThemeToAll = () => {
+          state2.views.forEach((view) => {
+            const wv = document.querySelector(`#${view.id}`);
+            if (wv) injectTheme(wv);
+          });
+        };
         let focusedView = -1;
         const didStartLoading = () => {
           emitter2.emit("progress-start");
         };
         const didStopLoading = () => {
           const webview2 = document.querySelector(`#${state2.views[focusedView].id}`);
-          webview2.style.background = "white";
+          webview2.style.background = state2.effectiveTheme === "dark" ? "#1a1a2e" : "white";
           emitter2.emit("progress-stop");
         };
         const pageTitleUpdated = () => {
@@ -8364,12 +6993,19 @@
           emitter2.emit("tabs-render");
         };
         const didNavigate = (e) => {
-          const webview2 = document.querySelector(`#${state2.views[focusedView].id}`);
-          state2.url = webview2.getURL();
-          emitter2.emit("titlebar-url-updated");
-          setTimeout(() => {
-            emitter2.emit("history-navigated", { url: state2.url, title: webview2.getTitle() });
-          }, 20);
+          try {
+            const webview2 = document.querySelector(`#${state2.views[focusedView].id}`);
+            state2.url = webview2.getURL();
+            emitter2.emit("titlebar-url-updated");
+            const url = state2.url;
+            setTimeout(() => {
+              try {
+                emitter2.emit("history-navigated", { url, title: webview2.getTitle() });
+              } catch (err) {
+              }
+            }, 20);
+          } catch (err) {
+          }
         };
         const click = () => {
           emitter2.emit("titlebar-title-updated");
@@ -8406,9 +7042,9 @@
         };
         const create = (src) => {
           const id = "_wv_" + uuid();
-          src = src || "./pages/home.html";
-          const viewElement = html`<div style="display: none;">
-      <webview id="${id}" src="${src}" allowpopups autosize style="width: 100%; height: calc(100vh - 40px);"></webview>
+          src = src || "./pages/home.html#" + state2.effectiveTheme;
+          const viewElement = html`<div class="hidden">
+      <webview id="${id}" src="${src}" allowpopups autosize class="w-full h-[calc(100vh-40px)]"></webview>
     </div>`;
           document.body.appendChild(viewElement);
           state2.views.push({
@@ -8423,6 +7059,7 @@
           webview2.addEventListener("did-navigate", didNavigate);
           webview2.addEventListener("click", click);
           webview2.addEventListener("did-fail-load", loadingError);
+          webview2.addEventListener("dom-ready", () => injectTheme(webview2));
           return state2.views.length - 1;
         };
         const remove = (viewIndex) => {
@@ -8446,10 +7083,6 @@
             newIndex = 0;
           }
           changeView(newIndex);
-        };
-        const changeTheme = (name) => {
-          state2.theme = name;
-          document.getElementById("theme").setAttribute("href", "./static/theme/" + state2.theme + ".css");
         };
         emitter2.on("webview-create", create);
         emitter2.on("webview-remove", remove);
@@ -8491,7 +7124,7 @@
         });
         emitter2.on("webview-home", () => {
           const webview2 = document.querySelector(`#${state2.views[focusedView].id}`);
-          webview2.setAttribute("src", "./pages/home.html#" + state2.theme);
+          webview2.setAttribute("src", "./pages/home.html#" + state2.effectiveTheme);
         });
         emitter2.on("webview-about", () => {
           const webview2 = document.querySelector(`#${state2.views[focusedView].id}`);
@@ -8568,12 +7201,8 @@
         emitter2.on("tabs-last", () => {
           changeView(state2.views.length - 1);
         });
-        emitter2.on("dark-mode", () => {
-          if (state2.theme === "dark") {
-            changeTheme("light");
-          } else {
-            changeTheme("dark");
-          }
+        emitter2.on("theme-changed", () => {
+          applyThemeToAll();
         });
       };
     }
@@ -8633,6 +7262,11 @@
             emitter2.emit("history-toggle");
             return;
           }
+          if (isCmdOrCtrl && isShift && key === "t") {
+            ev.preventDefault();
+            emitter2.emit("theme-cycle");
+            return;
+          }
           if (isCmdOrCtrl && !isShift && key >= "1" && key <= "9") {
             ev.preventDefault();
             const tabIndex = parseInt(key) - 1;
@@ -8654,38 +7288,6 @@
     "src/view/alert.js"(exports, module) {
       init_polyfills();
       var xou = require_xou();
-      var vxv = require_vxv_umd();
-      var alertStyles = vxv`
-  font-family: sans-serif;
-  left: 0px;
-  right: 0px;
-  position: fixed;
-  padding: 8px 15px;
-  background: white;
-  text-align: center;
-  opacity: 0;
-  transition: all .3s;
-  margin: 0px;
-  padding: 0px;
-
-  & h1 {
-    margin: 10px 0px 5px 0px;
-  }
-
-  & p {
-    margin: 0px 0px 0px 0px;
-  }
-
-  &.top {
-    border-bottom: solid #E0E0E0 1px;
-    top: 0px;
-  }
-
-  &.bottom {
-    border-top: solid #E0E0E0 1px;
-    bottom: 0px;
-  }
-`;
       module.exports = (opts) => {
         opts.classes = opts.classes || [];
         opts.position = opts.position || "top";
@@ -8693,10 +7295,11 @@
         if (opts.position !== "top" && opts.position !== "bottom") {
           throw new Error("position must be `top` or `bottom`");
         }
-        const heading = opts.noH1 == false ? xou`<h1>${opts.heading}</h1>` : "";
-        const element = xou`<div class="alert ${alertStyles} ${opts.position} ${opts.classes.join(" ")}">
+        const heading = opts.noH1 == false ? xou`<h1 class="mx-0 mb-1.5 mt-2.5">${opts.heading}</h1>` : "";
+        const positionClass = opts.position === "top" ? "top-0 border-b border-gray-200 dark:border-gray-700" : "bottom-0 border-t border-gray-200 dark:border-gray-700";
+        const element = xou`<div class="alert fixed left-0 right-0 font-sans px-4 py-2 m-0 p-0 bg-white dark:bg-gray-800 text-center opacity-0 transition-all duration-300 ${positionClass} ${opts.classes.join(" ")}">
     ${heading}
-    <p>${opts.text}</p>
+    <p class="m-0">${opts.text}</p>
   </div>`;
         document.body.appendChild(element);
         setTimeout(() => {
@@ -8718,45 +7321,18 @@
     "src/view/menu.js"(exports, module) {
       init_polyfills();
       var html = require_xou();
-      var vxv = require_vxv_umd();
       var alert = require_alert();
-      var styles = vxv`
-ul {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-li {
-  display: block;
-  float: left;
-  margin: 0px auto;
-  width: 25%;
-}
-
-li a {
-  display: block;
-  color: black;
-  text-align: center;
-  padding: 14px 16px 14px 16px;
-  text-decoration: none;
-}
-
-.back, .forward {
-  font-size: 12px;
-}
-`;
       var toggle = false;
       var a = () => {
       };
       module.exports = (emitter2, state2) => {
-        const element = html`<div id="menu" class="${styles}">
-    <ul>
-      <li><a class="home">Home</a></li>
-      <li><a class="about">About</a></li>
-      <li><a class="back">◀</a></li>
-      <li><a class="forward">▶</a></li>
+        const el = (className, inner) => `<a class="${className} block text-center no-underline px-4 py-3.5 text-black dark:text-white cursor-pointer text-sm hover:bg-gray-100 dark:hover:bg-gray-700">${inner}</a>`;
+        const element = html`<div id="menu" class="bg-white dark:bg-gray-800">
+    <ul class="list-none m-0 p-0 overflow-hidden flex">
+      <li class="flex-1 m-0">${el("home", "Home")}</li>
+      <li class="flex-1 m-0">${el("about", "About")}</li>
+      <li class="flex-1 m-0">${el("back text-xs", "\u25C0")}</li>
+      <li class="flex-1 m-0">${el("forward text-xs", "\u25B6")}</li>
     </ul>
   </div>`;
         emitter2.on("menu-toggle", () => {
@@ -8769,7 +7345,6 @@ li a {
             toggle = !toggle;
           } else {
             a = alert({
-              // heading: 'Menu',
               text: element,
               position: "bottom"
             });
@@ -8955,7 +7530,6 @@ li a {
     "src/view/titlebar.js"(exports, module) {
       init_polyfills();
       var html = require_xou();
-      var vxv = require_vxv_umd();
       var vkey = require_vkey();
       var betterUrl = require_betterURL();
       var icons = {
@@ -8966,92 +7540,7 @@ li a {
         newTab: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
         history: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
       };
-      var topbarStyle = vxv`
-width: 100%;
--webkit-app-region: drag;
-z-index: 9999;
-position: relative;
-
-& .bar {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  padding-top: 14px; /* Increase top padding for traffic lights */
-  height: 54px;      /* Taller header */
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: 80px; 
-  padding-right: 24px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03); /* Soft, deep shadow */
-  border-bottom: 1px solid rgba(0,0,0,0.05); /* Very subtle border */
-}
-
-& .controls {
-  display: flex;
-  align-items: center;
-  gap: 12px; /* More breathing room */
-  -webkit-app-region: no-drag;
-}
-
-& .btn {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: #5f6368;
-  padding: 8px; /* Larger hit area */
-  border-radius: 8px; /* Softer corners */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  
-  &:hover {
-    background: rgba(0,0,0,0.06);
-    color: #000;
-    transform: translateY(-1px); /* Micro-interaction */
-  }
-  
-  &:active {
-    transform: translateY(0px);
-  }
-}
-
-& .input-container {
-  flex: 1;
-  text-align: center;
-  margin: 0 24px;
-}
-
-& .input {
-  text-align: center;
-  background: #f1f3f4;
-  color: #202124;
-  padding: 10px 20px;
-  width: 100%;
-  max-width: 600px;
-  border: 1px solid transparent;
-  border-radius: 12px; /* Modern curve */
-  outline: none;
-  font-size: 13px;
-  font-weight: 500;
-  transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
-  -webkit-app-region: no-drag;
-  box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
-
-  &:hover {
-    background: #e8eaed;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
-  }
-
-  &:focus {
-    background: white;
-    border-color: #1a73e8; /* Accent color focus */
-    box-shadow: 0 2px 8px rgba(26,115,232,0.15);
-    text-align: left;
-    padding-left: 20px;
-  }
-}
-`;
+      var btnClass = "bg-transparent border-none cursor-pointer text-gray-500 dark:text-gray-400 p-2 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-black dark:hover:text-white hover:-translate-y-px active:translate-y-0";
       module.exports = (emitter2, state2) => {
         const tooltips = {
           back: "Go Back",
@@ -9065,28 +7554,25 @@ position: relative;
           const div = document.createElement("div");
           div.innerHTML = icons[iconName];
           const svg = div.firstChild;
-          return html`<button class="btn" onclick=${action} title="${tooltips[iconName] || iconName}">
+          return html`<button class="${btnClass}" onclick=${action} title="${tooltips[iconName] || iconName}">
       ${svg}
     </button>`;
         };
         const element = html`<div>
-    <div id="titlebar" class="${topbarStyle}">
-      <div class="bar">
-        <!-- Left Controls -->
-        <div class="controls">
+    <div id="titlebar" class="w-full z-[9999] relative select-none">
+      <div class="bar flex items-center justify-between pl-20  bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-b border-black/5 dark:border-white/5 shadow-sm border-red-500">
+        <div class="controls flex items-center gap-3 select-none">
           ${btn("back", () => emitter2.emit("webview-back"))}
           ${btn("forward", () => emitter2.emit("webview-forward"))}
           ${btn("reload", () => emitter2.emit("webview-reload"))}
           ${btn("home", () => emitter2.emit("webview-home"))}
         </div>
 
-        <!-- Address Bar -->
-        <div class="input-container">
-          <input type="text" class="input urlbar" value="${state2.url}">
+        <div class="flex-1 text-center mx-6">
+          <input type="text" class="urlbar text-center bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-5   w-full max-w-[600px] border border-transparent rounded-xl outline-none text-sm  transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] select-auto shadow-inner hover:bg-gray-200 dark:hover:bg-gray-700 focus:bg-white dark:focus:bg-gray-900 focus:border-blue-600 dark:focus:border-blue-400 focus:shadow-[0_2px_8px_rgba(26,115,232,0.15)] dark:focus:shadow-[0_2px_8px_rgba(66,133,244,0.3)] focus:text-left" value="${state2.url}">
         </div>
 
-        <!-- Right Controls -->
-        <div class="controls">
+        <div class="controls flex items-center gap-3 select-none">
           ${btn("newTab", () => emitter2.emit("tabs-create"))}
           ${btn("history", () => emitter2.emit("history-toggle"))}
         </div>
@@ -9159,160 +7645,35 @@ position: relative;
     "src/view/tabs.js"(exports, module) {
       init_polyfills();
       var html = require_xou();
-      var vxv = require_vxv_umd();
       var alert = require_alert();
       var betterUrl = require_betterURL();
       var dotify = require_dotify();
-      var styles = vxv`
-top: 54px;
-left: 0px;
-right: 0px;
-position: fixed;
-padding: 0 16px;
-background: transparent;
-text-align: left;
-margin: 0px;
-border: none;
-
-display: none;
-opacity: 0;
-
-:global(.tabs) {
-  position: fixed;
-  left: 0px;
-  right: 0px;
-  top: 0px;
-  margin-top: 54px;
-}
-
-:global(.simplebar-scrollbar) {
-  border-radius: 2px!important;
-  background-color: rgba(0,0,0,0.15);
-}
-
-:global(.simplebar-track.horizontal) {
-  height: 4px;
-  background: transparent;
-}
-
-ul {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-
-li {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  background: rgba(0,0,0,0.06);
-  border: none;
-  border-radius: 6px;
-  min-width: 80px;
-  max-width: 160px;
-  height: 28px;
-  transition: all .15s ease;
-  position: relative;
-  font-size: 11px;
-  font-weight: 400;
-  cursor: pointer;
-  color: #666;
-}
-
-li a {
-  color: inherit;
-  text-decoration: none;
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-}
-
-li:hover {
-  background: rgba(0,0,0,0.1);
-  color: #333;
-
-  .close {
-    opacity: 0.5;
-  }
-}
-
-li.active {
-  background: #fff;
-  color: #000;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-
-  & a {
-    color: #000;
-  }
-
-  .close {
-    opacity: 0.5;
-  }
-}
-
-li.active:hover {
-  .close {
-    opacity: 1;
-  }
-}
-
-.close {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
-  transition: all .15s;
-  cursor: pointer;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  line-height: 1;
-  color: #888;
-  
-  &:hover {
-    background: rgba(0,0,0,0.1);
-    color: #333;
-  }
-}
-`;
       module.exports = (emitter2, state2) => {
         const render = () => {
-          const el = html`<div id="tabs" class="${styles}">
-      <ul class="tabs-bar">
+          const el = html`<div id="tabs" class="fixed top-[34px] left-0 right-0 bg-transparent">
+      <ul class="tabs-bar flex gap-1 items-center overflow-x-hidden whitespace-nowrap list-none m-0 p-0">
         ${state2.views.map((view, id) => {
             const webview2 = document.querySelector(`#${view.id}`);
             const active = view.element.style.display == "block" ? true : false;
             let title = "";
             try {
               title = dotify(webview2.getTitle(), 20);
+              if (title == "" || title == " " || title == void 0) {
+                title = dotify(webview2.getURL(), 20);
+              }
+              if (title == "" || title == " " || title == void 0) {
+                title = dotify(betterUrl(webview2.getAttribute("src")) || "New Tab", 20);
+              }
             } catch (err) {
             }
-            if (title == "" || title == " " || title == void 0) {
-              title = dotify(webview2.getURL(), 20);
-            }
-            if (title == "" || title == " " || title == void 0) {
-              title = dotify(betterUrl(webview2.getAttribute("src")) || "New Tab", 20);
-            }
             let closeClicked = false;
-            return html`<li class="${active == true ? "active" : ""}" onclick=${() => {
+            const liClass = active ? "group inline-flex items-center px-3 py-1.5 min-w-0 flex-shrink h-7 text-xs font-normal cursor-pointer text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-700 shadow-sm rounded-md transition-all duration-150 relative" : "group inline-flex items-center px-3 py-1.5 min-w-0 flex-shrink h-7 text-xs font-normal cursor-pointer text-gray-500 dark:text-gray-400 bg-black/5 dark:bg-white/5 rounded-md transition-all duration-150 relative hover:bg-black/10 dark:hover:bg-white/10 hover:text-gray-700 dark:hover:text-gray-200";
+            return html`<li class="${liClass}" onclick=${() => {
               if (!closeClicked) {
                 emitter2.emit("webview-change", id);
                 emitter2.emit("tabs-render");
               }
-            }}><a class="nav">${title}</a><span class="close" onclick=${(e) => {
+            }}><a class="nav flex-1 text-inherit no-underline whitespace-nowrap overflow-hidden text-ellipsis pointer-events-none">${title}</a><span class="close absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full flex items-center justify-center text-xs leading-none text-gray-500 dark:text-gray-400 opacity-0 group-hover:opacity-50 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition-all duration-150 cursor-pointer" onclick=${(e) => {
               closeClicked = true;
               e.stopPropagation();
               emitter2.emit("webview-remove", id);
@@ -9639,7 +8000,6 @@ li.active:hover {
     "src/view/history.js"(exports, module) {
       init_polyfills();
       var html = require_xou();
-      var vxv = require_vxv_umd();
       var alert = require_alert();
       var dotify = require_dotify();
       var storage2 = {
@@ -9676,137 +8036,6 @@ li.active:hover {
           })
         }
       };
-      var styles = vxv`
-height: calc(100vh - 60px); /* Adjusted for header */
-overflow-y: auto;
-
-/* Frosted Glass Background */
-background: rgba(255, 255, 255, 0.85);
-backdrop-filter: blur(20px) saturate(180%);
--webkit-backdrop-filter: blur(20px) saturate(180%);
-
-padding: 0;
-font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-
-.history-container {
-  max-width: 680px; /* Narrower for better readability */
-  margin: 0 auto;
-  padding: 40px 20px;
-}
-
-h2 {
-  font-size: 11px;
-  color: #888;
-  margin: 32px 0 12px 12px; /* Indented slightly to match list items */
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  font-weight: 600;
-  border: none;
-  padding: 0;
-}
-
-/* Remove card look, go for clean list */
-ul {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-  border-radius: 0;
-}
-
-li {
-  padding: 10px 14px;
-  margin-bottom: 2px;
-  border-bottom: none; /* No dividers */
-  border-radius: 8px; /* Rounded corners on hover */
-  display: flex;
-  flex-direction: column;
-  transition: all 0.15s ease;
-  cursor: default;
-
-  &:hover {
-    background: rgba(0, 0, 0, 0.05); /* Subtle grey pill hover */
-    transform: scale(1.005);
-  }
-}
-
-.title {
-  font-size: 14px;
-  color: #222;
-  font-weight: 500;
-  margin-bottom: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: -0.01em;
-}
-
-.meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  color: #888;
-}
-
-.url {
-  color: #666; /* Neutral color, not heavy blue */
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 75%;
-  cursor: pointer;
-  transition: color 0.1s;
-
-  &:hover {
-    color: #000; /* Darken on hover instead of underline */
-    text-decoration: none;
-  }
-}
-
-.time {
-  color: #bbb;
-  font-variant-numeric: tabular-nums; /* Monospaced numbers for alignment */
-  font-size: 11px;
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(0,0,0,0.1);
-  border-radius: 3px;
-}
-`;
-      var overlayStyles = vxv`
-  width: 100%;
-  height: 60px;
-  position: fixed;
-  top: 0px;
-  z-index: 100;
-  
-  /* Blended Header */
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(0,0,0,0.05);
-  
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  color: #333;
-  letter-spacing: -0.01em;
-`;
       var toggle = false;
       var a = () => {
       };
@@ -9824,9 +8053,9 @@ li {
         }
       };
       module.exports = (emitter2) => {
-        const titleBarOverlay = html`<div id="history-overlay" class="${overlayStyles}">History</div>`;
-        const element = html`<div id="history" class="${styles}">
-    <div class="history-container"></div>
+        const titleBarOverlay = html`<div id="history-overlay" class="w-full h-[60px] fixed top-0 z-[100] bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border-b border-black/5 dark:border-white/5 flex items-center justify-center font-sans text-base font-semibold text-gray-700 dark:text-gray-200">History</div>`;
+        const element = html`<div id="history" class="h-[calc(100vh-60px)] overflow-y-auto bg-white/85 dark:bg-gray-900/85 backdrop-blur-xl backdrop-saturate-[1.8] p-0 font-sans [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-black/10 dark:[&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-thumb]:rounded-full">
+    <div class="history-container max-w-[680px] mx-auto px-5 py-10"></div>
   </div>`;
         emitter2.on("history-toggle", () => {
           if (toggle) {
@@ -9856,15 +8085,15 @@ li {
                   groups[group].push(visit);
                 });
                 for (const [groupTitle, items] of Object.entries(groups)) {
-                  const groupHeader = html`<h2>${groupTitle}</h2>`;
-                  const list = html`<ul></ul>`;
+                  const groupHeader = html`<h2 class="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider font-semibold mt-8 mb-3 ml-3 border-0 p-0">${groupTitle}</h2>`;
+                  const list = html`<ul class="list-none m-0 p-0 bg-transparent shadow-none rounded-none"></ul>`;
                   items.forEach((data) => {
                     const date = new Date(data.timestamp);
                     const timeStr = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                    const li = html`<li>
-                  <span class="title">${dotify(data.title || "No Title", 60)}</span>
-                  <div class="meta">
-                    <span class="url" onclick=${() => {
+                    const li = html`<li class="flex flex-col px-3.5 py-2.5 mb-0.5 rounded-lg transition-all duration-150 cursor-default hover:bg-black/5 dark:hover:bg-white/5 hover:scale-[1.005]">
+                  <span class="title text-sm text-gray-800 dark:text-gray-200 font-medium mb-0.5 truncate">${dotify(data.title || "No Title", 60)}</span>
+                  <div class="meta flex justify-between items-center text-xs text-gray-400 dark:text-gray-500">
+                    <span class="url text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white no-underline truncate max-w-[75%] cursor-pointer transition-colors" onclick=${() => {
                       emitter2.emit("tabs-create", data.url);
                       a();
                       toggle = !toggle;
@@ -9872,7 +8101,7 @@ li {
                         document.body.removeChild(titleBarOverlay);
                       }
                     }}>${dotify(data.url, 50)}</span>
-                    <span class="time">${timeStr}</span>
+                    <span class="time text-gray-400 dark:text-gray-600 tabular-nums text-xs">${timeStr}</span>
                   </div>
                 </li>`;
                     list.appendChild(li);
@@ -9882,7 +8111,7 @@ li {
                 }
               }).catch((err) => {
                 console.error("Error loading history from database:", err);
-                const errorMsg = html`<p style="color: #d93025; text-align: center; padding: 20px;">Unable to load history. Please try again.</p>`;
+                const errorMsg = html`<p class="text-red-600 text-center p-5">Unable to load history. Please try again.</p>`;
                 container.appendChild(errorMsg);
               });
               toggle = !toggle;
@@ -9935,6 +8164,7 @@ li {
       }
     }
   };
+  var theme = require_theme();
   var webview = require_webview();
   var keyboard = require_keyboard();
   var menu = require_menu();
@@ -9946,12 +8176,12 @@ li {
   var state = {
     url: "https://home.cargo",
     views: [],
-    theme: "light",
+    themePref: "system",
+    effectiveTheme: "light",
     tabsInterval: null
-    // Store interval ID for cleanup
-    // store
   };
   document.addEventListener("DOMContentLoaded", () => {
+    theme(emitter, state);
     titlebar(emitter, state);
     progress(emitter);
     history(emitter);

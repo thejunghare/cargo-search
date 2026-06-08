@@ -25,6 +25,7 @@ const storage = {
   }
 };
 
+const theme = require('./view/theme');
 const webview = require('./view/webview');
 const keyboard = require('./view/keyboard');
 const menu = require('./view/menu');
@@ -40,13 +41,14 @@ const emitter = mitt();
 const state = {
   url: 'https://home.cargo',
   views: [],
-  theme: 'light',
-  tabsInterval: null // Store interval ID for cleanup
-  // store
+  themePref: 'system',
+  effectiveTheme: 'light',
+  tabsInterval: null
 };
 
 // ✅ FIX: Initialize components when DOM is ready to avoid race conditions
 document.addEventListener('DOMContentLoaded', () => {
+  theme(emitter, state);
   titlebar(emitter, state);
   progress(emitter);
   history(emitter);

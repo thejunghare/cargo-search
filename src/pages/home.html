@@ -4,50 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cargo - Home</title>
-    <style media="screen">
-      body {
-        margin: 0px;
-        padding: 0px;
-        left: 0px;
-        top: 0px;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-        text-align: center;
-        display: flex;
-        justify-content: center;
-        flex-direction: column;
-        height: 100vh;
-      }
-
-      .dest {
-        text-align: center;
-        color: #616161;
-        padding: 10px;
-        width: 550px;
-        border: solid transparent 1px;
-        border-radius: 3px;
-        outline: none;
-        transition: all .3s;
-        background: #F5F5F5;
-        margin: 15px auto;
-      }
-
-      .dest:hover, .dest:focus {
-        border: solid #BDBDBD 1px;
-      }
-
-      ::-moz-selection { background: yellow; }
-      ::selection { background: yellow; }
-    </style>
+    <link rel="stylesheet" href="../static/tailwind.css">
   </head>
-  <body>
-    <h1>🚂🚋🚋 Cargo</h1>
-    <p class="text">-</p>
-    <input type="text" class="dest" placeholder="Destination">
+  <body class="m-0 p-0 font-sans text-center flex flex-col justify-center h-screen">
+    <h1 class="text-3xl font-bold">🚂🚋🚋</h1>
+    <!-- <p class="text-gray-500 dark:text-gray-400 mt-2">-</p> -->
+    <input type="text" class="focus:outline-none focus:ring-0 dest mx-auto mt-4 w-[550px] p-2 border border-transparent rounded-full outline-none transition-all duration-300 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
 
     <script src="../static/tld.js" charset="utf-8"></script>
     <script src="../static/normalize.js" charset="utf-8"></script>
     <script src="../static/vkey.js" charset="utf-8"></script>
-    <script type="text/javascript">
+    <script>
+      const theme = location.hash.slice(1) || 'light';
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+
       document.querySelector('.dest').addEventListener('keydown', (ev) => {
         if (vkey[ev.keyCode] == '<enter>') {
           ev.preventDefault();
@@ -57,8 +27,7 @@
 
           if (parsed.domain != null && parsed.isValid == true) {
             window.location.href = url;
-          } else { 
-            // ! changed to google.com
+          } else {
             window.location.href = `https://google.com/search?q=${ document.querySelector('.dest').value }`;
           }
         }

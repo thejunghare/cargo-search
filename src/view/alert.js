@@ -1,37 +1,4 @@
 const xou = require('xou');
-const vxv = require('vxv');
-
-const alertStyles = vxv`
-  font-family: sans-serif;
-  left: 0px;
-  right: 0px;
-  position: fixed;
-  padding: 8px 15px;
-  background: white;
-  text-align: center;
-  opacity: 0;
-  transition: all .3s;
-  margin: 0px;
-  padding: 0px;
-
-  & h1 {
-    margin: 10px 0px 5px 0px;
-  }
-
-  & p {
-    margin: 0px 0px 0px 0px;
-  }
-
-  &.top {
-    border-bottom: solid #E0E0E0 1px;
-    top: 0px;
-  }
-
-  &.bottom {
-    border-top: solid #E0E0E0 1px;
-    bottom: 0px;
-  }
-`;
 
 module.exports = opts => {
   opts.classes = opts.classes || [];
@@ -43,11 +10,13 @@ module.exports = opts => {
     throw new Error('position must be `top` or `bottom`');
   }
 
-  const heading = opts.noH1 == false ? xou`<h1>${opts.heading}</h1>` : '';
+  const heading = opts.noH1 == false ? xou`<h1 class="mx-0 mb-1.5 mt-2.5">${opts.heading}</h1>` : '';
 
-  const element = xou`<div class="alert ${alertStyles} ${opts.position} ${opts.classes.join(' ')}">
+  const positionClass = opts.position === 'top' ? 'top-0 border-b border-gray-200 dark:border-gray-700' : 'bottom-0 border-t border-gray-200 dark:border-gray-700';
+
+  const element = xou`<div class="alert fixed left-0 right-0 font-sans px-4 py-2 m-0 p-0 bg-white dark:bg-gray-800 text-center opacity-0 transition-all duration-300 ${positionClass} ${opts.classes.join(' ')}">
     ${heading}
-    <p>${opts.text}</p>
+    <p class="m-0">${opts.text}</p>
   </div>`;
 
   document.body.appendChild(element);

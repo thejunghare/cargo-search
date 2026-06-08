@@ -4,23 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Cargo - Crash</title>
-    <style media="screen">
-      body {
-        margin: 0px;
-        padding: 0px;
-        left: 0px;
-        top: 0px;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-        text-align: center;
-        display: flex;
-        justify-content: center;
-        flex-direction: column;
-        height: 100vh;
-      }
-    </style>
+    <link rel="stylesheet" href="../static/tailwind.css">
   </head>
-  <body>
-    <h1>💣🚂🚋🚋<br> Cargo has crashed.</h1>
-    <p class="text">The website you visited likely used too many hardware resources.</p>
+  <body class="m-0 p-0 font-sans text-center flex flex-col justify-center h-screen">
+    <script>
+      const theme = location.hash.slice(1) || 'light';
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    </script>
+    <h1 class="text-2xl">💣🚂🚋🚋<br> Cargo has crashed.</h1>
+    <p class="text-gray-600 dark:text-gray-400 mt-2">The website you visited likely used too many hardware resources.</p>
   </body>
 </html>

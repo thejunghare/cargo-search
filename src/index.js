@@ -3,21 +3,14 @@ const electron = require('electron');
 const isDev = require('electron-is-dev');
 const window = require('./window');
 
-// ? for hot reload start
-
 const path = require('path');
 
-// Add this block
 if (isDev) {
   require('electron-reload')(__dirname, {
-    // This tells it to watch for changes in the 'src' folder
-    // and hard-reset the app if the main file changes.
-    electron: path.join(__dirname, '../node_modules', '.bin', 'electron')
+    electron: path.join(__dirname, '../node_modules', '.bin', 'electron'),
+    hardResetMethod: 'exit'
   });
 }
-
-
-// ? for hot reload end
 
 // ✅ SECURITY: Removed @electron/remote module
 // All communication now happens through contextBridge/preload script

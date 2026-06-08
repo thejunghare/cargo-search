@@ -1,142 +1,15 @@
 const html = require('xou');
-const vxv = require('vxv');
 const alert = require('./alert.js');
 const betterUrl = require('./utils/betterURL');
 const dotify = require('./utils/dotify');
-
-const styles = vxv`
-top: 54px;
-left: 0px;
-right: 0px;
-position: fixed;
-padding: 0 16px;
-background: transparent;
-text-align: left;
-margin: 0px;
-border: none;
-
-display: none;
-opacity: 0;
-
-:global(.tabs) {
-  position: fixed;
-  left: 0px;
-  right: 0px;
-  top: 0px;
-  margin-top: 54px;
-}
-
-:global(.simplebar-scrollbar) {
-  border-radius: 2px!important;
-  background-color: rgba(0,0,0,0.15);
-}
-
-:global(.simplebar-track.horizontal) {
-  height: 4px;
-  background: transparent;
-}
-
-ul {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-
-li {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  background: rgba(0,0,0,0.06);
-  border: none;
-  border-radius: 6px;
-  min-width: 80px;
-  max-width: 160px;
-  height: 28px;
-  transition: all .15s ease;
-  position: relative;
-  font-size: 11px;
-  font-weight: 400;
-  cursor: pointer;
-  color: #666;
-}
-
-li a {
-  color: inherit;
-  text-decoration: none;
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-}
-
-li:hover {
-  background: rgba(0,0,0,0.1);
-  color: #333;
-
-  .close {
-    opacity: 0.5;
-  }
-}
-
-li.active {
-  background: #fff;
-  color: #000;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-
-  & a {
-    color: #000;
-  }
-
-  .close {
-    opacity: 0.5;
-  }
-}
-
-li.active:hover {
-  .close {
-    opacity: 1;
-  }
-}
-
-.close {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
-  transition: all .15s;
-  cursor: pointer;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  line-height: 1;
-  color: #888;
-  
-  &:hover {
-    background: rgba(0,0,0,0.1);
-    color: #333;
-  }
-}
-`;
 
 let toggle = false;
 let a = () => { };
 
 module.exports = (emitter, state) => {
   const render = () => {
-    const el = html`<div id="tabs" class="${styles}">
-      <ul class="tabs-bar">
+    const el = html`<div id="tabs" class="fixed top-[34px] left-0 right-0 bg-transparent">
+      <ul class="tabs-bar flex gap-1 items-center overflow-x-hidden whitespace-nowrap list-none m-0 p-0">
         ${state.views.map((view, id) => {
       const webview = document.querySelector(`#${view.id}`);
       const active = view.element.style.display == 'block' ? true : false;
@@ -144,24 +17,28 @@ module.exports = (emitter, state) => {
 
       try {
         title = dotify(webview.getTitle(), 20);
+
+        if (title == '' || title == ' ' || title == undefined) {
+          title = dotify(webview.getURL(), 20);
+        }
+
+        if (title == '' || title == ' ' || title == undefined) {
+          title = dotify(betterUrl(webview.getAttribute('src')) || 'New Tab', 20);
+        }
       } catch (err) { }
-
-      if (title == '' || title == ' ' || title == undefined) {
-        title = dotify(webview.getURL(), 20);
-      }
-
-      if (title == '' || title == ' ' || title == undefined) {
-        title = dotify(betterUrl(webview.getAttribute('src')) || 'New Tab', 20);
-      }
 
       let closeClicked = false;
 
-      return html`<li class="${active == true ? 'active' : ''}" onclick=${() => {
+      const liClass = active
+        ? 'group inline-flex items-center px-3 py-1.5 min-w-0 flex-shrink h-7 text-xs font-normal cursor-pointer text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-700 shadow-sm rounded-md transition-all duration-150 relative'
+        : 'group inline-flex items-center px-3 py-1.5 min-w-0 flex-shrink h-7 text-xs font-normal cursor-pointer text-gray-500 dark:text-gray-400 bg-black/5 dark:bg-white/5 rounded-md transition-all duration-150 relative hover:bg-black/10 dark:hover:bg-white/10 hover:text-gray-700 dark:hover:text-gray-200';
+
+      return html`<li class="${liClass}" onclick=${() => {
         if (!closeClicked) {
           emitter.emit('webview-change', id);
           emitter.emit('tabs-render');
         }
-      }}><a class="nav">${title}</a><span class="close" onclick=${e => {
+      }}><a class="nav flex-1 text-inherit no-underline whitespace-nowrap overflow-hidden text-ellipsis pointer-events-none">${title}</a><span class="close absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full flex items-center justify-center text-xs leading-none text-gray-500 dark:text-gray-400 opacity-0 group-hover:opacity-50 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition-all duration-150 cursor-pointer" onclick=${e => {
         closeClicked = true;
         e.stopPropagation();
         emitter.emit('webview-remove', id);
@@ -191,9 +68,6 @@ module.exports = (emitter, state) => {
     const newEl = render();
     html.update(element, newEl);
   });
-
-  // Toggle functionality removed to keep tabs persistent
-  // emitter.on('tabs-toggle', ... );
 
   emitter.on('tabs-create', src => {
     emitter.emit('webview-create', src);

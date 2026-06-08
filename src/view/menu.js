@@ -1,63 +1,19 @@
 const html = require('xou');
-const vxv = require('vxv');
 const alert = require('./alert.js');
-
-const styles = vxv`
-ul {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-li {
-  display: block;
-  float: left;
-  margin: 0px auto;
-  width: 25%;
-}
-
-li a {
-  display: block;
-  color: black;
-  text-align: center;
-  padding: 14px 16px 14px 16px;
-  text-decoration: none;
-}
-
-.back, .forward {
-  font-size: 12px;
-}
-`;
 
 let toggle = false;
 let a = () => {};
 
 module.exports = (emitter, state) => {
-  // const commands = [
-  //   { command: 'alt', description: 'Open menu' },
-  //   { command: 'command + shift + d', description: 'Open devtools' },
-  //   { command: 'command + left', description: 'Go black' },
-  //   { command: 'command + right', description: 'Go forward' },
-  //   { command: 'command + r', description: 'Reload' },
-  //   { command: 'command + h', description: 'Go home' },
-  // ]
+  const el = (className, inner) =>
+    `<a class="${className} block text-center no-underline px-4 py-3.5 text-black dark:text-white cursor-pointer text-sm hover:bg-gray-100 dark:hover:bg-gray-700">${inner}</a>`;
 
-  // <table>
-  // ${commands.map((cmd) => {
-  //   return html`<tr>
-  //   <td class="shortcut">${ cmd.command }</td>
-  //   <td>${ cmd.description }</td>
-  //   </tr>`
-  // })}
-  // </table>
-
-  const element = html`<div id="menu" class="${styles}">
-    <ul>
-      <li><a class="home">Home</a></li>
-      <li><a class="about">About</a></li>
-      <li><a class="back">◀</a></li>
-      <li><a class="forward">▶</a></li>
+  const element = html`<div id="menu" class="bg-white dark:bg-gray-800">
+    <ul class="list-none m-0 p-0 overflow-hidden flex">
+      <li class="flex-1 m-0">${el('home', 'Home')}</li>
+      <li class="flex-1 m-0">${el('about', 'About')}</li>
+      <li class="flex-1 m-0">${el('back text-xs', '◀')}</li>
+      <li class="flex-1 m-0">${el('forward text-xs', '▶')}</li>
     </ul>
   </div>`;
 
@@ -73,7 +29,6 @@ module.exports = (emitter, state) => {
       toggle = !toggle;
     } else {
       a = alert({
-        // heading: 'Menu',
         text: element,
         position: 'bottom'
       });

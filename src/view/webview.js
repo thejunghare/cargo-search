@@ -1,5 +1,4 @@
 const html = require('xou');
-const vxv = require('vxv');
 const { parse } = require('tldjs');
 const normalizeUrl = require('normalize-url');
 // Note: Removed Node.js 'url' and 'path' modules - using browser APIs instead
@@ -36,6 +35,22 @@ const isValidUrl = (urlString) => {
 };
 
 module.exports = (emitter, state) => {
+  const injectTheme = (webview) => {
+    try {
+      webview.executeJavaScript(`
+        document.documentElement.classList.toggle('dark', '${state.effectiveTheme}' === 'dark');
+      `);
+    } catch (e) {
+      // Webview may not be ready yet
+    }
+  };
+
+  const applyThemeToAll = () => {
+    state.views.forEach(view => {
+      const wv = document.querySelector(`#${view.id}`);
+      if (wv) injectTheme(wv);
+    });
+  };
   let focusedView = -1;
 
   /*
@@ -47,7 +62,7 @@ module.exports = (emitter, state) => {
 
   const didStopLoading = () => {
     const webview = document.querySelector(`#${state.views[focusedView].id}`);
-    webview.style.background = 'white';
+    webview.style.background = state.effectiveTheme === 'dark' ? '#1a1a2e' : 'white';
     emitter.emit('progress-stop');
   };
 
@@ -66,12 +81,17 @@ module.exports = (emitter, state) => {
   };
 
   const didNavigate = e => {
-    const webview = document.querySelector(`#${state.views[focusedView].id}`);
-    state.url = webview.getURL();
-    emitter.emit('titlebar-url-updated');
-    setTimeout(() => {
-      emitter.emit('history-navigated', { url: state.url, title: webview.getTitle() });
-    }, 20);
+    try {
+      const webview = document.querySelector(`#${state.views[focusedView].id}`);
+      state.url = webview.getURL();
+      emitter.emit('titlebar-url-updated');
+      const url = state.url;
+      setTimeout(() => {
+        try {
+          emitter.emit('history-navigated', { url, title: webview.getTitle() });
+        } catch (err) { }
+      }, 20);
+    } catch (err) { }
   };
 
   const click = () => {
@@ -132,11 +152,11 @@ module.exports = (emitter, state) => {
 
   const create = src => {
     const id = '_wv_' + uuid();
-    src = src || './pages/home.html';
+    src = src || './pages/home.html#' + state.effectiveTheme;
 
-    const viewElement = html`<div style="display: none;">
+    const viewElement = html`<div class="hidden">
       <webview id="${id}" src="${src
-      }" allowpopups autosize style="width: 100%; height: calc(100vh - 40px);"></webview>
+      }" allowpopups autosize class="w-full h-[calc(100vh-40px)]"></webview>
     </div>`;
 
     document.body.appendChild(viewElement);
@@ -156,6 +176,7 @@ module.exports = (emitter, state) => {
     webview.addEventListener('did-navigate', didNavigate);
     webview.addEventListener('click', click);
     webview.addEventListener('did-fail-load', loadingError);
+    webview.addEventListener('dom-ready', () => injectTheme(webview));
     // webview.addEventListener('new-window', newWindow);
 
     return state.views.length - 1;
@@ -195,14 +216,6 @@ module.exports = (emitter, state) => {
 
     changeView(newIndex);
   };
-  /*
-    DarkMode 
-  */
-  const changeTheme = name => {
-    state.theme = name;
-    document.getElementById('theme').setAttribute('href', './static/theme/' + state.theme + '.css');
-  };
-
   /*
     Events
   */
@@ -254,7 +267,7 @@ module.exports = (emitter, state) => {
 
   emitter.on('webview-home', () => {
     const webview = document.querySelector(`#${state.views[focusedView].id}`);
-    webview.setAttribute('src', './pages/home.html#' + state.theme);
+    webview.setAttribute('src', './pages/home.html#' + state.effectiveTheme);
   });
 
   emitter.on('webview-about', () => {
@@ -358,11 +371,7 @@ module.exports = (emitter, state) => {
     changeView(state.views.length - 1);
   });
 
-  emitter.on('dark-mode', () => {
-    if (state.theme === 'dark') {
-      changeTheme('light');
-    } else {
-      changeTheme('dark');
-    }
+  emitter.on('theme-changed', () => {
+    applyThemeToAll();
   });
 };

@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply m-0 p-0 overflow-hidden font-sans;
+  }
+
+  ::selection {
+    @apply bg-yellow-300;
+  }
+
+  ::-moz-selection {
+    @apply bg-yellow-300;
+  }
+}
+
+.simplebar-scrollbar {
+  border-radius: 2px !important;
+  background-color: rgba(0, 0, 0, 0.15);
+}
+
+.simplebar-track.horizontal {
+  height: 4px;
+  background: transparent;
+}
