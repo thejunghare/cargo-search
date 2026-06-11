@@ -23,26 +23,26 @@ export function Omnibox() {
     }
   };
 
+  const activeTab = tabs.value.find(t => t.active);
+  const isLoading = activeTab?.isLoading;
+
   return (
-    <form 
+    <form
       onSubmit={handleSubmit}
-      className={`relative flex-1 max-w-[600px] h-8 mx-auto transition-all duration-200 ease-out ${
-        isFocused.value ? 'scale-105' : 'scale-100'
-      }`}
+      className={`relative flex-1 h-8 mx-auto transition-all duration-200 ease-out ${isFocused.value ? 'scale-105' : 'scale-100'
+        }`}
     >
-      <div className={`absolute inset-0 rounded-lg transition-colors duration-200 ${
-        isFocused.value 
-          ? 'bg-background ring-1 ring-accent shadow-[0_4px_16px_rgba(37,99,235,0.15)]' 
+      <div className={`absolute inset-0 rounded-lg transition-colors duration-200 ${isFocused.value
+          ? 'bg-background ring-1 ring-accent shadow-[0_4px_16px_rgba(37,99,235,0.15)]'
           : 'bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15'
-      }`} />
-      
+        }`} />
+
       <input
         type="text"
         value={input}
         onInput={(e) => setInput((e.target as HTMLInputElement).value)}
         onFocus={() => {
           isFocused.value = true;
-          // Select all text on focus for easy replacement
           setTimeout(() => document.execCommand('selectAll', false, undefined), 0);
         }}
         onBlur={() => {

@@ -42,5 +42,11 @@ export default defineConfig({
   ],
   build: {
     outDir: 'dist/renderer',
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        home: path.resolve(__dirname, 'home.html')
+      }
+    }
   },
 });
