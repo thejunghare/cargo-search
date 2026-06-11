@@ -5,24 +5,18 @@
   "description": "A browser with a really thin ui - Beta Release",
   "license": "MIT",
   "repository": "herber/cargo",
-  "main": "./src/index.js",
+  "main": "./dist/main/index.js",
   "author": {
     "name": "Tobias Herber",
     "email": "tobihrbr@gmail.com",
     "url": "http://tobihrbr.com"
   },
   "scripts": {
-    "test": "formatted",
-    "build:css": "tailwindcss -i ./src/input.css -o ./src/static/tailwind.css",
-    "build:css:watch": "tailwindcss -i ./src/input.css -o ./src/static/tailwind.css --watch",
-    "bundle": "npm run build:css && esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --inject:src/polyfills.js",
-    "bundle:watch": "esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --inject:src/polyfills.js --watch=forever",
-    "start": "npm run bundle && electron .",
-    "dev": "concurrently -k -n css,js,electron -c cyan,green,white \"npm run build:css:watch\" \"npm run bundle:watch\" \"sleep 2 && electron .\"",
-    "build": "npm run bundle && electron-builder",
-    "build:win32": "npm run bundle && electron-builder --win",
-    "build:mac": "npm run bundle && electron-builder --mac",
-    "build:all": "npm run bundle && electron-builder --mac --win --linux"
+    "dev": "vite",
+    "build": "vite build && electron-builder",
+    "build:win32": "vite build && electron-builder --win",
+    "build:mac": "vite build && electron-builder --mac",
+    "build:all": "vite build && electron-builder --mac --win --linux"
   },
   "keywords": [
     "electron-app",
@@ -31,34 +25,23 @@
     "cargo"
   ],
   "dependencies": {
-    "@cargohq/keyval": "^1.1.0",
-    "@electron/remote": "^2.1.3",
-    "dexie": "^4.2.1",
-    "electron-debug": "3.2.0",
     "electron-is-dev": "2.0.0",
-    "electron-store": "^11.0.2",
-    "electron-titlebar": "^0.0.3",
-    "idb-keyval": "^6.2.2",
-    "mitt": "^3.0.1",
-    "mousetrap": "^1.6.5",
-    "normalize-url": "^8.1.0",
-    "nprogress": "^0.2.0",
-    "tldjs": "^2.3.2",
-    "vkey": "^1.0.1",
-    "xou": "^2.0.2"
+    "electron-store": "^11.0.2"
   },
   "devDependencies": {
-    "concurrently": "^10.0.3",
+    "@preact/signals": "^1.3.1",
+    "@types/node": "^20.11.24",
+    "autoprefixer": "^10.5.0",
     "electron": "^39.2.7",
     "electron-builder": "^26.0.12",
-    "electron-reload": "^2.0.0-alpha.1",
-    "electronmon": "^2.0.4",
-    "esbuild": "^0.27.3",
-    "formatted": "^1.0.0",
-    "process": "^0.11.10",
+    "esbuild": "^0.28.0",
+    "postcss": "^8.5.15",
+    "preact": "^10.19.6",
     "tailwindcss": "^3.4.19",
-    "url": "^0.11.4",
-    "util": "^0.12.5"
+    "typescript": "^5.3.3",
+    "vite": "^5.1.4",
+    "vite-plugin-electron": "^0.28.2",
+    "vite-plugin-electron-renderer": "^0.14.5"
   },
   "build": {
     "appId": "com.cargo",
@@ -66,24 +49,11 @@
     "asar": true,
     "npmRebuild": false,
     "directories": {
-      "output": "./dist"
+      "output": "./release"
     },
     "files": [
-      "**/*",
-      "src",
-      "!keys",
-      "!test",
-      "!*.pug",
-      "!src/node_modules/test",
-      "!release",
-      "!.DS_Store",
-      "!webpack.config.js",
-      "!cmake-js",
-      "!pkg",
-      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme,test,__tests__,tests,powered-test,example,examples,*.d.ts}",
-      "!**/*.{o,hprof,orig,pyc,pyo,rbc}",
-      "!**/node_modules/.bin",
-      "!**/{.DS_Store,.git,.gitignore}"
+      "dist/**/*",
+      "package.json"
     ],
     "win": {
       "icon": "./src/static/icon.ico"
