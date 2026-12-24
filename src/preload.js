@@ -1,99 +1,29 @@
-// Preload script for secure IPC communication
-// This runs in an isolated context with access to both Node.js and the renderer
-
+// The only bridge between Cargo's interface and the main process.
 const { contextBridge, ipcRenderer } = require('electron');
 
 // Whitelist of valid channels for security
 const validChannels = {
-  send: [
-    'tabs-create',
-    'tabs-remove-current',
-    'tabs-go-to',
-    'webview-back',
-    'webview-forward',
-    'webview-reload',
-    'webview-home',
-    'webview-about',
-    'webview-devtools',
-    'webview-set-focus',
-    'webview-change',
-    'webview-remove',
-    'history-toggle',
-    'history-navigated',
-    'navigate',
-    'progress-start',
-    'progress-stop',
-    'titlebar-title-updated',
-    'titlebar-url-updated',
-    'tabs-render',
-    'tabs-db-flush',
-    'dark-mode'
-  ],
-  receive: [
-    'tabs-create',
-    'tabs-remove-current',
-    'tabs-go-to',
-    'webview-back',
-    'webview-forward',
-    'webview-reload',
-    'webview-home',
-    'webview-about',
-    'webview-devtools',
-    'webview-set-focus',
-    'webview-change',
-    'webview-remove',
-    'history-toggle',
-    'history-navigated',
-    'navigate',
-    'progress-start',
-    'progress-stop',
-    'titlebar-title-updated',
-    'titlebar-url-updated',
-    'tabs-render',
-    'tabs-db-flush',
-    'dark-mode'
-  ]
+  send: ['dark-mode', 'window-new', 'window-incognito', 'copy', 'download-cancel', 'download-show', 'chat-stop', 'tab-active', 'extension-press', 'extension-options', 'claude-reply', 'claude-allow', 'menu-bar', 'dev-trust', 'privacy', 'visit-plain', 'shortcuts', 'keys-pause'],
+  invoke: ['engine', 'tab-picture', 'network-others', 'site', 'site-forget', 'site-clear', 'home-picture', 'dev-open', 'dev-close', 'dev-place', 'dev-cover', 'dev-simulate', 'dev-overlay', 'dev-overlays', 'dev-source', 'dev-picture', 'dev-color', 'dev-cargo', 'extension-develop', 'extension-reload', 'extension-inspect', 'import-find', 'import-from', 'import-file', 'default-browser', 'clear-data', 'page-pdf', 'export', 'pick-files', 'chat-list', 'chat-load', 'chat-save', 'chat-remove', 'chat-key', 'chat-models', 'chat-send', 'extensions', 'extensions-ready', 'extension-install', 'extension-remove', 'extension-toggle', 'claude-command'],
+  receive: ['inspect', 'shortcut', 'open', 'peek', 'ask', 'download', 'chat-event', 'extensions', 'tab', 'tab-show', 'claude', 'claude-switch']
 };
 
-// Expose safe APIs to the renderer process
+const check = (kind, channel) => {
+  if (!validChannels[kind].includes(channel)) throw new Error(`Blocked ${kind} on invalid channel: ${channel}`);
+};
+
 contextBridge.exposeInMainWorld('electronAPI', {
-  // Send messages to main process
-  send: (channel, data) => {
-    if (validChannels.send.includes(channel)) {
-      ipcRenderer.send(channel, data);
-    } else {
-      console.warn(`Blocked attempt to send on invalid channel: ${channel}`);
-    }
+  send: (channel, ...args) => {
+    check('send', channel);
+    ipcRenderer.send(channel, ...args);
   },
-
-  // Receive messages from main process
+  invoke: (channel, ...args) => {
+    check('invoke', channel);
+    return ipcRenderer.invoke(channel, ...args);
+  },
   receive: (channel, func) => {
-    if (validChannels.receive.includes(channel)) {
-      // Deliberately strip event as it includes `sender`
-      ipcRenderer.on(channel, (event, ...args) => func(...args));
-    } else {
-      console.warn(`Blocked attempt to receive on invalid channel: ${channel}`);
-    }
-  },
-
-  // Remove listeners
-  removeListener: (channel, func) => {
-    if (validChannels.receive.includes(channel)) {
-      ipcRenderer.removeListener(channel, func);
-    }
-  },
-
-  // Get platform info (safe to expose)
-  platform: process.platform,
-
-  // Check if running in development
-  isDev: process.env.NODE_ENV === 'development'
-});
-
-// Expose minimal Node.js APIs needed by the app
-contextBridge.exposeInMainWorld('nodeAPI', {
-  // Path operations (if needed)
-  path: {
-    join: (...args) => require('path').join(...args)
+    check('receive', channel);
+    // Deliberately strip event as it includes `sender`
+    ipcRenderer.on(channel, (event, ...args) => func(...args));
   }
 });

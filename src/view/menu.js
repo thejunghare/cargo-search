@@ -1,64 +1,80 @@
 const html = require('xou');
-const alert = require('./alert.js');
-
-let toggle = false;
-let a = () => {};
+const alert = require('./alert');
+const { shortcuts, pretty } = require('../utils/shortcuts');
+const { mac } = require('./pages');
 
 module.exports = (emitter, state) => {
-  const el = (className, inner) =>
-    `<a class="${className} block text-center no-underline px-4 py-3.5 text-black dark:text-white cursor-pointer text-sm hover:bg-gray-100 dark:hover:bg-gray-700">${inner}</a>`;
+  // items: { label, run, key, checked, color, disabled } or '-' for a line
+  const popup = ({ items, x, y, anchor, align = 'left' }) => {
+    let close;
+    const list = items.filter((item, i, all) => item && !(item == '-' && (!i || all[i - 1] == '-' || i == all.length - 1)));
+    const element = html`<div class="menu" role="menu">${list.map(item => item == '-' ? html`<hr>` : html`<button role="menuitem" class="${item.checked ? 'checked' : ''}" onclick=${() => { close({ focus: !item.keep }); item.run(); }}>
+      ${item.color ? html`<i class="swatch ${item.color}"></i>` : ''}<span>${item.label}</span>${item.key ? html`<kbd>${item.key}</kbd>` : ''}
+    </button>`)}</div>`;
+    element.querySelectorAll('button').forEach((b, i) => { b.disabled = Boolean(list.filter(l => l != '-')[i].disabled); });
 
-  const element = html`<div id="menu" class="bg-white dark:bg-gray-800">
-    <ul class="list-none m-0 p-0 overflow-hidden flex">
-      <li class="flex-1 m-0">${el('home', 'Home')}</li>
-      <li class="flex-1 m-0">${el('about', 'About')}</li>
-      <li class="flex-1 m-0">${el('back text-xs', '◀')}</li>
-      <li class="flex-1 m-0">${el('forward text-xs', '▶')}</li>
-    </ul>
-  </div>`;
+    close = alert.layer(element, { emitter });
+    const box = anchor && anchor.getBoundingClientRect();
+    if (box) { x = align == 'right' ? box.right - element.offsetWidth : box.left; y = box.bottom + 6; }
+    element.style.left = `${Math.max(8, Math.min(x, innerWidth - element.offsetWidth - 8))}px`;
+    element.style.top = `${Math.max(8, Math.min(y, innerHeight - element.offsetHeight - 8))}px`;
 
+    element.addEventListener('keydown', ev => {
+      const buttons = [...element.querySelectorAll('button:not(:disabled)')];
+      const at = buttons.indexOf(document.activeElement);
+      const to = { ArrowDown: at + 1, ArrowUp: at - 1 }[ev.key];
+      if (to === undefined) return;
+      ev.preventDefault();
+      buttons[(to + buttons.length) % buttons.length].focus();
+    });
+    const first = element.querySelector('button:not(:disabled)');
+    if (first) first.focus();
+    return element;
+  };
+  emitter.on('popup', popup);
+
+  const entry = id => {
+    const s = shortcuts.find(x => x.id == id);
+    return { label: s.label, key: pretty(s.keys[0], mac), run: () => emitter.emit(id), keep: /chat|find|address|home|create/.test(id) };
+  };
+
+  let shown = null;
   emitter.on('menu-toggle', () => {
-    if (toggle) {
-      document.querySelector('.home').removeEventListener('click', home);
-      document.querySelector('.about').removeEventListener('click', about);
-      document.querySelector('.forward').removeEventListener('click', forward);
-      document.querySelector('.back').removeEventListener('click', back);
-
-      a();
-
-      toggle = !toggle;
-    } else {
-      a = alert({
-        text: element,
-        position: 'bottom'
-      });
-
-      document.querySelector('.home').addEventListener('click', home);
-      document.querySelector('.about').addEventListener('click', about);
-      document.querySelector('.forward').addEventListener('click', forward);
-      document.querySelector('.back').addEventListener('click', back);
-
-      toggle = !toggle;
-    }
+    if (shown && shown.isConnected) return alert.close();
+    const button = document.querySelector('#menu-button');
+    shown = popup({
+      anchor: button && button.offsetParent ? button : null,
+      align: 'right',
+      x: innerWidth / 2 - 130,
+      y: 60,
+      items: [
+        entry('webview-home'), entry('webview-back'), entry('webview-forward'), '-',
+        entry('tabs-create'), entry('window-new'), entry('window-incognito'), '-',
+        entry('split-add'), entry('focus-toggle'), entry('sidebar-toggle'), '-',
+        entry('find-open'), entry('page-print'), { label: 'Save as PDF', run: () => emitter.emit('page-pdf') }, '-',
+        entry('bookmark-toggle'), entry('history-toggle'), entry('downloads-toggle'), '-',
+        { label: 'Export tabs as Markdown', run: () => emitter.emit('tabs-export') },
+        entry('extensions-toggle'), entry('settings-toggle'), entry('webview-about')
+      ]
+    });
   });
 
-  const forward = () => {
-    emitter.emit('webview-forward');
-    emitter.emit('menu-toggle');
-  };
+  emitter.on('window-new', () => window.electronAPI.send('window-new'));
+  emitter.on('window-incognito', () => window.electronAPI.send('window-incognito'));
+  emitter.on('toast', alert.toast);
 
-  const back = () => {
-    emitter.emit('webview-back');
-    emitter.emit('menu-toggle');
-  };
-
-  const home = () => {
-    emitter.emit('webview-home');
-    emitter.emit('menu-toggle');
-  };
-
-  const about = () => {
-    emitter.emit('webview-about');
-    emitter.emit('menu-toggle');
-  };
+  emitter.on('tabs-export', async () => {
+    const lines = ['# Tabs', ''];
+    const line = v => `- [${v.title.replace(/([[\]\\])/g, '\\$1')}](${v.url})`;
+    for (const profile of state.profiles()) {
+      const views = state.views.filter(v => v.profile == profile.id && !v.page);
+      if (!views.length) continue;
+      lines.push(`## ${profile.name}`, '', ...views.filter(v => !v.group).map(line), '');
+      for (const group of state.groups) {
+        const inside = views.filter(v => v.group == group.id);
+        if (inside.length) lines.push(`### ${group.name}`, '', ...inside.map(line), '');
+      }
+    }
+    if (await window.electronAPI.invoke('export', 'Tabs.md', lines.join('\n'))) alert.toast({ text: 'Tabs exported' });
+  });
 };

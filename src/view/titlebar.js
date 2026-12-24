@@ -1,108 +1,69 @@
 const html = require('xou');
-const vkey = require('vkey');
-const betterUrl = require('./utils/betterURL');
+const icon = require('./icons');
+const { host } = require('../utils/address');
+const { shortcuts, pretty } = require('../utils/shortcuts');
+const { mac } = require('./pages');
 
-const icons = {
-  back: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
-  forward: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
-  reload: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>',
-  home: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
-  newTab: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
-  history: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>'
+// Is a page's own color light or dark? Decides the text color on top of it.
+const isDark = color => {
+  const m = /^#(..)(..)(..)/.exec(color);
+  return m && 0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16) < 140;
 };
 
-const btnClass = 'bg-transparent border-none cursor-pointer text-gray-500 dark:text-gray-400 p-2 rounded-lg flex items-center justify-center transition-all duration-200 hover:bg-black/5 dark:hover:bg-white/10 hover:text-black dark:hover:text-white hover:-translate-y-px active:translate-y-0';
-
 module.exports = (emitter, state) => {
-  const tooltips = {
-    back: 'Go Back',
-    forward: 'Go Forward',
-    reload: 'Reload Page',
-    home: 'Go Home',
-    newTab: 'New Tab',
-    history: 'View History'
+  const btn = (name, id, extra = '') => {
+    const s = shortcuts.find(x => x.id == id);
+    return html`<button class="tool ${extra}" title="${s.label} (${pretty(s.keys[0], mac)})" aria-label="${s.label}" onclick=${() => emitter.emit(id)}>${icon(name)}</button>`;
   };
 
-  const btn = (iconName, action) => {
-    const div = document.createElement('div');
-    div.innerHTML = icons[iconName];
-    const svg = div.firstChild;
-
-    return html`<button class="${btnClass}" onclick=${action} title="${tooltips[iconName] || iconName}">
-      ${svg}
-    </button>`;
-  };
-
-  const element = html`<div>
-    <div id="titlebar" class="w-full z-[9999] relative select-none">
-      <div class="bar flex items-center justify-between pl-20  bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-b border-black/5 dark:border-white/5 shadow-sm border-red-500">
-        <div class="controls flex items-center gap-3 select-none">
-          ${btn('back', () => emitter.emit('webview-back'))}
-          ${btn('forward', () => emitter.emit('webview-forward'))}
-          ${btn('reload', () => emitter.emit('webview-reload'))}
-          ${btn('home', () => emitter.emit('webview-home'))}
-        </div>
-
-        <div class="flex-1 text-center mx-6">
-          <input type="text" class="urlbar text-center bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-5   w-full max-w-[600px] border border-transparent rounded-xl outline-none text-sm  transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] select-auto shadow-inner hover:bg-gray-200 dark:hover:bg-gray-700 focus:bg-white dark:focus:bg-gray-900 focus:border-blue-600 dark:focus:border-blue-400 focus:shadow-[0_2px_8px_rgba(26,115,232,0.15)] dark:focus:shadow-[0_2px_8px_rgba(66,133,244,0.3)] focus:text-left" value="${state.url}">
-        </div>
-
-        <div class="controls flex items-center gap-3 select-none">
-          ${btn('newTab', () => emitter.emit('tabs-create'))}
-          ${btn('history', () => emitter.emit('history-toggle'))}
-        </div>
-      </div>
+  const element = html`<div id="titlebar">
+    <div class="controls">
+      ${btn('back', 'webview-back', 'back')}
+      ${btn('forward', 'webview-forward', 'forward')}
+      ${btn('reload', 'webview-reload', 'reload')}
+    </div>
+    <button class="urlbar" onclick=${() => emitter.emit('address-focus')}><span class="lock"></span><span class="domain"></span><span class="name"></span><span class="url"></span></button>
+    <div class="controls">
+      ${btn('copy', 'url-copy', 'copy-button on-hover')}
+      ${btn('star', 'bookmark-toggle', 'star on-hover')}
+      ${btn('split', 'split-add', 'split-button on-hover')}
+      <span id="extensions"></span>
+      ${btn('chat', 'chat-toggle', 'chat-button')}
+      <button id="menu-button" class="tool" title="Menu (${pretty('alt', mac)})" aria-label="Menu" onclick=${() => emitter.emit('menu-toggle')}>${icon('menu')}</button>
     </div>
   </div>`;
+  state.stage.prepend(element);
 
-  document.body.appendChild(element);
+  const q = s => element.querySelector(s);
+  const parts = { bar: q('.urlbar'), lock: q('.lock'), domain: q('.domain'), name: q('.name'), url: q('.url'), back: q('.back'), forward: q('.forward'), reload: q('.reload'), star: q('.star') };
+  let loading = null;
 
-  emitter.on('titlebar-title-updated', () => {
-    if (!state.hovering) {
-      const urlbar = document.querySelector('.urlbar');
-      if (urlbar) {
-        urlbar.value = state.title || '';
-      }
-    }
+  emitter.on('render', () => {
+    const view = state.current();
+    if (!view) return;
+
+    // The page's color flows into the toolbar and its tab.
+    const color = !view.page && !(state.visible().length > 1) && /^#[0-9a-f]{6}/i.test(view.color || '') ? view.color.slice(0, 7) : null;
+    state.frame.classList.toggle('tinted', Boolean(color));
+    state.frame.classList.toggle('tinted-dark', Boolean(color) && Boolean(isDark(color)));
+    if (color) state.frame.style.setProperty('--page', color);
+    state.frame.classList.toggle('at-home', view.page == 'home');
+
+    // Title first; hovering shows the full address.
+    const site = view.page && view.page != 'error' && view.page != 'crash';
+    const insecure = !site && view.url.startsWith('http:') && !/^http:\/\/(localhost|127\.|\[::1\])/.test(view.url);
+    parts.bar.classList.toggle('full', state.settings.fullUrl && !site);
+    parts.lock.textContent = insecure ? 'Not secure' : '';
+    parts.domain.textContent = site ? '' : host(view.url);
+    parts.name.textContent = view.page == 'home' ? 'Search or enter address' : view.title;
+    parts.url.textContent = site ? '' : view.url;
+    parts.star.classList.toggle('on', state.isBookmarked(view.url));
+
+    let back = false, forward = false;
+    try { back = view.webview.canGoBack(); forward = view.webview.canGoForward(); } catch (err) { /* no website yet */ }
+    parts.back.disabled = !view.webview || (!back && view.page == 'home');
+    parts.forward.disabled = !forward && !(view.webview && view.page == 'home');
+    const now = Boolean(view.loading && !view.page);
+    if (now !== loading) { loading = now; parts.reload.replaceChildren(icon(now ? 'close' : 'reload')); }
   });
-
-  emitter.on('titlebar-url-updated', () => {
-    if (state.hovering) {
-      const urlbar = document.querySelector('.urlbar');
-      if (urlbar) {
-        urlbar.value = betterUrl(state.url);
-      }
-    }
-  });
-
-  const urlInput = document.querySelector('.urlbar');
-
-  if (!urlInput) {
-    console.error('URL input element not found');
-    return;
-  }
-
-  urlInput.addEventListener('mouseover', () => {
-    urlInput.value = betterUrl(state.url);
-    urlInput.focus();
-    urlInput.select();
-    state.hovering = true;
-  });
-
-  urlInput.addEventListener('mouseleave', () => {
-    urlInput.value = state.title || '';
-    urlInput.blur();
-    emitter.emit('webview-set-focus');
-    state.hovering = false;
-  });
-
-  urlInput.addEventListener('keydown', ev => {
-    if (vkey[ev.keyCode] == '<enter>') {
-      ev.preventDefault();
-      emitter.emit('navigate', {
-        slug: urlInput.value,
-        expand: ev.ctrlKey
-      });
-    }
-  }, false);
 };

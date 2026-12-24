@@ -1,104 +1,43 @@
-// src/view/keyboard.js
+// Keys are recognized in the main process (see main/keys.js), because a website
+// with focus would otherwise swallow them. They arrive here by name.
+const alert = require('./alert');
+const { match } = require('../utils/shortcuts');
+const { mac } = require('./pages');
 
-// ✅ SECURITY: Removed @electron/remote dependency
-// Keyboard shortcuts are now handled via DOM event listeners for better security
+const typing = el => el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName));
 
 module.exports = (emitter, state) => {
-  // ✅ FIX: Use DOM event listeners instead of remote Menu API
-  // This avoids security vulnerabilities from @electron/remote
-
-  const handleKeyDown = (ev) => {
-    const key = ev.key.toLowerCase();
-    const isCmdOrCtrl = ev.metaKey || ev.ctrlKey;
-    const isShift = ev.shiftKey;
-
-    // Command/Ctrl + T: New Tab
-    if (isCmdOrCtrl && key === 't' && !isShift) {
-      ev.preventDefault();
-      emitter.emit('tabs-create');
-      return;
-    }
-
-    // Command/Ctrl + W: Close Tab
-    if (isCmdOrCtrl && key === 'w' && !isShift) {
-      ev.preventDefault();
-      emitter.emit('tabs-remove-current');
-      return;
-    }
-
-    // Command/Ctrl + R: Reload
-    if (isCmdOrCtrl && key === 'r' && !isShift) {
-      ev.preventDefault();
-      emitter.emit('webview-reload');
-      return;
-    }
-
-    // Command/Ctrl + Left Arrow: Back
-    if (isCmdOrCtrl && key === 'arrowleft' && !isShift) {
-      ev.preventDefault();
-      emitter.emit('webview-back');
-      return;
-    }
-
-    // Command/Ctrl + Right Arrow: Forward
-    if (isCmdOrCtrl && key === 'arrowright' && !isShift) {
-      ev.preventDefault();
-      emitter.emit('webview-forward');
-      return;
-    }
-
-    // Command/Ctrl + Shift + D: Dev Tools
-    if (isCmdOrCtrl && isShift && key === 'd') {
-      ev.preventDefault();
-      emitter.emit('webview-devtools');
-      return;
-    }
-
-    // Command/Ctrl + Shift + A: About
-    if (isCmdOrCtrl && isShift && key === 'a') {
-      ev.preventDefault();
-      emitter.emit('webview-about');
-      return;
-    }
-
-    // Command/Ctrl + Shift + H: Home
-    if (isCmdOrCtrl && isShift && key === 'h') {
-      ev.preventDefault();
-      emitter.emit('webview-home');
-      return;
-    }
-
-    // Command/Ctrl + H: History (only without shift to avoid conflict with hide)
-    if (isCmdOrCtrl && key === 'h' && !isShift) {
-      ev.preventDefault();
-      emitter.emit('history-toggle');
-      return;
-    }
-
-    // Command/Ctrl + Shift + T: Cycle theme
-    if (isCmdOrCtrl && isShift && key === 't') {
-      ev.preventDefault();
-      emitter.emit('theme-cycle');
-      return;
-    }
-
-    // Command/Ctrl + 1-9: Switch to tab
-    if (isCmdOrCtrl && !isShift && key >= '1' && key <= '9') {
-      ev.preventDefault();
-      const tabIndex = parseInt(key) - 1;
-      emitter.emit('tabs-go-to', tabIndex);
-      return;
-    }
+  const run = (id, value) => {
+    // Opening something else closes whatever lies on top of the page.
+    if (alert.isOpen() && !/^(menu-toggle|theme|zoom|tabs-switch)/.test(id)) alert.close();
+    emitter.emit(id, value);
   };
 
-  // Attach global keyboard listener
-  document.addEventListener('keydown', handleKeyDown);
+  window.electronAPI.receive('shortcut', run);
+  window.electronAPI.receive('open', data => emitter.emit('tabs-open', data));
+  window.electronAPI.receive('peek', url => emitter.emit('peek', url));
+  window.electronAPI.receive('ask', text => emitter.emit('chat-ask', text));
 
-  // Cleanup function (can be called if needed)
-  const cleanup = () => {
-    document.removeEventListener('keydown', handleKeyDown);
+  // Arrow shortcuts keep their usual meaning while you are typing.
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || typing(document.activeElement)) return;
+    const found = match(ev, mac);
+    if (!found || !found.soft) return;
+    ev.preventDefault();
+    run(found.id);
+  });
+
+  const apply = () => {
+    state.frame.classList.toggle('sidebar', state.settings.sidebar);
+    state.frame.classList.toggle('focus-mode', state.settings.focus);
+    state.frame.classList.toggle('with-bookmarks', state.settings.bookmarksBar);
   };
-
-  // Store cleanup function on state for potential future use
-  state.cleanupKeyboard = cleanup;
+  apply();
+  emitter.on('settings-changed', apply);
+  emitter.on('sidebar-toggle', () => state.set('sidebar', !state.settings.sidebar));
+  emitter.on('bookmarks-bar', () => state.set('bookmarksBar', !state.settings.bookmarksBar));
+  emitter.on('focus-toggle', () => {
+    state.set('focus', !state.settings.focus);
+    if (state.settings.focus) emitter.emit('toast', { text: `Focus mode. ${mac ? '⌘S' : 'Ctrl+S'} brings everything back.` });
+  });
 };

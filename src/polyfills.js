@@ -1,1 +1,1 @@
-globalThis.process = require("process");
+globalThis.process = { env: {}, browser: true };

@@ -12,17 +12,23 @@
     "url": "http://tobihrbr.com"
   },
   "scripts": {
-    "test": "formatted",
-    "build:css": "tailwindcss -i ./src/input.css -o ./src/static/tailwind.css",
+    "test": "node --test tests/unit.test.js && npm run bundle && node --test --test-force-exit tests/app.test.js",
+    "build:css": "tailwindcss -i ./src/input.css -o ./src/static/tailwind.css --minify",
     "build:css:watch": "tailwindcss -i ./src/input.css -o ./src/static/tailwind.css --watch",
-    "bundle": "npm run build:css && esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --inject:src/polyfills.js",
-    "bundle:watch": "esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --inject:src/polyfills.js --watch=forever",
+    "bundle": "npm run build:css && npm run bundle:ai && npm run bundle:extensions && esbuild src/view.js --bundle --minify --outfile=src/view.bundle.js --format=iife --platform=browser --target=chrome156 --inject:src/polyfills.js",
+    "bundle:watch": "esbuild src/view.js --bundle --outfile=src/view.bundle.js --format=iife --platform=browser --target=chrome156 --inject:src/polyfills.js --watch=forever",
     "start": "npm run bundle && electron .",
-    "dev": "concurrently -k -n css,js,electron -c cyan,green,white \"npm run build:css:watch\" \"npm run bundle:watch\" \"sleep 2 && electron .\"",
-    "build": "npm run bundle && electron-builder",
+    "dev": "npm run bundle:ai && npm run bundle:extensions && concurrently -k -n css,js,electron -c cyan,green,white \"npm run build:css:watch\" \"npm run bundle:watch\" \"sleep 2 && CARGO_DEV=1 electron .\"",
+    "build": "npm run bundle && npm run bridge && electron-builder",
     "build:win32": "npm run bundle && electron-builder --win",
-    "build:mac": "npm run bundle && electron-builder --mac",
-    "build:all": "npm run bundle && electron-builder --mac --win --linux"
+    "build:mac": "npm run bundle && npm run bridge && electron-builder --mac",
+    "build:all": "npm run bundle && electron-builder --mac --win --linux",
+    "bundle:ai": "esbuild src/main/ai.js --bundle --minify --outfile=src/ai.bundle.js --format=cjs --platform=node --target=node24",
+    "bundle:extensions": "esbuild src/main/host.js --bundle --minify --outfile=src/extensions.bundle.js --format=cjs --platform=node --external:electron --external:electron-chrome-extensions/preload --target=node24 && cp node_modules/electron-chrome-extensions/dist/chrome-extension-api.preload.js src/ && cp node_modules/webextension-polyfill/dist/browser-polyfill.min.js src/static/webextension-polyfill.js",
+    "bridge": "cargo build --release --manifest-path bridge/Cargo.toml",
+    "bench": "node bench/core.js",
+    "bench:app": "node bench/app.js",
+    "engine": "node scripts/engine.js"
   },
   "keywords": [
     "electron-app",
@@ -30,66 +36,72 @@
     "browser",
     "cargo"
   ],
-  "dependencies": {
-    "@cargohq/keyval": "^1.1.0",
-    "@electron/remote": "^2.1.3",
-    "dexie": "^4.2.1",
-    "electron-debug": "3.2.0",
-    "electron-is-dev": "2.0.0",
-    "electron-store": "^11.0.2",
-    "electron-titlebar": "^0.0.3",
-    "idb-keyval": "^6.2.2",
-    "mitt": "^3.0.1",
-    "mousetrap": "^1.6.5",
-    "normalize-url": "^8.1.0",
-    "nprogress": "^0.2.0",
-    "tldjs": "^2.3.2",
-    "vkey": "^1.0.1",
-    "xou": "^2.0.2"
-  },
   "devDependencies": {
-    "concurrently": "^10.0.3",
-    "electron": "^39.2.7",
-    "electron-builder": "^26.0.12",
+    "@anthropic-ai/sdk": "^1.25.0",
+    "concurrently": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-chrome-extensions": "^4.10.0",
+    "electron-debug": "^5.0.0",
     "electron-reload": "^2.0.0-alpha.1",
-    "electronmon": "^2.0.4",
-    "esbuild": "^0.27.3",
-    "formatted": "^1.0.0",
-    "process": "^0.11.10",
+    "esbuild": "^0.28.2",
+    "mitt": "^3.0.1",
+    "nprogress": "^0.2.0",
     "tailwindcss": "^3.4.19",
-    "url": "^0.11.4",
-    "util": "^0.12.5"
+    "webextension-polyfill": "^0.12.0",
+    "xou": "^2.0.2"
   },
   "build": {
     "appId": "com.cargo",
     "productName": "cargo",
     "asar": true,
+    "protocols": [
+      {
+        "name": "Web address",
+        "schemes": [
+          "http",
+          "https"
+        ]
+      }
+    ],
     "npmRebuild": false,
     "directories": {
       "output": "./dist"
     },
     "files": [
-      "**/*",
-      "src",
-      "!keys",
-      "!test",
-      "!*.pug",
-      "!src/node_modules/test",
-      "!release",
-      "!.DS_Store",
-      "!webpack.config.js",
-      "!cmake-js",
-      "!pkg",
-      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme,test,__tests__,tests,powered-test,example,examples,*.d.ts}",
-      "!**/*.{o,hprof,orig,pyc,pyo,rbc}",
-      "!**/node_modules/.bin",
-      "!**/{.DS_Store,.git,.gitignore}"
+      "src/**/*",
+      "package.json",
+      "license",
+      "!src/view.js",
+      "!src/view/**",
+      "!src/input.css",
+      "!src/polyfills.js",
+      "!src/main/ai.js",
+      "!src/main/host.js",
+      "!**/.DS_Store"
     ],
     "win": {
       "icon": "./src/static/icon.ico"
     },
     "mac": {
-      "icon": "./src/static/icon.icns"
+      "icon": "./src/static/icon.icns",
+      "extraResources": [
+        {
+          "from": "bridge/target/release/cargo-mcp",
+          "to": "cargo-mcp"
+        }
+      ]
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "resetAdHocDarwinSignature": true
     }
+  },
+  "overrides": {
+    "tar": "^8.2.0"
   }
 }
