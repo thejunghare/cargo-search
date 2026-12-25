@@ -10,6 +10,7 @@ module.exports = (emitter, state) => {
   const q = s => frame.querySelector(s);
   let shown = null; // 'top' or 'left'
   let timer = null;
+  let visit = 0; // each time something slides in
 
   const parts = () => (shown == 'left' ? [q('#tabs')] : state.settings.sidebar ? [q('#titlebar')] : [q('#tabs'), q('#titlebar')]);
   // The window's own buttons lie on top of the page, so they follow.
@@ -33,14 +34,17 @@ module.exports = (emitter, state) => {
   const there = async () => {
     if (alert.isOpen() || frame.classList.contains('dragging') || document.querySelector('.rename') || parts().some(n => n.querySelector(':focus-visible'))) return true;
     const at = await api.invoke('pointer').catch(() => null);
-    return Boolean(at) && at.x >= 0 && at.y >= 0 && parts().some(n => { const b = n.getBoundingClientRect(); return at.x < b.right && at.x >= b.left - 8 && at.y < b.bottom && at.y >= b.top - 8; });
+    if (!at || at.x < 0 || at.y < 0) return false;
+    // Still at the edge, while they are on their way.
+    if (shown == 'left' ? at.x < 8 && at.y < innerHeight : at.y < 8 && at.x < innerWidth) return true;
+    return parts().some(n => { const b = n.getBoundingClientRect(); return at.x < b.right && at.x >= b.left - 8 && at.y < b.bottom && at.y >= b.top - 8; });
   };
-  const watch = async missed => {
+  const watch = async (missed, now) => {
     clearTimeout(timer);
     const stay = await there();
-    if (!shown) return;
+    if (!shown || now != visit) return;
     if (!stay && missed) { shown = null; return draw(); }
-    timer = setTimeout(watch, 200, !stay);
+    timer = setTimeout(watch, 200, !stay, now);
   };
 
   for (const name of ['top', 'left']) {
@@ -49,7 +53,7 @@ module.exports = (emitter, state) => {
     element.addEventListener('mouseenter', () => {
       clearTimeout(waiting);
       // Not when you are only passing by.
-      waiting = setTimeout(() => { shown = name; draw(); emitter.emit('edge', name); watch(); }, 70);
+      waiting = setTimeout(() => { shown = name; draw(); emitter.emit('edge', name); watch(false, ++visit); }, 70);
     });
     element.addEventListener('mouseleave', () => clearTimeout(waiting));
     frame.appendChild(element);

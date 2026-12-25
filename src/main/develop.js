@@ -16,14 +16,23 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 */
 const PANELS = ['elements', 'console', 'sources', 'network', 'timeline', 'resources'];
 const show = async (frame, panel) => {
+  const id = panel == 'pick' ? 'elements' : panel;
+  // It picks a panel of its own when it starts. Asking before that is asking in vain.
   const code = `import('devtools://devtools/bundled/ui/legacy/legacy.js').then(async UI => {
-    ${panel == 'pick' ? `await UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search').execute();
-      await UI.ViewManager.ViewManager.instance().showView('elements');` : `await UI.ViewManager.ViewManager.instance().showView('${panel}');`}
-    return true;
+    const { tabbedPane } = UI.InspectorView.InspectorView.instance();
+    if (!tabbedPane || !tabbedPane.selectedTabId) return false;
+    const views = UI.ViewManager.ViewManager.instance();
+    if (views.isViewVisible('${id}')) return true;
+    await views.showView('${id}');
+    return false;
   }).catch(() => false)`;
-  // It takes a moment to start, longer the first time.
-  for (let i = 0; i < 100 && !frame.isDestroyed(); i++) {
-    if (frame.getURL().startsWith('devtools:') && !frame.isLoading() && await frame.executeJavaScript(code).catch(() => false)) return;
+  // It takes a moment to start, longer the first time and on a busy computer.
+  const end = Date.now() + 20000;
+  while (!frame.isDestroyed() && Date.now() < end) {
+    if (frame.getURL().startsWith('devtools:') && !frame.isLoading() && await frame.executeJavaScript(code).catch(() => false)) {
+      if (panel == 'pick') await frame.executeJavaScript(`import('devtools://devtools/bundled/ui/legacy/legacy.js').then(UI => UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search').execute()).then(() => true)`).catch(() => {});
+      return;
+    }
     await sleep(50);
   }
 };

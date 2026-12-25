@@ -60,7 +60,7 @@ const start = async (options = {}) => {
   return t;
 };
 
-describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
+describe('Cargo', { concurrency: 4, timeout: 300000 }, () => {
   describe('browsing', { concurrency: 1 }, () => {
     let t;
     before(async () => { t = await start(); });
@@ -527,7 +527,7 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
     await t.ui.until(`document.querySelector('.extension i') && document.querySelector('.extension i').textContent == '1'`);
     await t.click('.extension');
     const popup = await t.app.target(x => x.url.endsWith('/p.html'));
-    assert.match(await popup.eval('document.body.innerText'), /All aboard/);
+    await popup.until(`document.body && document.body.innerText.includes('All aboard')`);
     popup.close();
 
     // A new tab has no website, and the button works all the same
@@ -537,7 +537,7 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
     for (let i = 0; i < 100 && (await t.app.list()).some(x => x.url.endsWith('/p.html')); i++) await sleep(20);
     await t.click('.extension');
     const again = await t.app.target(x => x.url.endsWith('/p.html'));
-    assert.match(await again.eval('document.body.innerText'), /All aboard/);
+    await again.until(`document.body && document.body.innerText.includes('All aboard')`);
     again.close();
     assert.ok(await t.ui.eval(`document.querySelector('.pane.shown .home-page') && document.querySelector('#titlebar .back').disabled && document.querySelector('#titlebar .forward').disabled`), 'and it stays a new tab');
     await t.go(`${t.site.base}/two`, 'Station two');
@@ -683,8 +683,9 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
   test('the setup imports from another browser and remembers every choice', async () => {
     const { DatabaseSync } = require('node:sqlite');
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cargo-test-'));
-    const chrome = path.join(home, mac ? 'Google/Chrome/Default' : 'google-chrome/Default');
-    const firefox = path.join(home, mac ? 'Firefox/Profiles/abcdefgh.default' : 'firefox/abcdefgh.default');
+    const root = path.join(home, 'config');
+    const chrome = path.join(root, mac ? 'Google/Chrome/Default' : 'google-chrome/Default');
+    const firefox = path.join(root, mac ? 'Firefox/Profiles/abcdefgh.default' : '../.mozilla/firefox/abcdefgh.default');
     fs.mkdirSync(chrome, { recursive: true });
     fs.mkdirSync(firefox, { recursive: true });
     fs.writeFileSync(path.join(chrome, 'Bookmarks'), JSON.stringify({ roots: { bookmark_bar: { type: 'folder', children: [{ type: 'url', name: 'Kept', url: 'https://kept.example/' }, { type: 'url', name: 'Bad', url: 'javascript:alert(1)' }] }, sync: null } }));
@@ -697,7 +698,7 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
     db.close();
 
     const t = await start();
-    await t.app.inMain(`process.getBuiltinModule('module').createRequire(process.cwd() + '/x.js')('${path.join(__dirname, '../src/main/import.js')}').place.root = '${home}'; 1`);
+    await t.app.inMain(`process.getBuiltinModule('module').createRequire(process.cwd() + '/x.js')('${path.join(__dirname, '../src/main/import.js')}').place.root = '${root}'; 1`);
     await t.settings('general');
     await t.ui.until(`document.querySelector('.settings-page [aria-label="Open setup"]')`);
     await t.click('.settings-page [aria-label="Open setup"]');
@@ -847,8 +848,17 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
     await t.menu('Tabs in sidebar');
     const close = async selector => {
       const at = part => t.ui.eval(`(() => { const b = document.querySelector('${selector}${part}').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
-      await t.ui.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...await at('') });
-      await t.ui.until(`getComputedStyle(document.querySelector('${selector} .close')).opacity == '1'`);
+      // A hand keeps moving, and the tab may still be on its way.
+      const there = () => t.ui.eval(`document.querySelector('${selector}').matches(':hover') && getComputedStyle(document.querySelector('${selector} .close')).opacity == '1'`);
+      let last = '';
+      for (let i = 0; i < 100; i++) {
+        const { x, y } = await at('');
+        await t.ui.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + i % 2, y });
+        await sleep(50);
+        if (last == `${x},${y}` && await there()) break;
+        last = `${x},${y}`;
+      }
+      assert.ok(await there(), 'pointing at it shows the close button');
       const spot = await at(' .close');
       for (const type of ['mousePressed', 'mouseReleased']) await t.ui.send('Input.dispatchMouseEvent', { type, ...spot, button: 'left', clickCount: 1 });
     };

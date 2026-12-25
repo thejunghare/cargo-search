@@ -16,6 +16,8 @@ const text = chat => Object.values(chat.nodes || {}).map(n => n.text || '').join
 
 module.exports = {
   async list(query = '') {
+    // The one you just wrote in may still be on its way to the disk.
+    await writes.catch(() => {});
     const names = await fs.readdir(dir()).catch(() => []);
     const q = String(query).toLowerCase();
     const chats = await Promise.all(names.filter(n => n.endsWith('.json')).map(async n => {
