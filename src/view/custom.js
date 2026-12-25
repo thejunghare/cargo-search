@@ -12,7 +12,7 @@ module.exports = (emitter, state) => {
   const show = () => {
     const { settings: s, frame } = state;
     for (const [name, on] of Object.entries({ compact: s.compact, 'no-train': !s.homeTrain, 'no-tiles': !s.homeTiles, 'no-skills': !s.homeSkills })) frame.classList.toggle(name, on);
-    for (const [key, selector] of [['buttonCopy', '.copy-button'], ['buttonStar', '.star'], ['buttonSplit', '.split-button'], ['buttonSite', '.site-button'], ['buttonChat', '.chat-button']]) {
+    for (const [key, selector] of [['buttonMove', '.back'], ['buttonMove', '.forward'], ['buttonCopy', '.copy-button'], ['buttonStar', '.star'], ['buttonSplit', '.split-button'], ['buttonSite', '.site-button'], ['buttonChat', '.chat-button']]) {
       const button = frame.querySelector(`#titlebar ${selector}`);
       if (!button) continue;
       button.classList.toggle('on-hover', s[key] == 'hover');

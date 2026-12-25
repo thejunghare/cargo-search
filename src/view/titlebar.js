@@ -16,18 +16,24 @@ module.exports = (emitter, state) => {
     return html`<button class="tool ${extra}" title="${s.label} (${pretty(s.keys[0], mac)})" aria-label="${s.label}" onclick=${() => emitter.emit(id)}>${icon(name)}</button>`;
   };
 
+  // Without tabs on screen, this is where you see what plays.
+  const noisy = () => { const all = state.views.filter(v => v.audible && !(v.id != state.active && v.muted)); return all.find(v => v.id != state.active) || all[0]; };
+
   const element = html`<div id="titlebar">
     <div class="controls">
       ${btn('back', 'webview-back', 'back')}
       ${btn('forward', 'webview-forward', 'forward')}
       ${btn('reload', 'webview-reload', 'reload')}
     </div>
-    <button class="urlbar" onclick=${() => emitter.emit('address-focus')}><span class="lock"></span><span class="domain"></span><span class="name"></span><span class="url"></span></button>
-    <div class="controls">
+    <div class="address">
+      <button class="urlbar" onclick=${() => emitter.emit('address-focus')}><span class="lock"></span><span class="domain"></span><span class="name"></span><span class="url"></span></button>
       ${btn('copy', 'url-copy', 'copy-button on-hover')}
       ${btn('star', 'bookmark-toggle', 'star on-hover')}
+    </div>
+    <div class="controls">
       ${btn('split', 'split-add', 'split-button on-hover')}
       <span id="extensions"></span>
+      <button class="tool playing" hidden="hidden" onclick=${() => { const v = noisy(); if (v) emitter.emit(v.id == state.active ? 'tabs-mute' : 'webview-change', v.id); }}></button>
       ${btn('chat', 'chat-toggle', 'chat-button')}
       <button id="menu-button" class="tool" title="Menu (${pretty('alt', mac)})" aria-label="Menu" onclick=${() => emitter.emit('menu-toggle')}>${icon('menu')}</button>
     </div>
@@ -35,7 +41,9 @@ module.exports = (emitter, state) => {
   state.stage.prepend(element);
 
   const q = s => element.querySelector(s);
-  const parts = { bar: q('.urlbar'), lock: q('.lock'), domain: q('.domain'), name: q('.name'), url: q('.url'), back: q('.back'), forward: q('.forward'), reload: q('.reload'), star: q('.star') };
+  const parts = { bar: q('.urlbar'), lock: q('.lock'), domain: q('.domain'), name: q('.name'), url: q('.url'), back: q('.back'), forward: q('.forward'), reload: q('.reload'), star: q('.star'), playing: q('.playing') };
+  const signs = html`<div class="signs"><span class="unsafe">Not secure</span><span class="private">Incognito</span></div>`;
+  state.frame.appendChild(signs);
   let loading = null;
 
   emitter.on('render', () => {
@@ -53,16 +61,25 @@ module.exports = (emitter, state) => {
     const site = view.page && view.page != 'error' && view.page != 'crash';
     const insecure = !site && view.url.startsWith('http:') && !/^http:\/\/(localhost|127\.|\[::1\])/.test(view.url);
     parts.bar.classList.toggle('full', state.settings.fullUrl && !site);
+    signs.classList.toggle('insecure', insecure);
     parts.lock.textContent = insecure ? 'Not secure' : '';
     parts.domain.textContent = site ? '' : host(view.url);
     parts.name.textContent = view.page == 'home' ? 'Search or enter address' : view.title;
     parts.url.textContent = site ? '' : view.url;
     parts.star.classList.toggle('on', state.isBookmarked(view.url));
 
+    const sound = (state.settings.tabsAway || state.settings.focus) && noisy();
+    parts.playing.hidden = !sound;
+    if (sound) {
+      parts.playing.replaceChildren(icon(sound.muted ? 'mute' : 'sound'));
+      parts.playing.title = sound.id != state.active ? `Go to ${sound.name || sound.title}` : sound.muted ? 'Unmute tab' : 'Mute tab';
+      parts.playing.setAttribute('aria-label', parts.playing.title);
+    }
+
     let back = false, forward = false;
     try { back = view.webview.canGoBack(); forward = view.webview.canGoForward(); } catch (err) { /* no website yet */ }
-    parts.back.disabled = !view.webview || (!back && view.page == 'home');
-    parts.forward.disabled = !forward && !(view.webview && view.page == 'home');
+    parts.back.disabled = !view.webview || view.blank || (!back && view.page == 'home');
+    parts.forward.disabled = !forward && !(view.webview && !view.blank && view.page == 'home');
     const now = Boolean(view.loading && !view.page);
     if (now !== loading) { loading = now; parts.reload.replaceChildren(icon(now ? 'close' : 'reload')); }
   });

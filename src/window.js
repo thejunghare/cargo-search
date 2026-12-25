@@ -19,8 +19,8 @@ const create = ({ incognito = false } = {}) => {
     center: true,
     backgroundColor: incognito || electron.nativeTheme.shouldUseDarkColors ? '#1d1c22' : '#eceaf1',
     titleBarStyle: 'hidden',
-    trafficLightPosition: { x: 16, y: 16 },
-    titleBarOverlay: macos ? false : { color: '#00000000', symbolColor: '#808088', height: 44 },
+    trafficLightPosition: { x: 20, y: 18 },
+    titleBarOverlay: macos ? false : { color: '#00000000', symbolColor: '#808088', height: 52 },
     show: false,
     title: 'Cargo',
     icon: macos ? undefined : path.join(__dirname, './static/icon.png'),
@@ -51,7 +51,7 @@ const create = ({ incognito = false } = {}) => {
   win.webContents.on('will-navigate', ev => ev.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
-  win.loadFile(page, { query: { window: role, platform: platform() } });
+  win.loadFile(page, { query: { window: role, platform: platform(), ...(require('./main/account').ready ? { account: '1' } : {}) } });
   if (!macos) win.setMenuBarVisibility(false);
 
   return win;

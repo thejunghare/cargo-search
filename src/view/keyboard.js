@@ -9,7 +9,8 @@ const typing = el => el && (el.isContentEditable || /^(input|textarea|select)$/i
 module.exports = (emitter, state) => {
   const run = (id, value) => {
     // Opening something else closes whatever lies on top of the page.
-    if (alert.isOpen() && !/^(menu-toggle|theme|zoom|tabs-switch)/.test(id)) alert.close();
+    if (alert.isOpen() && !/^(menu-toggle|keys-|theme|zoom|tabs-switch)/.test(id)) alert.close();
+    if (!id.startsWith('keys-')) emitter.emit('key-used', id);
     emitter.emit(id, value);
   };
 
@@ -29,15 +30,15 @@ module.exports = (emitter, state) => {
 
   const apply = () => {
     state.frame.classList.toggle('sidebar', state.settings.sidebar);
-    state.frame.classList.toggle('focus-mode', state.settings.focus);
     state.frame.classList.toggle('with-bookmarks', state.settings.bookmarksBar);
   };
   apply();
   emitter.on('settings-changed', apply);
   emitter.on('sidebar-toggle', () => state.set('sidebar', !state.settings.sidebar));
+  emitter.on('tabs-keep', () => state.set('tabsAway', !state.settings.tabsAway));
   emitter.on('bookmarks-bar', () => state.set('bookmarksBar', !state.settings.bookmarksBar));
   emitter.on('focus-toggle', () => {
     state.set('focus', !state.settings.focus);
-    if (state.settings.focus) emitter.emit('toast', { text: `Focus mode. ${mac ? '⌘S' : 'Ctrl+S'} brings everything back.` });
+    if (state.settings.focus) emitter.emit('toast', { text: `Point at the edges to see tabs and toolbar. ${mac ? '⌘S' : 'Ctrl+S'} brings them back.` });
   });
 };

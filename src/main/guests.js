@@ -7,6 +7,7 @@ const downloads = require('./downloads');
 const extensions = require('./extensions');
 const develop = require('./develop');
 const privacy = require('./privacy');
+const passkey = require('./passkey');
 
 const web = url => /^https?:/i.test(url);
 const allowed = url => web(url) || url == 'about:blank';
@@ -29,6 +30,7 @@ const prepare = (ses, incognito) => {
   const answers = new Map();
   given.set(ses, answers);
   privacy.attach(ses);
+  if (process.platform == 'darwin') ses.registerPreloadScript({ type: 'frame', id: 'cargo-passkey', filePath: passkey.script });
   const key = (origin, permission) => `${hostname(origin)} ${permission}`;
 
   // ✅ SECURITY: everything is denied unless it is harmless or you say yes.
@@ -141,6 +143,7 @@ const guest = contents => {
 };
 
 module.exports = () => {
+  passkey();
   app.on('session-created', ses => prepare(ses, !ses.isPersistent()));
   app.whenReady().then(() => prepare(session.defaultSession, false));
 

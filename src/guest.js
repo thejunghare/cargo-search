@@ -1,5 +1,5 @@
-// Runs next to every website, isolated from it. It exposes nothing to the page
-// and only reports two things: soft shortcuts and unsaved typing.
+// Runs next to every website, isolated from it. It gives the page nothing to
+// use, and only reports soft shortcuts, swipes and unsaved typing.
 const { ipcRenderer } = require('electron');
 
 const mac = process.platform == 'darwin';

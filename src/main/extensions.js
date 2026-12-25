@@ -382,14 +382,15 @@ const icon = async (made, id, tab) => {
 };
 
 const show = async contents => {
-  const made = contents && sessions.get(contents.session);
+  // A new tab has no website yet, but the buttons are the same.
+  const made = contents ? sessions.get(contents.session) : [...sessions.values()].find(Boolean);
   const actions = made ? made.api.browserAction.getState().actions : [];
   return Promise.all(all().map(async ({ id, name, version, store, on, powers, options, path, background }) => {
     const action = actions.find(a => a.id == id);
-    const here = action && contents ? { ...action, ...action.tabs[contents.id] } : null;
+    const here = action && { ...action, ...(contents && action.tabs[contents.id]) };
     return {
       id, name, version, store: path ? 'a folder' : stores[store].name, path, background, on, powers, options,
-      button: on && here ? { title: here.title || name, badge: String(here.text || '').slice(0, 4), icon: await icon(made, id, contents.id) } : null
+      button: on && here ? { title: here.title || name, badge: String(here.text || '').slice(0, 4), icon: await icon(made, id, contents && contents.id) } : null
     };
   }));
 };

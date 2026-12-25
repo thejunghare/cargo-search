@@ -13,7 +13,7 @@ module.exports = (emitter, state) => {
 
   const tab = () => {
     const view = state.current();
-    try { return view && !view.page && view.webview ? view.webview.getWebContentsId() : null; } catch (err) { return null; }
+    try { return view && view.webview ? view.webview.getWebContentsId() : null; } catch (err) { return null; }
   };
   const failed = err => emitter.emit('toast', { text: err.message.replace(/^.*?Error: /, ''), time: 7000 });
 
@@ -30,16 +30,21 @@ module.exports = (emitter, state) => {
   };
   const remove = async e => { await api.invoke('extension-remove', e.id).catch(failed); emitter.emit('toast', { text: `${e.name} removed` }); };
   const options = e => api.send('extension-options', tab(), e.id);
+  const press = async (e, element) => {
+    const view = state.current();
+    const id = view && await state.behind(view);
+    if (!id || state.current() != view) return;
+    const { x, y, width, height } = element.getBoundingClientRect();
+    api.send('tab-active', id);
+    api.send('extension-press', id, e.id, { x, y, width, height });
+  };
 
   /*
     Buttons in the toolbar. There are none until you add an extension, or look
     at one in a store.
   */
   const button = e => {
-    const element = html`<button class="tool extension" title="${e.button.title}" aria-label="${e.button.title}" onclick=${() => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-      api.send('extension-press', tab(), e.id, { x, y, width, height });
-    }}>${e.button.icon ? html`<img src="${e.button.icon}" alt="">` : icon('puzzle')}${e.button.badge ? html`<i>${e.button.badge}</i>` : ''}</button>`;
+    const element = html`<button class="tool extension" title="${e.button.title}" aria-label="${e.button.title}" onclick=${() => press(e, element)}>${e.button.icon ? html`<img src="${e.button.icon}" alt="">` : icon('puzzle')}${e.button.badge ? html`<i>${e.button.badge}</i>` : ''}</button>`;
     element.addEventListener('contextmenu', ev => {
       ev.preventDefault();
       emitter.emit('popup', { x: ev.clientX, y: ev.clientY, items: [
@@ -55,7 +60,7 @@ module.exports = (emitter, state) => {
   const draw = () => {
     const view = state.current();
     const offer = !store.incognito && view && !view.page ? find(view.url) : null;
-    const buttons = list.filter(e => e.button).map(button);
+    const buttons = store.incognito ? [] : list.filter(e => e.button).map(button);
     if (offer) buttons.unshift(html`<button class="btn primary add" onclick=${() => install(view.url)}>${busy ? 'Adding' : 'Add to Cargo'}</button>`);
     bar.replaceChildren(...buttons);
     if (redraw) redraw();

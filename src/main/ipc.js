@@ -1,7 +1,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { app, ipcMain, nativeImage, session, dialog, nativeTheme, safeStorage, clipboard, BrowserWindow } = require('electron');
+const { execFile } = require('child_process');
+const { app, ipcMain, nativeImage, session, dialog, nativeTheme, safeStorage, clipboard, screen, BrowserWindow } = require('electron');
 const window = require('../window');
 const chats = require('./chats');
 const downloads = require('./downloads');
@@ -16,6 +17,7 @@ const menu = require('./menu');
 const { customize } = require('../utils/shortcuts');
 const importing = require('./import');
 const develop = require('./develop');
+const account = require('./account');
 const overlays = require('./overlays');
 
 const { providers } = require('../utils/providers');
@@ -60,6 +62,19 @@ module.exports = () => {
     if (['light', 'dark', 'system'].includes(theme)) nativeTheme.themeSource = theme;
   });
   on('window-new', () => window());
+  // See view/edge.js. The buttons only exist on macOS.
+  on('window-buttons', (ev, { on, low }) => {
+    const win = BrowserWindow.fromWebContents(ev.sender);
+    if (process.platform != 'darwin' || !win) return;
+    win.setWindowButtonPosition({ x: 20, y: low ? 26 : 18 });
+    win.setWindowButtonVisibility(Boolean(on));
+  });
+  handle('pointer', ev => {
+    const win = BrowserWindow.fromWebContents(ev.sender);
+    const at = screen.getCursorScreenPoint();
+    const { x, y } = win.getContentBounds();
+    return { x: at.x - x, y: at.y - y };
+  });
   on('window-incognito', () => window({ incognito: true }));
   on('copy', (ev, text) => clipboard.writeText(String(text)));
   on('download-cancel', (ev, id) => downloads.cancel(id));
@@ -142,11 +157,20 @@ module.exports = () => {
   handle('extension-reload', (ev, id) => extensions.reload(id));
   handle('extension-inspect', (ev, id) => extensions.inspect(id));
 
+  handle('account', (ev, action, value) => account(action, value));
+
   handle('import-find', () => importing.find());
   handle('import-from', (ev, id) => importing.from(id));
   handle('import-file', async ev => {
     const { filePaths: [file] } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(ev.sender), { properties: ['openFile'], filters: [{ name: 'Bookmarks', extensions: ['html', 'htm'] }] });
     return file ? importing.file(await fs.promises.readFile(file, 'utf8')) : null;
+  });
+
+  // Apple lets Safari use the passkeys saved on a Mac, and not Cargo.
+  handle('safari', (ev, address) => {
+    const url = new URL(address);
+    if (process.platform != 'darwin' || !/^https?:$/.test(url.protocol)) throw new Error('Only websites open in Safari');
+    return new Promise((resolve, reject) => execFile('/usr/bin/open', ['-b', 'com.apple.Safari', url.href], err => err ? reject(err) : resolve()));
   });
 
   handle('default-browser', (ev, wanted) => {

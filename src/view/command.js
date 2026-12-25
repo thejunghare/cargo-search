@@ -54,7 +54,7 @@ module.exports = (emitter, state) => {
     const input = html`<input type="text" class="command-input" spellcheck="false" autocomplete="off" aria-label="Search, enter an address or ask" placeholder="Search, enter an address or ask">`;
     const list = html`<div class="suggestions" role="listbox"></div>`;
     const element = html`<div class="command">
-      <div class="command-top">${input}<button class="tool" title="Ask in chat" onclick=${() => ask()}>${icon('chat')}</button></div>${list}
+      <div class="command-top">${input}</div>${list}
     </div>`;
 
     const mark = () => [...list.children].forEach((n, i) => { n.classList.toggle('on', i == at); n.setAttribute('aria-selected', i == at); });

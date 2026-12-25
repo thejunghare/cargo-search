@@ -146,3 +146,60 @@ test('the engine knows when it is out of date', () => {
   assert.equal(judge('42.11.18', tags).supported, false);
   assert.throws(() => judge('45.8.2', { latest: '<html>' }));
 });
+
+test('sync joins two computers, and only then deletes', () => {
+  const { merge, collect, settings, kinds, hash } = require('../src/utils/sync');
+  const mark = (url, title = url) => ({ url, title, favicon: null });
+  const a = mark('https://a.example');
+  const b = mark('https://b.example');
+  const key = x => kinds.bookmark.key(x);
+  const row = (x, deleted = false) => ({ key: key(x), value: deleted ? null : { favicon: null, url: x.url, title: x.title }, deleted });
+  const here = (...list) => collect('bookmark', list);
+  const kind = 'bookmark';
+
+  const joined = merge({ kind, here: here(a), known: null, rows: [row(b), row(a, true)] });
+  assert.deepEqual(joined.apply.map(x => x.key), [key(b)], 'joining adds what the account has');
+  assert.deepEqual(joined.push.map(x => [x.key, x.deleted]), [[key(a), false]], 'and never deletes here');
+
+  const { known } = joined;
+  assert.deepEqual(merge({ kind, here: here(a, b), known, rows: [row(a), row(b)] }), { apply: [], push: [], known }, 'nothing changed, whatever the order of names');
+  assert.deepEqual(merge({ kind, here: here(b), known, rows: [] }).push, [{ kind, key: key(a), value: null, deleted: true }], 'deleted here');
+  assert.deepEqual(merge({ kind, here: here(a, b), known, rows: [row(a, true)] }).apply, [{ key: key(a), value: null }], 'deleted there');
+  const both = merge({ kind, here: here(mark(a.url, 'Mine'), b), known, rows: [row(mark(a.url, 'Theirs'))] });
+  assert.equal(both.apply.length, 0);
+  assert.equal(both.push[0].value.title, 'Mine', 'a change made here is not lost');
+
+  const now = 1800000000000;
+  const visit = (age, url = 'https://a.example') => ({ url, title: 'A', timestamp: now - age * 86400000 });
+  const visits = collect('visit', [visit(1), visit(40)]);
+  const sent = merge({ kind: 'visit', here: visits, known: null, rows: [], now });
+  assert.deepEqual(sent.push.map(x => x.value.timestamp), [now - 86400000], 'only the last month of history');
+  assert.equal(merge({ kind: 'visit', here: visits, known: { ...sent.known, [kinds.visit.key(visit(35))]: 'x' }, rows: [], now }).push.length, 0, 'old visits are forgotten, not deleted elsewhere');
+
+  const defaults = { theme: null, sleep: 120, claude: false, keys: {} };
+  assert.deepEqual([...settings.collect({ theme: 'dark', sleep: 120, claude: true, keys: {} }, defaults)], [['theme', { is: 'dark' }]]);
+  assert.equal(settings.read('sleep', { is: 30 }, defaults), 30);
+  assert.equal(settings.read('sleep', null, defaults), 120, 'back to the default');
+  for (const [name, is] of [['sleep', '30'], ['keys', null], ['keys', []], ['claude', true], ['unknown', 1], ['__proto__', {}]]) assert.equal(settings.read(name, { is }, defaults), undefined, name);
+  assert.notEqual(hash('a'), hash('b'));
+});
+
+test('passkeys: codes, beacons and messages are the ones other browsers use', () => {
+  const phone = require('../src/main/phone');
+  // This code came from Chrome.
+  const code = '162870791865632382552704231438327900152302540348097243854039966655366469794954476199158014113179232779520163209900691930075274801398564434658077048963842109321447142660';
+  const size = { 17: 7, 3: 1, 5: 2, 8: 3, 10: 4, 13: 5, 15: 6 };
+  const data = Buffer.concat(code.match(/.{1,17}/g).map(part => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(part)); return b.subarray(0, size[part.length]); }));
+  const map = phone.decode(data);
+  assert.equal(map.get(5), 'mc');
+  assert.equal(phone.digits(phone.encode(map)), code);
+
+  assert.equal(phone.relay(1), 'cable.auth.com');
+  assert.equal(phone.relay(266), 'cable.wufkweyy3uaxb.com');
+  assert.equal(phone.relay(255), null);
+
+  const { secret } = phone.invite('get');
+  assert.equal(phone.beacon(secret, Buffer.alloc(20)), null, 'a stranger');
+  assert.equal(phone.beacon(secret, Buffer.alloc(3)), null);
+  for (const bad of ['', '5903', 'bf', '1c', '8181818181818181818181818181818181818100', '0000']) assert.throws(() => phone.decode(Buffer.from(bad, 'hex')), undefined, bad);
+});

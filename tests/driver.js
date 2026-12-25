@@ -77,7 +77,7 @@ async function launch({ dir = root, env = {}, profile, binary, args = [] } = {})
   const started = Date.now();
   const child = spawn(binary || require('electron'),
     [...(binary ? [] : [dir]), `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--use-mock-keychain', ...(binary ? [] : [`--inspect=${inspect}`]), ...args],
-    { env: { ...clean, ELECTRON_IS_DEV: '0', CARGO_OFFLINE: '1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    { env: { ...clean, ELECTRON_IS_DEV: '0', CARGO_OFFLINE: '1', CARGO_NEARBY: path.join(root, 'tests/nearby.sh'), ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   const end = () => child.kill('SIGKILL');
   process.once('exit', end);
   child.once('exit', () => process.off('exit', end));

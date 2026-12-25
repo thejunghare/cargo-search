@@ -83,6 +83,48 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
       page.close();
     });
 
+    test('a passkey asks for your phone, and only for its own website', { skip: !mac }, async () => {
+      const old = await t.page('/one');
+      await old.eval(`location.href = 'http://localhost:${t.site.port}/one'; 1`);
+      old.close();
+      await t.ui.until(`document.querySelector('.urlbar .domain').textContent.includes('localhost')`);
+      const page = await t.page('/one');
+      const shown = `document.querySelectorAll('.passkey').length`;
+      const ask = (more = '', o = '') => page.eval(`window.out = null; navigator.credentials.get({ publicKey: { challenge: new Uint8Array(32)${o} }${more} }).then(() => { out = 'ok'; }, e => { out = e.name; }); 1`);
+      assert.match(await page.eval(`String(navigator.credentials.get)`), /native code/, 'websites see nothing unusual');
+      assert.equal(await page.eval(`PublicKeyCredential.getClientCapabilities().then(c => c.hybridTransport)`), true);
+      await page.eval(`window.stop = new AbortController(); 1`);
+      await ask(`, mediation: 'conditional', signal: stop.signal`);
+      await sleep(150);
+      assert.equal(await t.ui.eval(shown), 0, 'quiet while a page only offers one');
+      await page.eval(`stop.abort(); 1`);
+
+      await ask();
+      await t.ui.until(`document.querySelector('.passkey .qr path')`);
+      assert.match(await t.ui.eval(`document.querySelector('.passkey h1').textContent`), /Sign in to localhost/);
+      await t.ui.eval(`document.querySelector('.passkey [title=Close]').click()`);
+      await page.until(`window.out == 'NotAllowedError'`);
+      assert.equal(await t.ui.eval(shown), 0);
+
+      await page.eval(`window.stop = new AbortController(); 1`);
+      await ask(', signal: stop.signal');
+      await t.ui.until(`document.querySelector('.passkey')`);
+      await page.eval(`stop.abort(); 1`);
+      await page.until(`window.out == 'AbortError'`);
+      await t.ui.until(`!document.querySelector('.passkey')`);
+
+      await ask('', `, rpId: 'station.invalid'`);
+      await page.until(`window.out`, 'Chromium refuses it');
+      assert.equal(await page.eval(`out`), 'SecurityError');
+      assert.equal(await t.ui.eval(shown), 0, 'another website’s passkey is never asked for');
+      const belongs = (name, host) => t.app.inMain(`process.getBuiltinModule('module').createRequire(electron.app.getAppPath() + '/x.js')('./src/main/passkey.js').belongs('${name}', '${host}')`);
+      for (const [name, host, right] of [['google.com', 'accounts.google.com', true], ['com', 'google.com', false], ['co.uk', 'shop.co.uk', false], ['github.io', 'me.github.io', false], ['oogle.com', 'google.com', false], ['google.com', 'google.com.evil.com', false], ['0.0.1', '127.0.0.1', false]]) {
+        assert.equal(await belongs(name, host), right, `${name} for ${host}`);
+      }
+      assert.equal(await t.ui.eval(`electronAPI.invoke('safari', 'file:///etc/hosts').then(() => 'opened', () => 'refused')`), 'refused');
+      page.close();
+    });
+
     test('shortcuts work while a website has focus', async () => {
       const count = (await t.tabs()).length;
       await t.app.press('webview', 'T', [MOD]);
@@ -488,6 +530,21 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
     assert.match(await popup.eval('document.body.innerText'), /All aboard/);
     popup.close();
 
+    // A new tab has no website, and the button works all the same
+    await t.click('.new-tab');
+    await t.ui.until(`document.querySelector('.tab.active .title').textContent == 'New Tab' && document.querySelector('.extension')`);
+    await t.app.inMain(`electron.webContents.getAllWebContents().filter(c => c.getURL().endsWith('/p.html')).forEach(c => c.close()); 1`);
+    for (let i = 0; i < 100 && (await t.app.list()).some(x => x.url.endsWith('/p.html')); i++) await sleep(20);
+    await t.click('.extension');
+    const again = await t.app.target(x => x.url.endsWith('/p.html'));
+    assert.match(await again.eval('document.body.innerText'), /All aboard/);
+    again.close();
+    assert.ok(await t.ui.eval(`document.querySelector('.pane.shown .home-page') && document.querySelector('#titlebar .back').disabled && document.querySelector('#titlebar .forward').disabled`), 'and it stays a new tab');
+    await t.go(`${t.site.base}/two`, 'Station two');
+    await t.click('#titlebar .back');
+    await t.ui.until(`document.querySelector('.pane.shown .home-page')`, 'nothing empty to go back to');
+    await t.click('.tab.active .close');
+
     t.ui.close(); await t.app.quit(); t.ai.close();
     const { site } = t;
     t = await start({ profile });
@@ -662,7 +719,7 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
     await next('Someone to ask');
     await next('How do you travel?');
     await t.click('#onboarding [aria-label="I build websites"]');
-    await next('Four keys run Cargo');
+    await next('Five keys run Cargo');
     await next();
     await t.ui.until(`!document.querySelector('#onboarding') && !document.querySelector('.develop-button').hidden`);
 
@@ -777,6 +834,115 @@ describe('Cargo', { concurrency: 4, timeout: 60000 }, () => {
     await json.eval(`document.querySelector('header button').click()`);
     assert.match(await json.eval(`document.querySelector('pre').textContent`), /^\{"name"/);
     json.close();
+    await t.stop();
+  });
+
+  test('every tab in the sidebar can be closed with the pointer, pinned ones too', async () => {
+    const t = await start();
+    await t.app.inMain(`electron.BrowserWindow.getAllWindows()[0].webContents.send('shortcut', 'tabs-keep'); 1`);
+    await t.go(`${t.site.base}/one`, 'Station one');
+    await t.click('.new-tab');
+    await t.go(`${t.site.base}/two`, 'Station two');
+    await t.tabMenu(0, 'Pin');
+    await t.menu('Tabs in sidebar');
+    const close = async selector => {
+      const at = part => t.ui.eval(`(() => { const b = document.querySelector('${selector}${part}').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
+      await t.ui.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...await at('') });
+      await t.ui.until(`getComputedStyle(document.querySelector('${selector} .close')).opacity == '1'`);
+      const spot = await at(' .close');
+      for (const type of ['mousePressed', 'mouseReleased']) await t.ui.send('Input.dispatchMouseEvent', { type, ...spot, button: 'left', clickCount: 1 });
+    };
+    await t.ui.until(`document.querySelector('.sidebar .pinned .tab')`);
+    await close('.pinned .tab');
+    await t.ui.until(`document.querySelectorAll('.tab').length == 1`);
+    assert.deepEqual(await t.tabs(), ['Station two']);
+    await t.click('.new-tab');
+    await close('.tabs-bar .tab');
+    await t.ui.until(`document.querySelectorAll('.tab').length == 1`);
+    assert.deepEqual(await t.tabs(), ['New Tab']);
+    await t.stop();
+  });
+
+  test('tabs and toolbar wait behind the edge, warnings stay, and the keys are taught', async () => {
+    const t = await start();
+    const { ui } = t;
+    // The pointer of the system has to be where the one of the test is.
+    const move = async (x, y) => {
+      await t.app.inMain(`{ const b = electron.BrowserWindow.getAllWindows()[0].getContentBounds(); electron.screen.getCursorScreenPoint = () => ({ x: b.x + ${x}, y: b.y + ${y} }); 1 }`);
+      await ui.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    };
+    const click = async (x, y) => { await move(x, y); for (const type of ['mousePressed', 'mouseReleased']) await ui.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
+    const middle = selector => ui.eval(`(() => { const b = document.querySelector('${selector}').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`);
+    const at = selector => `(() => { const n = document.querySelector('${selector}'); const b = n.getBoundingClientRect(); return getComputedStyle(n).visibility == 'visible' && b.left >= 0 && b.top >= 0 && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).closest('${selector}') == n; })()`;
+    const away = selector => `getComputedStyle(document.querySelector('${selector}')).visibility == 'hidden'`;
+    const tip = text => `(document.querySelector('.tip') || {}).textContent == ${JSON.stringify(text)}`;
+    const key = (id, value) => t.app.inMain(`electron.BrowserWindow.getAllWindows()[0].webContents.send('shortcut', '${id}', ${JSON.stringify(value)}); 1`);
+
+    await t.go(`${t.site.base}/one`, 'Station one');
+    await t.click('.new-tab');
+    await t.go(`${t.site.base}/two`, 'Station two');
+    await move(600, 400);
+    assert.ok(await ui.eval(away('#tabs')));
+    assert.ok(await ui.eval(at('.address')), 'the address stays');
+    assert.deepEqual(await ui.eval(`['.back', '.forward', '.copy-button', '.chat-button', '.split-button'].filter(s => { const n = document.querySelector('#titlebar ' + s); return n && n.offsetParent; })`), []);
+
+    // From the top edge to another tab, with only the pointer.
+    await move(500, 3);
+    await ui.until(at('.tab:not(.active)'));
+    await ui.until(tip(mac ? '⌃⇥ switches tabs, ⌘\\ keeps them here' : 'Ctrl+Tab switches tabs, Ctrl+\\ keeps them here'));
+    await sleep(700);
+    assert.ok(await ui.eval(at('.tab:not(.active)')), 'they stay while you are there');
+    await click(...await middle('.tab:not(.active)'));
+    await ui.until(`document.querySelector('.tab.active .title').textContent == 'Station one'`);
+    await move(600, 400);
+    await ui.until(away('#tabs'));
+
+    // The same for the sidebar, from the left.
+    await key('sidebar-toggle');
+    await ui.until(`document.querySelector('#frame.sidebar')`);
+    await move(3, 300);
+    await ui.until(at('.tab:not(.active)'));
+    await click(...await middle('.tab:not(.active)'));
+    await ui.until(`document.querySelector('.tab.active .title').textContent == 'Station two'`);
+    await move(600, 400);
+    await ui.until(away('#tabs'));
+
+    // Focus mode hides the toolbar too, but no warning.
+    await key('focus-toggle');
+    await ui.until(away('#titlebar'));
+    await ui.eval(`document.querySelector('.signs').classList.add('insecure')`);
+    assert.ok(await ui.eval(`document.querySelector('.signs .unsafe').offsetHeight > 0`));
+    await move(500, 3);
+    await ui.until(at('.address'));
+    await move(600, 400);
+    await ui.until(away('#titlebar'));
+    await key('menu-toggle');
+    await ui.until(`document.querySelector('.menu')`);
+    assert.ok(await ui.eval(`(() => { const b = document.querySelector('.menu').getBoundingClientRect(); return b.top >= 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; })()`));
+    await key('menu-toggle');
+    await key('focus-toggle');
+    await key('sidebar-toggle');
+
+    // On screen again, for whoever wants them there.
+    await key('tabs-keep');
+    await ui.until(at('.tab.active'));
+    await ui.until(`JSON.parse(localStorage.settings).tabsAway === false`);
+
+    // Holding the command key lists the keys; using it for a shortcut does not.
+    const hold = type => t.app.inMain(`electron.webContents.getAllWebContents().find(c => c.getType() == 'window').sendInputEvent({ type: '${type}', keyCode: '${mac ? 'Meta' : 'Control'}', modifiers: ${type == 'keyDown' ? `['${MOD}']` : '[]'} }); 1`);
+    await hold('keyDown');
+    await ui.until(`document.querySelector('.key-sheet')`);
+    await hold('keyUp');
+    await ui.until(`!document.querySelector('.key-sheet')`);
+
+    // Someone who knew the tabs on screen is told once where they went.
+    await ui.eval(`localStorage.settings = JSON.stringify({ focus: false, buttonChat: 'always', buttonStar: 'never' }); localStorage.onboarded = 'true'; localStorage.removeItem('moved')`);
+    await t.app.inMain(`electron.BrowserWindow.getAllWindows()[0].webContents.reload(); 1`);
+    await ui.until(`document.querySelector('.tip b')`);
+    assert.deepEqual(await ui.eval(`['.chat-button', '.star'].map(s => Boolean(document.querySelector('#titlebar ' + s).offsetParent))`), [false, false]);
+    await ui.eval(`[...document.querySelectorAll('.tip button')].find(b => b.textContent == 'Keep on screen').click()`);
+    await ui.until(at('.tab.active'));
+    assert.equal(await ui.eval(`document.querySelector('.tip')`), null);
     await t.stop();
   });
 

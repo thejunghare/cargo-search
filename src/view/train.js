@@ -2,15 +2,14 @@
 // that runs off both sides of the page.
 const wheel = (x, r = 5) => `<circle cx="${x}" cy="${59 - r}" r="${r}" class="t-steel"/><circle cx="${x}" cy="${59 - r}" r="${r * 0.4}" class="t-cab"/>`;
 
-const engine = `<g>
-  <path d="M19 12h14l-3 14h-8z" class="t-steel"/><rect x="17" y="8" width="18" height="6" rx="2" class="t-boiler"/>
-  <path d="M20 26h42v24H20a8 12 0 0 1 0-24z" class="t-boiler"/>
-  <path d="M34 26h3v24h-3zM47 26h3v24h-3z" class="t-copper"/>
-  <path d="M60 14h26v36H60z" class="t-cab"/><rect x="57" y="10" width="32" height="5" rx="2" class="t-roof"/>
-  <rect x="65" y="20" width="15" height="12" rx="2" class="t-glass"/>
-  <path d="M4 58l12-13v13z" class="t-cab"/><rect x="14" y="47" width="74" height="4" rx="2" class="t-steel"/>
-  ${wheel(25)}${wheel(39)}${wheel(58, 7)}${wheel(76, 7)}
-  <path d="M34 53h12l10 2h20" class="t-rod"/>
+// The engine is the logo, brand/mark.svg, in color.
+const engine = `<g transform="translate(21.92 -1.48) scale(0.28)">
+  <path d="M60 92H72L64 44H112L104 92H116A20 20 0 0 0 136 72V56A24 24 0 0 1 160 32H212A24 24 0 0 1 236 56V180H221.81A42 42 0 0 0 138.19 180H121.66A32 32 0 0 0 62.34 180H52L20 212V180L36 156V116A24 24 0 0 1 60 92Z" class="t-boiler"/>
+  <path d="M136 180V56A24 24 0 0 1 160 32H212A24 24 0 0 1 236 56V180H221.81A42 42 0 0 0 138.19 180Z" class="t-cab"/>
+  <path d="M20 212V180L36 156V180H52Z" class="t-cab"/>
+  <path d="M172 58H200A10 10 0 0 1 210 68V92A10 10 0 0 1 200 102H172A10 10 0 0 1 162 92V68A10 10 0 0 1 172 58Z" class="t-glass"/>
+  <path d="M112 92h12v52h-12z" class="t-copper"/>
+  <circle cx="92" cy="192" r="22" class="t-steel"/><circle cx="92" cy="192" r="9" class="t-cab"/><circle cx="180" cy="184" r="32" class="t-steel"/><circle cx="180" cy="184" r="13" class="t-cab"/>
 </g>`;
 
 const carriage = x => `<g transform="translate(${x} 0)">
@@ -26,7 +25,7 @@ const signal = '<g><path d="M-22 59V16" class="t-post"/><rect x="-28" y="4" widt
 module.exports = (kind = 'home') => {
   const holder = document.createElement('div');
   holder.className = 'track';
-  holder.innerHTML = `<svg viewBox="-20 0 292 60" width="292" height="60" aria-hidden="true">
+  holder.innerHTML = `<svg viewBox="-9 0 292 60" width="292" height="60" aria-hidden="true">
     ${kind == 'error' ? signal : ''}${engine}${carriage(96)}
     ${kind == 'crash' ? `<g transform="rotate(9 176 58) translate(4 -3)">${carriage(176)}</g>` : carriage(176)}
   </svg>`;

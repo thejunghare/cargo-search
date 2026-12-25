@@ -43,15 +43,16 @@ module.exports = (emitter, state) => {
     if (shown && shown.isConnected) return alert.close();
     const button = document.querySelector('#menu-button');
     shown = popup({
-      anchor: button && button.offsetParent ? button : null,
+      anchor: button && button.checkVisibility({ visibilityProperty: true }) ? button : null,
       align: 'right',
       x: innerWidth / 2 - 130,
       y: 60,
       items: [
         entry('webview-home'), entry('webview-back'), entry('webview-forward'), '-',
         entry('tabs-create'), entry('window-new'), entry('window-incognito'), '-',
-        entry('split-add'), entry('focus-toggle'), entry('sidebar-toggle'), '-',
-        entry('find-open'), entry('page-print'), { label: 'Save as PDF', run: () => emitter.emit('page-pdf') }, '-',
+        entry('chat-toggle'), entry('split-add'), '-',
+        entry('tabs-keep'), entry('sidebar-toggle'), entry('focus-toggle'), '-',
+        entry('find-open'), entry('url-copy'), entry('site-toggle'), entry('page-print'), { label: 'Save as PDF', run: () => emitter.emit('page-pdf') }, '-',
         entry('bookmark-toggle'), entry('history-toggle'), entry('downloads-toggle'), '-',
         { label: 'Export tabs as Markdown', run: () => emitter.emit('tabs-export') },
         entry('extensions-toggle'), entry('settings-toggle'), entry('webview-about')

@@ -7,7 +7,6 @@ const COLORS = ['sky', 'mint', 'lemon', 'peach', 'rose', 'violet', 'graphite'];
 
 module.exports = (emitter, state) => {
   const element = html`<nav id="tabs" aria-label="Tabs">
-    <button id="profile" class="tool" onclick=${ev => profileMenu(ev.currentTarget)}></button>
     <div class="pinned" role="tablist"></div>
     <div class="tabs-bar" role="tablist"></div>
     <button class="tool new-tab" title="New tab" onclick=${() => emitter.emit('tabs-create')}>${icon('plus')}<span>New tab</span></button>
@@ -16,7 +15,9 @@ module.exports = (emitter, state) => {
   state.frame.prepend(element);
   const pinned = element.querySelector('.pinned');
   const bar = element.querySelector('.tabs-bar');
-  const profile = element.querySelector('#profile');
+  // In the toolbar, because it says who you are and when you are incognito.
+  const profile = html`<button id="profile" class="tool" onclick=${ev => profileMenu(ev.currentTarget)}></button>`;
+  emitter.on('ready', () => state.frame.querySelector('#menu-button').before(profile));
   const nodes = new Map();
   let settled = false; // tabs of the last session are just there, new ones arrive
   emitter.on('ready', () => setTimeout(() => { settled = true; }, 500));

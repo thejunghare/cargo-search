@@ -3,6 +3,7 @@
 const cache = new Map();
 const dirty = new Set();
 const watchers = new Map();
+const listeners = new Set();
 let timer = null;
 
 const role = new URLSearchParams(location.search).get('window') || 'main';
@@ -45,10 +46,13 @@ const store = {
     // An incognito window reads your settings but never writes anything.
     if (incognito) return;
     dirty.add(key);
+    for (const fn of listeners) fn(key);
     if (!timer) timer = setTimeout(flush, 400);
   },
 
   watch(key, fn) { watchers.set(key, fn); },
+  // Something was changed in this window.
+  listen(fn) { listeners.add(fn); },
   flush
 };
 

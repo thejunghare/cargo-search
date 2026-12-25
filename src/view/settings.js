@@ -7,6 +7,7 @@ const setup = require('./chat/setup');
 const store = require('./utils/store');
 const look = require('./look');
 const importer = require('./import');
+const account = require('./account');
 const { controls } = require('./controls');
 const { recorder } = require('./custom');
 const engine = require('./engine');
@@ -83,7 +84,7 @@ module.exports = (emitter, state) => {
     const menus = new Map();
     for (const s of shortcuts.filter(x => x.id != 'menu-toggle')) menus.set(s.menu, [...(menus.get(s.menu) || []), s]);
     const reset = button('Reset all', () => { state.set('keys', {}); emitter.emit('settings-toggle', 'shortcuts'); }, 'Reset all shortcuts');
-    return [html`<p class="hint">Click one and press the new keys. Backspace removes it, Escape keeps it.</p>`,
+    return [html`<p class="hint">Click one and press the new keys. Backspace removes it, Escape keeps it.</p>`, card(toggle('hints', 'Show tips', 'Says which keys do what you just did with the pointer. Hold ' + (mac ? '⌘' : 'Ctrl') + ' to see the most useful ones.')),
       ...[...menus].flatMap(([name, list]) => [html`<h2>${name}</h2>`, card(...list.map(s => row(s.label, '', recorder(emitter, state, s, mac))))]), html`<div class="after">${reset}</div>`];
   };
   // Chromium lets either Cargo or an extension watch the network, see main/privacy.js.
@@ -111,15 +112,17 @@ module.exports = (emitter, state) => {
       html`<h2>Cargo</h2>`,
       card(row('Setup', 'Go through the first steps again.', button('Open', () => emitter.emit('setup-open'), 'Open setup')), row('Extensions', 'From the Chrome Web Store and Firefox Add-ons.', button('Open', () => emitter.emit('extensions-toggle'), 'Open extensions')))
     ]],
+    account: ['Account', 'user', () => [account(emitter, state)]],
     look: ['Look', 'eye', () => [
       html`<h2>Theme</h2>`, looks.theme(), html`<h2>Tabs</h2>`, looks.tabs(), html`<h2>Color of this profile</h2>`, looks.color(),
       html`<h2>Toolbar</h2>`, card(toggle('compact', 'Compact', 'Smaller tabs and toolbar.'), toggle('bookmarksBar', 'Bookmarks bar', ''), toggle('fullUrl', 'Always show the full address', ''),
-        select('buttonCopy', when, 'Copy address button'), select('buttonStar', when, 'Bookmark button'), select('buttonSplit', when, 'Split view button'), select('buttonSite', when, 'Website button'), select('buttonChat', when, 'Chat button')),
+        select('buttonMove', when, 'Back and forward buttons'), select('buttonCopy', when, 'Copy address button'), select('buttonStar', when, 'Bookmark button'), select('buttonSplit', when, 'Split view button'), select('buttonSite', when, 'Website button'), select('buttonChat', when, 'Chat button')),
       html`<h2>New tab</h2>`, card(toggle('homeTrain', 'Train', ''), toggle('homeTiles', 'Bookmarks', ''), toggle('homeSkills', 'Skills', ''),
         row('Picture', 'Shown behind the search field.', html`<span class="choices">${button('Remove', () => emitter.emit('home-picture', 'remove'), 'Remove picture')}${button('Choose', () => emitter.emit('home-picture', 'choose'), 'Choose picture')}</span>`)),
       html`<h2>Your own CSS</h2>`, css(), html`<p class="hint">Changes anything about Cargo’s interface, except this page.</p>`
     ]],
     tabs: ['Tabs', 'tab', () => [card(
+      toggle('tabsAway', 'Hide tabs', 'Point at the edge of the window to see them.'),
       toggle('grouped', 'Keep links in their group', 'New tabs opened from a grouped tab join it.'),
       toggle('tabCards', 'Preview tabs', 'Shows a small picture while you point at a tab.'),
       toggle('autoPip', 'Pop out videos', 'A playing video stays on screen when you switch tabs.'),
@@ -133,7 +136,7 @@ module.exports = (emitter, state) => {
       toggle('chatSearch', 'Search the web', 'Claude can look things up while answering. Others cannot.')
     )]],
     skills: ['Skills', 'slash', () => [html`<p class="hint">Prompts you can reuse. Type / in a chat or in the command bar.</p>`, skillList()]],
-    profiles: ['Profiles', 'user', () => [html`<p class="hint">Each profile has its own tabs, cookies and sign-ins.</p>`, profiles()]],
+    profiles: ['Profiles', 'window', () => [html`<p class="hint">Each profile has its own tabs, cookies and sign-ins.</p>`, profiles()]],
     privacy: ['Privacy', 'shield', () => [
       aside(),
       html`<h2>Tracking</h2>`,

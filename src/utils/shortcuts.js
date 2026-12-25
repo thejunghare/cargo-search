@@ -27,8 +27,9 @@ const shortcuts = [
   { id: 'zoom-reset', keys: ['mod+alt+0'], label: 'Actual size', menu: 'View' },
   { id: 'page-pip', keys: ['mod+alt+p'], label: 'Picture in picture', menu: 'View' },
   { id: 'split-add', keys: ['ctrl+shift+='], label: 'Add split view', menu: 'View' },
-  { id: 'focus-toggle', keys: ['mod+s', 'mod+\\'], label: 'Focus mode: hide all UI', menu: 'View' },
+  { id: 'focus-toggle', keys: ['mod+s'], label: 'Focus mode: hide all UI', menu: 'View' },
   { id: 'sidebar-toggle', keys: ['mod+shift+s'], label: 'Tabs in sidebar', menu: 'View' },
+  { id: 'tabs-keep', keys: ['mod+\\'], label: 'Keep tabs on screen', menu: 'View' },
   { id: 'bookmarks-bar', keys: ['mod+shift+b'], label: 'Show bookmarks bar', menu: 'View' },
   { id: 'theme-cycle', keys: ['mod+shift+l'], label: 'Switch light, dark, system', menu: 'View' },
   // The keys of Firefox Developer Edition, where they are free.

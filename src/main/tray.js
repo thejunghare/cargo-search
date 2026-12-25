@@ -1,12 +1,20 @@
 'use strict';
 // Cargo in the menu bar: your tabs and the few things worth reaching from any
 // other app. The menu is made when you open it, so it costs nothing until then.
-const { app, clipboard, Menu, Tray } = require('electron');
+const path = require('path');
+const { app, clipboard, Menu, nativeImage, Tray } = require('electron');
 const symbol = require('./symbols');
 const claude = require('./claude');
 const window = require('../window');
 
 let tray = null;
+
+// Files ending in @2x are picked up for Retina screens.
+const logo = () => {
+  const image = nativeImage.createFromPath(path.join(__dirname, '../static/menubar.png'));
+  image.setTemplateImage(true);
+  return image;
+};
 
 const front = () => {
   const open = window.all().filter(w => !w.isDestroyed() && w.role != 'incognito');
@@ -49,7 +57,7 @@ const menu = async () => {
 const set = on => {
   if (process.platform != 'darwin' || Boolean(tray) == on) return;
   if (!on) { tray.destroy(); tray = null; return; }
-  tray = new Tray(symbol('tram.fill', 17));
+  tray = new Tray(logo());
   tray.setToolTip('Cargo');
   const open = async () => { const made = await menu(); if (tray) tray.popUpContextMenu(made); };
   tray.on('click', open);

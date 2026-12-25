@@ -9,7 +9,7 @@ const names = {
   'find-open': 'doc.text.magnifyingglass', 'find-next': 'chevron.down', 'url-copy': 'link', 'url-copy-markdown': 'text.badge.plus',
   'webview-back': 'chevron.left', 'webview-forward': 'chevron.right', 'webview-reload': 'arrow.clockwise', 'webview-reload-hard': 'arrow.triangle.2.circlepath', 'webview-home': 'house',
   'zoom-in': 'plus.magnifyingglass', 'zoom-out': 'minus.magnifyingglass', 'zoom-reset': '1.magnifyingglass', 'page-pip': 'pip.enter', 'split-add': 'rectangle.split.2x1',
-  'focus-toggle': 'rectangle.expand.vertical', 'sidebar-toggle': 'sidebar.left', 'bookmarks-bar': 'menubar.rectangle', 'theme-cycle': 'circle.lefthalf.filled', 'webview-devtools': 'hammer',
+  'focus-toggle': 'rectangle.expand.vertical', 'sidebar-toggle': 'sidebar.left', 'tabs-keep': 'pin', 'bookmarks-bar': 'menubar.rectangle', 'theme-cycle': 'circle.lefthalf.filled', 'webview-devtools': 'hammer',
   'dev-pick': 'cursorarrow.rays', 'dev-console': 'terminal', 'dev-debugger': 'ladybug', 'dev-network': 'network', 'dev-device': 'iphone', 'dev-simulate': 'theatermasks', 'dev-color': 'eyedropper',
   'dev-rulers': 'ruler', 'dev-measure': 'arrow.up.left.and.arrow.down.right', 'dev-outline': 'square.dashed', 'dev-picture': 'camera.viewfinder', 'dev-source': 'chevron.left.forwardslash.chevron.right', 'dev-cargo': 'tram',
   'chat-toggle': 'bubble.left', 'chat-new': 'square.and.pencil', 'chat-focus': 'arrow.left.arrow.right',

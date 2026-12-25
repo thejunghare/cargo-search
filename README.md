@@ -1,4 +1,4 @@
-# Cargo 🚂🚋🚋
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-white.svg"><img src="brand/logo.svg" alt="Cargo" height="72"></picture></h1>
 
 A browser with almost no UI. Keyboard first, only the features you use, and a chat that branches into threads.
 
@@ -10,9 +10,14 @@ npm test           # unit tests, then the real app against a local website
 npm run bench      # speed of the core logic
 npm run bench:app  # start time, memory and idle CPU of the running app
 npm run engine     # move to the newest browser engine, if all tests pass on it
-npm run bridge     # build the program that connects Claude (needs Rust)
+npm run icons      # make every icon again from brand/
+npm run test:cloud # accounts and sync, against Supabase on this computer
+npm run test:passkey # a whole passkey sign-in, with a pretend phone (needs Rust)
+npm run bridge     # build the programs that connect Claude and listen for your phone (needs Rust)
 npm run build:mac  # or build:win32, build:all
 ```
+
+Cargo is for people who live on the keyboard and want to see the page, not the browser. It is young: there is no signed release yet, it does not update itself, it has no password manager or protected video, and it has only been tested on macOS. [What Cargo needs](NEEDS.md) keeps the list.
 
 Tap `alt` for the menu. All shortcuts are listed on the About page (`⌘⇧A`).
 
@@ -20,11 +25,31 @@ The first start walks you through setup: bookmarks and history from another brow
 
 ### Make it yours
 
+### Almost no UI
+
+Your tabs are not on screen. Point at the top edge of the window to see them, or at the left edge if you keep them in a sidebar. `⌘\` keeps them there. The toolbar only has what warns you, tells you where you are, or cannot be reached another way. `⌘S` hides that too, except “Not secure”, the incognito sign and the sign that Claude is using Cargo.
+
+When you do something with the pointer that a key can do, a small card names the key. It stops after three times, or once you use the key. Hold `⌘` for a second to see the most useful ones. Settings → Shortcuts turns this off, and Settings → Look brings every button back.
+
 Settings has a color for each profile, a compact toolbar, which buttons show, a picture for new tabs, and your own CSS. Every shortcut can be changed. Your CSS never applies to Settings itself, so a mistake is easy to undo.
 
 ### Small touches
 
 Point at a tab for a picture of it, or at a link to see where it leads. Double-click a tab to rename it. While you close tabs with the pointer, the next close button stays under it. A playing video pops out when you switch tabs, and two fingers sideways go back and forward (macOS). Settings → Tabs turns the bigger ones off.
+
+### Account
+
+Optional, and only there once you [set up a backend](supabase/README.md) on Supabase. It has its own users and tables, so it can share a project with other apps. You get a recovery code instead of emails. It keeps bookmarks, settings and skills the same on all your computers, and history and open tabs if you turn them on. API keys, cookies, chats, your own CSS and incognito windows stay on the computer. What is synced is not end-to-end encrypted, so whoever runs the backend could read it.
+
+### Next to Chrome
+
+| | Cargo | Chrome for Testing 159 |
+| --- | --- | --- |
+| From starting it to a loaded page | 382 ms | **298 ms** |
+| Memory with ten loaded tabs | **370 MB** | 555 MB |
+| Processor while idle | 0.3% | 0.4% |
+
+Empty profiles, small local pages, middle of nine starts, one Apple M5 on macOS 27.4. Real websites need far more memory in both. Measure it yourself with `node bench/rivals.js <path to a browser>`.
 
 ### Privacy
 
@@ -76,10 +101,15 @@ Claude starts `bridge/`, a small Rust program, which talks to Cargo over a socke
 
 - `src/main/extensions.js`, `src/main/packages.js`: running extensions, and opening their packages
 - `src/main/claude.js`, `src/main/reader.js`: the tools Claude has, and how it sees a page
+- `src/main/account.js`, `src/view/sync.js`, `src/utils/sync.js`: signing in, when to sync, and what changed where. `supabase/` is the backend
+- `src/main/passkey.js`, `src/main/phone.js`, `src/passkey.js`, `bridge/nearby.swift`: passkeys from a phone. `tests/phone` plays the phone
 - `src/main/privacy.js`, `src/utils/trackers.js`: what is blocked, and what counts as a tracker
 - `src/main/develop.js`, `src/main/overlays.js`: the inspector, device mode, and what is drawn on a page
 - `src/main/engine.js`, `scripts/engine.js`: how current the engine is, and moving to the next one
+- `src/view/edge.js`: tabs and toolbar that wait behind the edge of the window
+- `src/view/hints.js`: which keys do what you just did with the pointer
 - `src/view/touches.js`: tab pictures, link targets, swiping, videos that pop out
+- `brand/`, `scripts/icons.js`: the logo, and making every icon from it
 - `src/main/import.js`: reading other browsers
 - `src/view/settings.js`, `src/view/onboarding.js`, `src/view/custom.js`: settings, setup, and applying your changes
 - `src/main`: windows, downloads, permissions, and everything that touches the API key
@@ -90,6 +120,11 @@ Claude starts `bridge/`, a small Rust program, which talks to Cargo over a socke
 
 # Daily Log: 25-12-26
 
+- **Feat:** passkeys from your phone: scan a code and you are signed in, right in Cargo.
+- **Change:** tabs wait behind the edge of the window, and buttons that only repeated a shortcut are gone from the toolbar. Both can be brought back.
+- **Feat:** cards that teach the keys, and all of them while you hold `⌘`.
+- **New logo:** an engine whose cab is a browser tab, for the app, the menu bar, the tabs and the website.
+- **Honest numbers:** Cargo measured beside Chrome, and a list of [what it needs](NEEDS.md).
 - **New look:** flat, without shadows, with corners that bend like Apple's.
 - **Feat:** a hand over everything you can click, tab pictures, link targets, swiping, videos that pop out, steady tabs while closing.
 - **Security:** Electron 45 with Chromium 156, a check for engine updates, hardened builds, and a pipeline.

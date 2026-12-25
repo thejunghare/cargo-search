@@ -27,7 +27,7 @@ if (dev) {
 const visit = url => {
   if (!/^https?:\/\//i.test(url || '')) return;
   const win = window.all().find(w => !w.isDestroyed() && w.role != 'incognito') || window();
-  const send = () => { win.show(); win.webContents.send('open', { url }); };
+  const send = () => { win.show(); win.webContents.send('open', { url, outside: true }); };
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(send, 100));
   else send();
 };

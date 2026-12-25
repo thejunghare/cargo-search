@@ -14,7 +14,7 @@ module.exports = (emitter, state) => {
   };
 
   const contents = async view => {
-    if (!view.webview && view.page) throw new Error('This tab has no website open. Use open first.');
+    if ((!view.webview || view.blank) && view.page) throw new Error('This tab has no website open. Use open first.');
     state.wake(view);
     for (let i = 0; i < 400; i++) {
       try {
@@ -34,7 +34,7 @@ module.exports = (emitter, state) => {
     use({ tab }) {
       const view = wanted(tab);
       if (view.id != state.active) emitter.emit('webview-change', view.id);
-      return view.page && !view.webview ? { tab: number(view) } : contents(view);
+      return view.page && (!view.webview || view.blank) ? { tab: number(view) } : contents(view);
     },
     open({ url, tab, fresh }) {
       const now = tab ? wanted(tab) : state.current();
@@ -49,7 +49,7 @@ module.exports = (emitter, state) => {
   };
 
   const badge = html`<button class="btn claude-here" hidden="hidden" title="Stop Claude from using Cargo" onclick=${() => state.set('claude', false)}>Claude is here<b>Stop</b></button>`;
-  state.frame.querySelector('#extensions').before(badge);
+  state.frame.querySelector('.signs').appendChild(badge);
   let timer;
   const here = () => {
     badge.hidden = false;

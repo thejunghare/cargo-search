@@ -6,6 +6,7 @@ const train = require('./train');
 const store = require('./utils/store');
 const look = require('./look');
 const importer = require('./import');
+const account = require('./account');
 const chat = require('./chat/setup');
 const { controls } = require('./controls');
 const { pretty } = require('../utils/shortcuts');
@@ -19,6 +20,7 @@ module.exports = (emitter, state) => {
     return [
       { title: 'Welcome to Cargo', text: 'A browser with almost no UI. Setting it up takes a minute.', next: 'Hop in' },
       { title: 'Bring your things', text: 'Bookmarks and history come along. Passwords stay where they are.', body: () => importer(emitter) },
+      ...(state.account.possible ? [{ title: 'More than one computer?', text: 'An account keeps your bookmarks and settings the same on all of them. You can do without.', body: () => account(emitter, state, { short: true }) }] : []),
       { title: 'Make it yours', text: 'Changes apply right away. The color belongs to your first profile.', body: () => html`<div class="stack looks-all">${looks.theme()}${looks.tabs()}${looks.color()}</div>` },
       { title: 'Someone to ask', text: 'Chat about any page with Claude, or with a provider you already use.', body: () => html`<div class="card">${chat(emitter, state)}</div>` },
       {
@@ -30,8 +32,8 @@ module.exports = (emitter, state) => {
         </div>`
       },
       {
-        title: 'Four keys run Cargo', text: 'Everything else stays out of your way.', next: 'Start browsing',
-        body: () => html`<ul>${key('mod+t', 'Search, open a website or ask')}${key('mod+e', 'Chat about the page')}${key('mod+s', 'Hide everything but the page')}${key('alt', 'Everything else')}</ul>`
+        title: 'Five keys run Cargo', text: 'Hold ' + (mac ? '⌘' : 'Ctrl') + ' to see more. Your tabs wait behind the edge of the window: point at it to see them.', next: 'Start browsing',
+        body: () => html`<ul>${key('mod+t', 'Search, open a website or ask')}${key('ctrl+tab', 'Go to your last tab')}${key('mod+e', 'Chat about the page')}${key('mod+s', 'Hide everything but the page')}${key('alt', 'Everything else')}</ul>`
       }
     ];
   };

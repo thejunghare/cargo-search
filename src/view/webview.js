@@ -104,11 +104,13 @@ module.exports = (emitter, state) => {
   */
   const load = (view, url, { guessed = false } = {}) => {
     view.guessed = guessed ? url : null;
+    view.outside = null;
     view.url = url;
     view.title = host(url) || url;
     view.favicon = null;
     view.used = Date.now();
     setPage(view, null);
+    if (view.blank) drop(view);
     if (view.webview) view.webview.src = url;
     else attach(view);
   };
@@ -118,12 +120,26 @@ module.exports = (emitter, state) => {
   };
   state.wake = wake;
 
-  const attach = view => {
+  // Extensions only work on a tab with something behind it. A new tab gets an
+  // empty page there once you press one, and stays a new tab.
+  state.behind = async view => {
+    if (!view.webview) {
+      if (!view.page) wake(view);
+      else { attach(view, 'about:blank'); view.blank = true; }
+    }
+    const { webview } = view;
+    for (let i = 0; i < 100 && view.webview == webview; i++) {
+      try { return webview.getWebContentsId(); } catch (err) { await new Promise(resolve => setTimeout(resolve, 20)); }
+    }
+    return null;
+  };
+
+  const attach = (view, src = view.url) => {
     const webview = document.createElement('webview');
     webview.setAttribute('allowpopups', '');
     if (store.incognito) webview.setAttribute('partition', partition);
     else if (view.profile != 'default') webview.setAttribute('partition', `persist:${view.profile}`);
-    webview.setAttribute('src', view.url);
+    webview.setAttribute('src', src);
     view.webview = webview;
     view.typed = false;
 
@@ -167,6 +183,8 @@ module.exports = (emitter, state) => {
       view.typed = false;
       view.color = null;
       view.guessed = null;
+      // An extension opened a website here. Nothing empty to go back to.
+      if (view.blank && web(ev.url)) { view.blank = false; webview.clearHistory(); }
       if (view.page && web(ev.url)) setPage(view, null);
       navigated(ev.url);
     });
@@ -217,7 +235,7 @@ module.exports = (emitter, state) => {
     if (!view.webview) return;
     const old = view.webview;
     view.webview = null;
-    view.loading = view.audible = false;
+    view.loading = view.audible = view.blank = false;
     emitter.emit('progress-stop', view);
     emitter.emit('view-dropped', view);
     old.remove();
@@ -244,6 +262,7 @@ module.exports = (emitter, state) => {
       pinned: Boolean(options.pinned),
       split: options.split || null,
       name: options.name || null,
+      outside: options.outside ? src : null,
       used: Date.now(),
       page: null,
       webview: null,
@@ -265,13 +284,14 @@ module.exports = (emitter, state) => {
     return view;
   };
 
-  const open = ({ url, search, background, split, from }) => {
+  const open = ({ url, search, background, split, from, outside }) => {
     const target = search ? resolve(search, state.settings) : { url };
     if (!target || !web(target.url)) return;
     const source = state.views.find(v => { try { return from && v.webview && v.webview.getWebContentsId() == from; } catch (err) { return false; } }) || state.current();
     if (split) return splitWith(target.url);
     create(target.url, {
       background,
+      outside,
       load: background,
       after: source,
       profile: source && source.profile,
@@ -440,7 +460,7 @@ module.exports = (emitter, state) => {
 
   emitter.on('webview-back', () => {
     const view = state.current();
-    if (!view || !view.webview) return;
+    if (!view || !view.webview || view.blank) return;
     // Cargo's own pages lie on top of the website, so going back uncovers it.
     if (view.page && view.page != 'error') {
       setPage(view, null);
@@ -479,7 +499,7 @@ module.exports = (emitter, state) => {
     if (open) {
       if (section) setPage(open, page, { section });
       activate(open.id);
-    } else if (at && at.page == 'home' && !at.webview) {
+    } else if (at && at.page == 'home' && (!at.webview || at.blank)) {
       setPage(at, page, { section });
       focusView(at);
     } else {

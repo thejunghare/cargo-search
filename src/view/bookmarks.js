@@ -61,6 +61,7 @@ module.exports = (emitter, state) => {
     if (fresh.length) save([...all(), ...fresh]);
   });
 
+  emitter.on('bookmarks-set', save);
   store.watch('bookmarks', draw);
   emitter.on('ready', draw);
 };

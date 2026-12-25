@@ -25,7 +25,7 @@ module.exports = (emitter, state) => {
 
   const { label } = shortcuts.find(s => s.id == 'site-toggle');
   const button = html`<button class="tool on-hover site-button" title="${label}" aria-label="${label}" onclick=${() => emitter.emit('site-toggle')}>${icon('shield')}</button>`;
-  state.frame.querySelector('.star').before(button);
+  state.frame.querySelector('.urlbar').before(button);
 
   emitter.on('site-toggle', async () => {
     const view = state.current();
@@ -59,8 +59,8 @@ module.exports = (emitter, state) => {
     rows.push(row('Cookies and data', 'Signs you out of this website.', html`<button class="btn" onclick=${async () => { close(); await api.invoke('site-clear', id); view.webview.reload(); emitter.emit('toast', { text: `Data of ${host(view.url)} cleared` }); }}>Clear</button>`));
     const element = html`<div class="menu site" role="dialog" aria-label="${label}"><h2>${name}</h2>${rows}<button onclick=${() => { close({ focus: false }); emitter.emit('settings-toggle', 'privacy'); }}><span>Privacy settings</span></button></div>`;
     close = alert.layer(element, { emitter });
-    const box = button.getBoundingClientRect();
+    const box = button.checkVisibility({ visibilityProperty: true }) ? button.getBoundingClientRect() : {};
     element.style.top = `${box.width ? box.bottom + 6 : 60}px`;
-    element.style.left = `${Math.max(8, Math.min((box.width ? box.right : innerWidth / 2 + 160) - element.offsetWidth, innerWidth - element.offsetWidth - 8))}px`;
+    element.style.left = `${Math.max(8, Math.min((box.width ? box.left : innerWidth / 2 - 160), innerWidth - element.offsetWidth - 8))}px`;
   });
 };
