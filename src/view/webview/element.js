@@ -155,6 +155,7 @@ module.exports = (emitter, state, tabs) => {
     on('update-target-url', ev => emitter.emit('link-hover', { view, url: ev.url }));
     on('ipc-message', ev => {
       if (ev.channel == 'swipe') return emitter.emit('swipe', { ...ev.args[0], view });
+      if (ev.channel == 'peek' && web(ev.args[0])) return emitter.emit('peek', ev.args[0]);
       if (ev.channel == 'typed') view.typed = true;
       if (ev.channel == 'link-drag') {
         const link = ev.args[0] || {};
