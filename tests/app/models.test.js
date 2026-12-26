@@ -44,7 +44,7 @@ describe('models', { concurrency: 1, timeout: 300000 }, () => {
     await t.settings('chat');
     await change('Chat with', 'custom');
     await change('Address', `http://127.0.0.1:${server.address().port}/v1`);
-    await t.ui.until(`document.querySelectorAll('#models option').length == 3`);
+    await t.ui.until(`document.querySelectorAll('.settings-page [aria-label="Model"] option').length == 5`);
     await change('Model', 'plain-1');
     await t.click('.chat-button');
   });

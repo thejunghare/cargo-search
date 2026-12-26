@@ -60,22 +60,63 @@ module.exports = (emitter, state) => {
     }
 
     if (id != 'claude') {
-      const model = html`<input type="text" class="field" list="models" placeholder="Choose or type" value="${state.settings.chatModels[id] || ''}" aria-label="Model" spellcheck="false">`;
-      const names = html`<datalist id="models"></datalist>`;
-      model.addEventListener('change', () =>
-        state.set('chatModels', { ...state.settings.chatModels, [id]: model.value.trim() })
+      const selected = state.settings.chatModels[id] || '';
+      const model = html`<select class="field" aria-label="Model">
+        <option value="">Choose a model</option>
+        ${selected ? html`<option value="${selected}">${selected}</option>` : ''}
+        <option value="__cargo_custom_model__">Enter a model ID…</option>
+      </select>`;
+      const custom = html`<input type="text" class="field" placeholder="Model ID" aria-label="Model ID" autocomplete="off" spellcheck="false" hidden="hidden">`;
+      const save = value => {
+        const next = value.trim();
+        if (!next) return;
+        if (state.settings.chatModels[id] != next)
+          state.set('chatModels', { ...state.settings.chatModels, [id]: next });
+        if (![...model.options].some(option => option.value == next))
+          model.insertBefore(html`<option value="${next}">${next}</option>`, model.lastChild);
+        model.value = next;
+        custom.hidden = true;
+      };
+      model.addEventListener('change', () => {
+        if (model.value == '__cargo_custom_model__') {
+          model.value = state.settings.chatModels[id] || '';
+          custom.value = '';
+          custom.hidden = false;
+          custom.focus();
+        } else save(model.value);
+      });
+      const saveCustom = () => save(custom.value);
+      custom.addEventListener('change', saveCustom);
+      custom.addEventListener('keydown', ev => {
+        if (ev.key == 'Enter') {
+          ev.preventDefault();
+          saveCustom();
+          custom.blur();
+        }
+      });
+      rows.push(
+        html`<div class="setting"><div><span>Model</span><small>Choose a model, or enter its ID.</small></div>${model}${custom}</div>`
       );
-      rows.push(html`<div class="setting"><div><span>Model</span></div>${model}${names}</div>`);
       api
         .invoke('chat-models', id, state.settings.chatBase)
-        .then(list =>
-          names.replaceChildren(
+        .then(list => {
+          if (state.settings.provider != id) return;
+          const current = state.settings.chatModels[id] || selected;
+          const options = [html`<option value="">Choose a model</option>`];
+          if (current && !list.some(m => m.id == current))
+            options.push(html`<option value="${current}">${current} (saved)</option>`);
+          options.push(
             ...list.map(
               m =>
-                html`<option value="${m.id}" label="${m.sees ? 'Reads images' : m.sees === false ? 'Text only' : ''}"></option>`
-            )
-          )
-        )
+                html`<option value="${m.id}">${m.id}${
+                  m.sees === true ? ' · reads images' : m.sees === false ? ' · text only' : ''
+                }</option>`
+            ),
+            html`<option value="__cargo_custom_model__">Enter a model ID…</option>`
+          );
+          model.replaceChildren(...options);
+          model.value = current || '';
+        })
         .catch(err => {
           if (saved) failed(err);
         });
