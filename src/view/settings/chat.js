@@ -1,24 +1,31 @@
-// Chat, skills, profiles, shortcuts, and Claude using the browser.
+// Chat, skills, profiles, shortcuts, and AI apps using the browser.
 const html = require('xou');
 const setup = require('../chat/setup');
 const { recorder } = require('../custom');
 const { shortcuts } = require('../../utils/shortcuts');
+const { agents } = require('../../utils/agents');
 const store = require('../utils/store');
 const { QUESTIONS, about } = require('../chat/you');
 const { mac } = require('./kit');
 
 module.exports = (emitter, state, kit) => {
-  const claude = () => {
+  const connect = () => {
     const box = html`<div></div>`;
-    window.electronAPI.invoke('claude-command').then(command => {
-      box.appendChild(
-        command
-          ? html`<div class="setting"><div><span>Connect Claude Code</span><small>Run this once in a terminal.</small><code class="to-copy">${command}</code></div><button class="btn" onclick=${() => {
-              window.electronAPI.send('copy', command);
-              emitter.emit('toast', { text: 'Copied' });
-            }}>Copy</button></div>`
-          : html`<p class="hint">The program that connects Claude is not built yet. Run “npm run bridge” in Cargo’s folder.</p>`
-      );
+    window.electronAPI.invoke('claude-program').then(program => {
+      if (!program)
+        return box.appendChild(
+          html`<p class="hint">The program that connects them is not built yet. Run “npm run bridge” in Cargo’s folder.</p>`
+        );
+      for (const { name, how, copy } of agents) {
+        const text = copy(program);
+        const button = html`<button class="btn" aria-label="Copy for ${name}" onclick=${() => {
+          window.electronAPI.send('copy', text);
+          emitter.emit('toast', { text: 'Copied' });
+        }}>Copy</button>`;
+        box.appendChild(
+          html`<div class="setting"><div><span>${name}</span><small>${how}</small><code class="to-copy">${text}</code></div>${button}</div>`
+        );
+      }
     });
     return box;
   };
@@ -111,17 +118,18 @@ module.exports = (emitter, state, kit) => {
   ];
 
   const claudeSection = [
-    'Claude',
+    'AI apps',
     'pointer',
     () => [
       kit.card(
         kit.toggle(
           'claude',
-          'Let Claude use Cargo',
-          'Claude can read and use your tabs, with your sign-ins. Never incognito windows. You see when it does, and can stop it.'
-        ),
-        claude()
-      )
+          'Let AI apps use Cargo',
+          'Claude, Codex and others can read and use your tabs, with your sign-ins. Never incognito windows. You see who does, and can stop it.'
+        )
+      ),
+      html`<h2>Connect</h2>`,
+      kit.card(connect())
     ]
   ];
 

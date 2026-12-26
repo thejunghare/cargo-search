@@ -53,7 +53,7 @@ const DEFAULTS = {
   device: null, // the last screen in device mode
   localCertificates: false, // trust any certificate on localhost
   menuBar: true, // the icon in the menu bar, on macOS
-  claude: false, // let Claude use the browser
+  claude: false, // let Claude, Codex and others use the browser
   provider: 'claude', // who answers in the chat, see utils/providers.js
   chatModels: {}, // the model chosen for each other provider
   chatBase: '', // address of a custom provider

@@ -12,7 +12,7 @@ describe('claude', { concurrency: 1, timeout: 300000 }, () => {
   const bridge = path.join(__dirname, '../../bridge/target/release/cargo-mcp');
 
   test(
-    'Claude can use the browser, but only when allowed',
+    'Claude, Codex and others can use the browser, but only when allowed',
     { skip: fs.existsSync(bridge) ? false : 'run `npm run bridge` first' },
     async () => {
       const t = await start();
@@ -40,7 +40,12 @@ describe('claude', { concurrency: 1, timeout: 300000 }, () => {
       const ref = (text, what) => Number(new RegExp(`\\[(\\d+)\\] ${what}`).exec(text)[1]);
 
       assert.equal(
-        (await rpc('initialize', { protocolVersion: '2025-06-18' })).result.protocolVersion,
+        (
+          await rpc('initialize', {
+            protocolVersion: '2025-06-18',
+            clientInfo: { name: 'codex-mcp-client', version: '1' }
+          })
+        ).result.protocolVersion,
         '2025-06-18'
       );
       assert.equal((await rpc('tools/list')).result.tools.length, 5);
@@ -49,7 +54,13 @@ describe('claude', { concurrency: 1, timeout: 300000 }, () => {
       assert.ok(no.bad && /turn on/.test(no.text), 'closed until you allow it');
 
       await t.settings('claude');
-      await t.click('.settings-page [aria-label="Let Claude use Cargo"]');
+      await t.click('.settings-page [aria-label="Let AI apps use Cargo"]');
+      const ways = await t.ui.until(
+        `document.querySelectorAll('.settings-page .to-copy').length == 5 && [...document.querySelectorAll('.settings-page .to-copy')].map(c => c.textContent).join('\\n')`
+      );
+      for (const way of ['claude mcp add', 'codex mcp add cargo -- "', 'opencode mcp add --global'])
+        assert.ok(ways.includes(way), way);
+      if (process.env.CARGO_SHOT) await t.ui.shot(process.env.CARGO_SHOT);
       await t.key('Escape');
       const socket = path.join(t.app.profile, 'claude.sock');
       for (let i = 0; i < 100 && !fs.existsSync(socket); i++) await sleep(20);
@@ -59,6 +70,7 @@ describe('claude', { concurrency: 1, timeout: 300000 }, () => {
       assert.match(form.text, /^Tickets\n[\s\S]*# Tickets\nWhere to\?/);
       assert.doesNotMatch(form.text, /hunter2|invisible words/);
       assert.equal(await t.ui.eval(`document.querySelector('.claude-here').hidden`), false, 'you see it');
+      assert.match(await t.ui.eval(`document.querySelector('.claude-here').textContent`), /^Codex is here/);
 
       const more = await call('act', {
         steps: [{ do: 'click', ref: ref(form.text, 'button "Show platform"') }]

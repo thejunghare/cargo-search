@@ -71,7 +71,7 @@ const validChannels = {
     'extension-install',
     'extension-remove',
     'extension-toggle',
-    'claude-command'
+    'claude-program'
   ],
   receive: [
     'full-screen',

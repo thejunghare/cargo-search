@@ -6,6 +6,7 @@ const path = require('path');
 const { app } = require('electron');
 const desk = require('./desk');
 const kit = require('./tools');
+const { named } = require('../../utils/agents');
 
 // Sockets have short names, and only you may open this one.
 const socket = () => path.join(app.getPath('userData'), 'claude.sock');
@@ -22,7 +23,7 @@ const open = new Set();
 
 const answer = async request => {
   if (!Object.hasOwn(kit.tools, request.tool)) throw new Error(`Unknown tool "${request.tool}".`);
-  const result = await kit.tools[request.tool](request.args || {});
+  const result = await desk.agent.run(named(request.who), () => kit.tools[request.tool](request.args || {}));
   return Array.isArray(result) ? { content: result } : result;
 };
 
@@ -66,7 +67,7 @@ const start = () => {
   fs.rmSync(socket(), { force: true });
   server = net.createServer(connected);
   server.on('error', err => {
-    console.warn('Claude cannot connect:', err.message);
+    console.warn('AI apps cannot connect:', err.message);
     server = null;
   });
   const mask = process.umask(0o177);
@@ -88,5 +89,5 @@ module.exports = {
   on: () => Boolean(server),
   set: on => (on ? start() : stop()),
   tabs: desk.tabs,
-  command: () => (fs.existsSync(program()) ? `claude mcp add cargo -- "${program()}"` : null)
+  program: () => (fs.existsSync(program()) ? program() : null)
 };

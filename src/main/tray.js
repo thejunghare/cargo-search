@@ -65,7 +65,7 @@ const menu = async () => {
       ),
     ...(tabs.length > 12 ? [{ label: `${tabs.length - 12} more tabs`, enabled: false }] : []),
     ...(tabs.length ? [{ type: 'separator' }] : []),
-    item('Let Claude Use Cargo', 'cursorarrow.rays', send('claude-switch'), {
+    item('Let AI Apps Use Cargo', 'cursorarrow.rays', send('claude-switch'), {
       type: 'checkbox',
       checked: claude.on()
     }),

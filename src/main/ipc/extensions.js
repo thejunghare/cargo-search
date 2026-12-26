@@ -1,5 +1,5 @@
 'use strict';
-// Extensions, and Claude using the browser.
+// Extensions, and AI apps using the browser.
 const { BrowserWindow } = require('electron');
 const extensions = require('../extensions');
 const claude = require('../claude');
@@ -7,7 +7,7 @@ const { find } = require('../guests');
 
 module.exports = bus => {
   bus.on('claude-allow', (ev, yes) => claude.set(Boolean(yes)));
-  bus.handle('claude-command', () => claude.command());
+  bus.handle('claude-program', () => claude.program());
 
   bus.on('tab-active', (ev, id) => {
     const contents = find(id, ev.sender);

@@ -1,5 +1,5 @@
-// Claude's hands in the interface: finds, opens and closes tabs for main/claude/
-// and always shows when Claude is using one.
+// The hands of Claude and other agents in the interface: finds, opens and closes
+// tabs for main/claude/ and always shows who is using one.
 const html = require('xou');
 
 const api = window.electronAPI;
@@ -60,10 +60,11 @@ module.exports = (emitter, state) => {
     }
   };
 
-  const badge = html`<button class="btn claude-here" hidden="hidden" title="Stop Claude from using Cargo" onclick=${() => state.set('claude', false)}>Claude is here<b>Stop</b></button>`;
+  const badge = html`<button class="btn claude-here" hidden="hidden" title="Stop AI apps from using Cargo" onclick=${() => state.set('claude', false)}><span></span><b>Stop</b></button>`;
   state.frame.querySelector('.signs').appendChild(badge);
   let timer;
-  const here = () => {
+  const here = who => {
+    badge.querySelector('span').textContent = `${who || 'Claude'} is here`;
     badge.hidden = false;
     state.frame.classList.add('claude-driving');
     clearTimeout(timer);
@@ -77,8 +78,8 @@ module.exports = (emitter, state) => {
 
   api.receive('claude', async (id, what, args) => {
     try {
-      // The menu bar asks for the list of tabs too, that is not Claude.
-      if (!args.quiet) here();
+      // The menu bar asks for the list of tabs too, that is nobody.
+      if (!args.quiet) here(args.who);
       api.send('claude-reply', id, await does[what](args));
     } catch (err) {
       api.send('claude-reply', id, null, err.message);

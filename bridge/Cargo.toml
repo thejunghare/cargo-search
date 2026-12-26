@@ -2,7 +2,7 @@
 name = "cargo-mcp"
 version = "0.1.0"
 edition = "2024"
-description = "Connects Claude to the Cargo browser"
+description = "Connects Claude, Codex and other agents to the Cargo browser"
 license = "MIT"
 publish = false
 

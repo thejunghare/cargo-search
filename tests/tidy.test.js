@@ -37,3 +37,13 @@ test('answers look the same whoever wrote them', () => {
   const code = 'So:\n\n```md\n* [ ] kept </s>\n```\n\n```js\nx\n```';
   assert.equal(tidy(code), code, 'code stays as it is');
 });
+
+test('an app that uses the browser is shown by its name', () => {
+  const { named } = require('../src/utils/agents');
+  assert.deepEqual(
+    ['claude-code', 'codex-mcp-client', 'opencode', 'dsh-mcp-client', undefined, 'My <b>app</b>', '<>'].map(
+      named
+    ),
+    ['Claude', 'Codex', 'OpenCode', 'DeepSeek Harness', 'Claude', 'My bappb', 'An app']
+  );
+});

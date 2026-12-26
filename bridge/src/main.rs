@@ -1,6 +1,6 @@
-//! Connects Claude to the Cargo browser.
+//! Connects Claude, Codex, OpenCode and other agents to the Cargo browser.
 //!
-//! Claude starts this program and speaks MCP with it over stdin and stdout.
+//! The agent starts this program and speaks MCP with it over stdin and stdout.
 //! Tool calls are passed on to a socket that Cargo opens when you allow it.
 //! Results are forwarded as they are, without being parsed.
 #![warn(clippy::all)]
@@ -40,15 +40,24 @@ struct Call<'a> {
 struct Hello {
     #[serde(rename = "protocolVersion")]
     protocol: String,
+    #[serde(rename = "clientInfo")]
+    client: Option<Client>,
+}
+
+#[derive(Deserialize)]
+struct Client {
+    name: String,
 }
 
 #[derive(Serialize)]
 struct Forward<'a> {
     tool: &'a str,
+    /// What the agent calls itself, so that Cargo can show who is there.
+    who: Option<&'a str>,
     args: Option<&'a RawValue>,
 }
 
-/// Why a call did not reach the browser. Claude reads these and can act on them.
+/// Why a call did not reach the browser. Agents read these and can act on them.
 #[derive(Debug)]
 enum Trouble {
     Closed,
@@ -60,7 +69,7 @@ impl fmt::Display for Trouble {
         match self {
             Self::Closed => write!(
                 f,
-                "Cargo is not reachable. Ask the user to open Cargo and turn on \"Let Claude use Cargo\" in Settings."
+                "Cargo is not reachable. Ask the user to open Cargo and turn on \"Let AI apps use Cargo\" in Settings."
             ),
             Self::Lost(err) => write!(
                 f,
@@ -73,11 +82,12 @@ impl fmt::Display for Trouble {
 struct Browser {
     path: PathBuf,
     stream: Option<BufReader<UnixStream>>,
+    who: Option<String>,
 }
 
 impl Browser {
     fn new(path: PathBuf) -> Self {
-        Self { path, stream: None }
+        Self { path, stream: None, who: None }
     }
 
     fn connect(&mut self) -> Result<&mut BufReader<UnixStream>, Trouble> {
@@ -140,12 +150,14 @@ fn failure(message: &str) -> String {
     serde_json::json!({ "content": [{ "type": "text", "text": message }], "isError": true }).to_string()
 }
 
-fn welcome(params: Option<&RawValue>) -> String {
+fn welcome(browser: &mut Browser, params: Option<&RawValue>) -> String {
     let asked = params.and_then(|p| serde_json::from_str::<Hello>(p.get()).ok());
     let protocol = asked
         .as_ref()
         .and_then(|hello| PROTOCOLS.iter().find(|p| **p == hello.protocol))
-        .unwrap_or(&PROTOCOLS[0]);
+        .copied()
+        .unwrap_or(PROTOCOLS[0]);
+    browser.who = asked.and_then(|hello| hello.client).map(|client| client.name);
     serde_json::json!({
         "protocolVersion": protocol,
         "capabilities": { "tools": {} },
@@ -158,7 +170,7 @@ fn welcome(params: Option<&RawValue>) -> String {
 /// The answer to one message: `Ok` holds a result, `Err` a protocol error.
 fn answer(browser: &mut Browser, request: &Request) -> Result<String, (i32, String)> {
     match request.method.as_deref().unwrap_or_default() {
-        "initialize" => Ok(welcome(request.params)),
+        "initialize" => Ok(welcome(browser, request.params)),
         "ping" => Ok("{}".into()),
         "tools/list" => Ok(format!("{{\"tools\":{}}}", TOOLS.replace('\n', " "))),
         "tools/call" => {
@@ -166,7 +178,7 @@ fn answer(browser: &mut Browser, request: &Request) -> Result<String, (i32, Stri
                 .params
                 .and_then(|p| serde_json::from_str(p.get()).ok())
                 .ok_or((-32602, "A tool call needs a name.".to_string()))?;
-            let forward = Forward { tool: &call.name, args: call.arguments };
+            let forward = Forward { tool: &call.name, who: browser.who.as_deref(), args: call.arguments };
             let mut line = serde_json::to_vec(&forward).map_err(|err| (-32603, err.to_string()))?;
             // JSON may contain line breaks between values, the socket may not.
             line.iter_mut().filter(|b| **b == b'\n' || **b == b'\r').for_each(|b| *b = b' ');

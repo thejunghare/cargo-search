@@ -1,11 +1,14 @@
 'use strict';
 // Asks the interface, which knows the tabs.
+const { AsyncLocalStorage } = require('async_hooks');
 const { ipcMain } = require('electron');
 const window = require('../../window');
 
 /*
   Asking the interface, which knows the tabs
 */
+// Who is asking, for everything one call does. Two agents can be here at once.
+const agent = new AsyncLocalStorage();
 const asked = new Map();
 let count = 0;
 ipcMain.on('claude-reply', (ev, id, result, error) => {
@@ -29,7 +32,7 @@ const tabs = (what, args = {}) =>
     setTimeout(() => {
       if (asked.delete(id)) reject(new Error('Cargo did not answer.'));
     }, 15000).unref();
-    win.webContents.send('claude', id, what, args);
+    win.webContents.send('claude', id, what, { ...args, who: agent.getStore() });
   });
 
-Object.assign(exports, { tabs });
+Object.assign(exports, { tabs, agent });
