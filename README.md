@@ -136,6 +136,9 @@ A folder with an `index.js` is one module in parts: the index runs them in order
 - **New look:** the page fills the window, the address is plain text until you point at it, and settings are lines instead of boxes.
 - **New icons:** the logo, the train and the icons are lit from above and have depth.
 - **Feat:** chat in a full tab, with `⌘J` or at `chat.cargo`. It is the same conversation as beside the page.
+- **Feat:** answers look the same whichever model writes them: thoughts, lists and to-dos are put in one shape. When a model cannot do something, such as reading images, Cargo says so and offers one from the same provider that can.
+- **Feat:** clear words for what goes wrong with a provider: no credit, no such model, too much text, too many requests.
+- **Fix:** what you did right before quitting is still there the next time.
 - **Feat:** passkeys can stay on this Mac, behind Touch ID. Cargo keeps them itself, encrypted with a key from the keychain; the ones in Apple's Passwords app need a signed app that Apple approved. Settings → Privacy lists them.
 - **Feat:** right-click a field for the Mac's own AutoFill, which reads the Passwords app.
 - **Feat:** drag the edge of the sidebar to resize it, double-click it to reset.

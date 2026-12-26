@@ -79,7 +79,7 @@ module.exports = (emitter, state, kit) => {
         kit.toggle(
           'chatSearch',
           'Search the web',
-          'Claude can look things up while answering. Others cannot.'
+          'Only Claude can. With others, add the page you mean with @.'
         )
       ),
       html`<h2>About you</h2>`,

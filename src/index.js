@@ -40,6 +40,7 @@ const link = args => args.slice(1).find(a => /^https?:\/\//i.test(a));
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  require('./main/leave');
   guests();
   ipc();
 

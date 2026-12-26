@@ -32,11 +32,13 @@ module.exports = (emitter, state) => {
   });
 
   // The history is Cargo's own, so it is cleared here and not by the main process.
-  window.addEventListener('beforeunload', () => {
+  const forget = () => {
     if (store.role != 'main' || !state.settings.exitHistory) return;
     store.set('history', []);
     store.flush();
-  });
+  };
+  window.addEventListener('leaving', forget);
+  window.addEventListener('beforeunload', forget);
 
   const { label } = shortcuts.find(s => s.id == 'site-toggle');
   const button = html`<button class="tool on-hover site-button" title="${label}" aria-label="${label}" onclick=${() => emitter.emit('site-toggle')}>${icon('shield')}</button>`;

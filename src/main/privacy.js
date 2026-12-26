@@ -223,19 +223,13 @@ const clearSite = async contents => {
   }
 };
 
-let leaving = false;
-app.on('before-quit', ev => {
-  if (leaving || !(prefs.exitCookies || prefs.exitCache)) return;
-  ev.preventDefault();
-  leaving = true;
-  const all = [...sessions]
-    .filter(s => s.isPersistent())
-    .flatMap(s => [prefs.exitCookies && websites(s), prefs.exitCache && s.clearCache()]);
-  // Never keep somebody from quitting.
-  Promise.race([Promise.allSettled(all), new Promise(resolve => setTimeout(resolve, 4000))]).then(() =>
-    app.quit()
+// What you asked to be forgotten when you quit.
+const leave = () =>
+  Promise.allSettled(
+    [...sessions]
+      .filter(s => s.isPersistent())
+      .flatMap(s => [prefs.exitCookies && websites(s), prefs.exitCache && s.clearCache()])
   );
-});
 
 const about = contents => {
   const { blocked } = seen.get(contents.id) || { blocked: new Map() };
@@ -256,6 +250,7 @@ module.exports = {
   track,
   set,
   websites,
+  leave,
   clearSite,
   about,
   may,

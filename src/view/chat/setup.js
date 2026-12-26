@@ -68,7 +68,14 @@ module.exports = (emitter, state) => {
       rows.push(html`<div class="setting"><div><span>Model</span></div>${model}${names}</div>`);
       api
         .invoke('chat-models', id, state.settings.chatBase)
-        .then(list => names.replaceChildren(...list.map(m => html`<option value="${m}"></option>`)))
+        .then(list =>
+          names.replaceChildren(
+            ...list.map(
+              m =>
+                html`<option value="${m.id}" label="${m.sees ? 'Reads images' : m.sees === false ? 'Text only' : ''}"></option>`
+            )
+          )
+        )
         .catch(err => {
           if (saved) failed(err);
         });

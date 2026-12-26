@@ -66,6 +66,7 @@ module.exports = (emitter, state, ui) => {
       box.appendChild(html`<div class="notice">${who(node)} declined to answer this.</div>`);
     if (node.stop == 'max_tokens')
       box.appendChild(html`<div class="notice">The answer reached its maximum length.</div>`);
+    if (node.warning) box.appendChild(html`<div class="notice">${node.warning}</div>`);
     if (node.error) box.appendChild(problem(node));
     return box;
   };
@@ -74,6 +75,21 @@ module.exports = (emitter, state, ui) => {
     const box = html`<div class="problem"><p>${node.error.message}</p></div>`;
     const provider = node.by || 'claude';
     const { keys, custom } = providers[provider];
+    const { help, link, models = [] } = node.error;
+    if (help) box.appendChild(html`<p class="hint">${help}</p>`);
+    if (models.length)
+      box.appendChild(
+        html`<div class="others">${models.map(
+          id =>
+            html`<button class="btn" title="Use ${id} and try again" onclick=${() => {
+              state.settings.provider = provider;
+              state.set('chatModels', { ...state.settings.chatModels, [provider]: id });
+              ui.run(node);
+            }}>${id}</button>`
+        )}</div>`
+      );
+    if (link)
+      box.appendChild(html`<button class="btn" onclick=${() => openLink(link)}>Open ${host(link)}</button>`);
     if (node.error.code == 'auth') {
       const key = html`<input type="password" class="field" placeholder="${who(node)} API key" aria-label="${who(node)} API key" autocomplete="off">`;
       const add = async ev => {
@@ -99,7 +115,7 @@ module.exports = (emitter, state, ui) => {
             }}>${host(keys)}</a>. It is encrypted on this computer and only ever sent to ${provider == 'claude' ? 'Anthropic' : who(node)}.</p>`
       );
     }
-    if (node.error.code == 'auth' || node.error.code == 'setup')
+    if (['auth', 'setup', 'model', 'ability', 'room'].includes(node.error.code))
       box.appendChild(
         html`<button class="btn" onclick=${() => emitter.emit('settings-toggle', 'chat')}>Open Settings</button>`
       );

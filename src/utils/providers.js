@@ -6,6 +6,7 @@ const providers = {
     name: 'OpenAI',
     base: 'https://api.openai.com/v1',
     keys: 'https://platform.openai.com/api-keys',
+    credits: 'https://platform.openai.com/settings/organization/billing',
     pdf: true
   },
   google: {
@@ -17,6 +18,7 @@ const providers = {
     name: 'OpenRouter',
     base: 'https://openrouter.ai/api/v1',
     keys: 'https://openrouter.ai/keys',
+    credits: 'https://openrouter.ai/settings/credits',
     pdf: true
   },
   groq: { name: 'Groq', base: 'https://api.groq.com/openai/v1', keys: 'https://console.groq.com/keys' },

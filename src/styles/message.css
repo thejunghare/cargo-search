@@ -226,3 +226,13 @@
   display: flex;
   gap: 8px;
 }
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.problem > .btn + .btn {
+  margin-left: 8px;
+}

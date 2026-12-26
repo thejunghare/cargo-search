@@ -27,13 +27,16 @@ const show = async (frame, panel) => {
     return false;
   }).catch(() => false)`;
   // It takes a moment to start, longer the first time and on a busy computer.
+  // Its own choice can also come after ours, so ours has to stay a while.
   const end = Date.now() + 20000;
+  let stayed = 0;
   while (!frame.isDestroyed() && Date.now() < end) {
-    if (
+    const there =
       frame.getURL().startsWith('devtools:') &&
       !frame.isLoading() &&
-      (await frame.executeJavaScript(code).catch(() => false))
-    ) {
+      (await frame.executeJavaScript(code).catch(() => false));
+    stayed = there ? stayed + 1 : 0;
+    if (stayed == 6) {
       if (panel == 'pick')
         await frame
           .executeJavaScript(

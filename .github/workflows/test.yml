@@ -32,7 +32,8 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: ${{ runner.os == 'Linux' && 'xvfb-run -a npm test' || 'npm test' }}
-        env: { TEST_APPS: 2 }
+        # Windows on one Mac screen get in each other's way.
+        env: { TEST_APPS: "${{ runner.os == 'macOS' && 1 || 2 }}" }
 
   security:
     runs-on: ubuntu-latest

@@ -61,6 +61,7 @@ const store = {
   flush
 };
 
+window.addEventListener('leaving', () => queueMicrotask(flush)); // after everybody else
 window.addEventListener('pagehide', flush);
 window.addEventListener('beforeunload', flush);
 // Another Cargo window changed something.

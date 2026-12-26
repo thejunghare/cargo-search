@@ -14,6 +14,10 @@ module.exports = (emitter, state, ui) => {
         node.text += event.text;
         node.note = 'Writing';
       }
+      if (event.type == 'rethink') {
+        node.thinking = (node.thinking || '') + node.text;
+        node.text = '';
+      }
       if (event.type == 'thinking') node.thinking = (node.thinking || '') + event.text;
       if (event.type == 'status') {
         node.note = event.text;
@@ -41,6 +45,7 @@ module.exports = (emitter, state, ui) => {
       text: '',
       thinking: '',
       error: null,
+      warning: null,
       stop: null,
       note: 'Thinking',
       content: null
@@ -67,6 +72,8 @@ module.exports = (emitter, state, ui) => {
       Object.assign(node, { text: '', thinking: '' });
       write(node, result.all);
     }
+    if (result.text !== undefined) node.text = result.text;
+    node.warning = result.warning || null;
     delete node.note;
     node.text = node.text.trim();
 

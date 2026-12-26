@@ -25,6 +25,10 @@ module.exports = (emitter, state, tabs) => {
     store.set('groups', state.groups);
   };
   emitter.on('render', save);
+  window.addEventListener('leaving', () => {
+    save();
+    store.flush();
+  });
 
   /*
     Showing tabs

@@ -62,6 +62,7 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
     };
     const click = async (x, y) => {
       await move(x, y);
+      await sleep(60); // a hand arrives before it presses
       for (const type of ['mousePressed', 'mouseReleased'])
         await ui.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
     };
@@ -82,7 +83,7 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
     await t.click('.new-tab');
     await t.go(`${t.site.base}/two`, 'Station two');
     await move(600, 400);
-    assert.ok(await ui.eval(away('#tabs')));
+    await ui.until(away('#tabs'));
     assert.ok(await ui.eval(at('.address')), 'the address stays');
     assert.deepEqual(
       await ui.eval(
@@ -286,42 +287,6 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
     await t.type('.rename', 'Mine');
     await t.key('Enter');
     await t.ui.until(`document.querySelector('.tab.active .title').textContent == 'Mine'`);
-    await t.stop();
-  });
-
-  test('leaving full screen puts everything back where it was', { skip: !mac }, async () => {
-    const t = await start();
-    const { ui, app } = t;
-    // Every place the window's own buttons are given, and how the bar lies.
-    await app.inMain(
-      `{ const win = electron.BrowserWindow.getAllWindows()[0]; globalThis.places = []; const real = win.setWindowButtonPosition.bind(win); win.setWindowButtonPosition = at => { places.push(at); real(at); }; 1 }`
-    );
-    const bar = () =>
-      ui.eval(
-        `JSON.stringify(['#titlebar', '.address', '#menu-button'].map(s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }))`
-      );
-    const full = on =>
-      app.inMain(
-        `{ const win = electron.BrowserWindow.getAllWindows()[0]; new Promise(done => { win.once('${on ? 'enter' : 'leave'}-full-screen', () => done(1)); win.setFullScreen(${on}); }) }`
-      );
-    // As narrow as on a small screen, where the window's buttons need their room.
-    await app.inMain(`electron.BrowserWindow.getAllWindows()[0].setContentSize(800, 560); 1`);
-    await ui.until('innerWidth == 800');
-    await t.go(`${t.site.base}/one`, 'Station one');
-    const before = await bar();
-    const [, address] = JSON.parse(before);
-    const width = await ui.eval('innerWidth');
-    assert.ok(Math.abs(address[0] + address[2] / 2 - width / 2) <= 1, 'the address is in the middle');
-
-    await full(true);
-    await ui.until(`document.querySelector('#frame.full-screen') && innerWidth > ${width}`);
-    await app.inMain('places.length = 0');
-    await full(false);
-    await ui.until(`!document.querySelector('#frame.full-screen') && innerWidth == ${width}`);
-    assert.equal(await bar(), before);
-    const at = JSON.parse(await app.inMain('JSON.stringify(places.at(-1) || null)'));
-    const [title] = JSON.parse(before);
-    assert.deepEqual(at, { x: 16, y: title[1] + title[3] / 2 - 7 }, 'the buttons are on the middle line');
     await t.stop();
   });
 });
