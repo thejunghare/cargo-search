@@ -66,8 +66,11 @@ const depth = (chat, thread) => {
 };
 
 // Every message in a thread, including the threads hanging off it.
-const count = (chat, thread) => inThread(chat, thread).reduce((sum, id) =>
-  sum + 1 + threadsAt(chat, id).reduce((n, t) => n + count(chat, t.id), 0), 0);
+const count = (chat, thread) =>
+  inThread(chat, thread).reduce(
+    (sum, id) => sum + 1 + threadsAt(chat, id).reduce((n, t) => n + count(chat, t.id), 0),
+    0
+  );
 
 const remove = (chat, thread) => {
   const ids = inThread(chat, thread);

@@ -99,24 +99,44 @@ Claude starts `bridge/`, a small Rust program, which talks to Cargo over a socke
 
 ### Where things are
 
-- `src/main/extensions.js`, `src/main/packages.js`: running extensions, and opening their packages
-- `src/main/claude.js`, `src/main/reader.js`: the tools Claude has, and how it sees a page
+- `src/main/extensions/`, `src/main/packages.js`: running extensions, and opening their packages
+- `src/main/claude/`, `src/main/reader.js`: the tools Claude has, and how it sees a page
 - `src/main/account.js`, `src/view/sync.js`, `src/utils/sync.js`: signing in, when to sync, and what changed where. `supabase/` is the backend
 - `src/main/passkey.js`, `src/main/phone.js`, `src/passkey.js`, `bridge/nearby.swift`: passkeys from a phone. `tests/phone` plays the phone
 - `src/main/privacy.js`, `src/utils/trackers.js`: what is blocked, and what counts as a tracker
 - `src/main/develop.js`, `src/main/overlays.js`: the inspector, device mode, and what is drawn on a page
+- `src/view/develop/`: the Develop menu and device mode in the interface
 - `src/main/engine.js`, `scripts/engine.js`: how current the engine is, and moving to the next one
 - `src/view/edge.js`: tabs and toolbar that wait behind the edge of the window
 - `src/view/hints.js`: which keys do what you just did with the pointer
 - `src/view/touches.js`: tab pictures, link targets, swiping, videos that pop out
 - `brand/`, `scripts/icons.js`: the logo, and making every icon from it
 - `src/main/import.js`: reading other browsers
-- `src/view/settings.js`, `src/view/onboarding.js`, `src/view/custom.js`: settings, setup, and applying your changes
+- `src/view/webview/`, `src/view/tabs/`: tabs and the websites in them, and the strip or sidebar that shows them
+- `src/view/chat/`: chat and its threads
+- `src/view/settings/`, `src/view/onboarding.js`, `src/view/custom.js`: settings, setup, and applying your changes
+- `src/main/ipc/`: everything the interface may ask the main process
+- `src/main/lights.js`: the window's own buttons on macOS
 - `src/main`: windows, downloads, permissions, and everything that touches the API key
 - `src/view`: the interface, one small `(emitter, state) => {}` module per part
 - `src/utils/shortcuts.js`: the one list of shortcuts, used for keys, menus and the About page
+- `src/styles/`: one stylesheet per part, joined by `index.css`
+- `src/build/`: made by `npm run bundle`, not part of the repository
+- `tests/app/`: the app, used like a person would, one file per topic. `tests/cloud/` needs a local Supabase
+
+A folder with an `index.js` is one module in parts: the index runs them in order and hands them one object for what they share. `npm run lint` fails for files over 300 lines, and `npm run format` formats everything.
 
 ---
+
+# Daily Log: 26-12-26
+
+- **Fix:** the window's buttons are back on the line of the address after full screen, and after focus mode.
+- **New look:** the page fills the window, the address is plain text until you point at it, and settings are lines instead of boxes.
+- **New icons:** the logo, the train and the icons are lit from above and have depth.
+- **Feat:** chat in a full tab, with `⌘J` or at `chat.cargo`. It is the same conversation as beside the page.
+- **Fix:** the buttons under a chat message no longer cover its last line.
+- **Fix:** a resting pointer no longer decides what Enter does in the address field.
+- **Change:** large files are split into folders of small ones, and a linter keeps it that way.
 
 # Daily Log: 25-12-26
 

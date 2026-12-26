@@ -16,12 +16,13 @@ const sites = {
   npm: { name: 'npm', url: 'https://www.npmjs.com/search?q=' }
 };
 
-const cargo = /^(?:https?:\/\/)?(home|about|settings)\.cargo(?:\/(\w*))?\/?$/i;
+const cargo = /^(?:https?:\/\/)?(home|about|settings|chat)\.cargo(?:\/(\w*))?\/?$/i;
 
 const label = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_-]*[\p{L}\p{N}_])?$/u;
 const ipv4 = /^(\d{1,3})(\.\d{1,3}){3}$/;
 
-const isLocal = host => host == 'localhost' || host.endsWith('.localhost') || ipv4.test(host) || host.startsWith('[');
+const isLocal = host =>
+  host == 'localhost' || host.endsWith('.localhost') || ipv4.test(host) || host.startsWith('[');
 
 const isHost = host => {
   if (host.startsWith('[')) return true;
@@ -29,11 +30,17 @@ const isHost = host => {
   if (isLocal(host)) return true;
   const parts = host.replace(/\.$/, '').split('.');
   const last = parts[parts.length - 1];
-  return parts.length > 1 && parts.every(p => p.length < 64 && label.test(p)) && /^(xn--[a-z0-9-]+|\p{L}{2,})$/iu.test(last);
+  return (
+    parts.length > 1 &&
+    parts.every(p => p.length < 64 && label.test(p)) &&
+    /^(xn--[a-z0-9-]+|\p{L}{2,})$/iu.test(last)
+  );
 };
 
 const search = (text, engine) => ({
-  type: 'search', url: (engines[engine] || engines.google).url + encodeURIComponent(text), engine: (engines[engine] || engines.google).name
+  type: 'search',
+  url: (engines[engine] || engines.google).url + encodeURIComponent(text),
+  engine: (engines[engine] || engines.google).name
 });
 
 const resolve = (input, { engine = 'google', expand = false } = {}) => {
@@ -49,7 +56,12 @@ const resolve = (input, { engine = 'google', expand = false } = {}) => {
   if (expand && /^[\w-]+$/.test(text)) return { type: 'url', url: `https://www.${text}.com/` };
 
   const own = cargo.exec(text);
-  if (own) return { type: 'cargo', page: own[1].toLowerCase(), ...(own[2] ? { section: own[2].toLowerCase() } : {}) };
+  if (own)
+    return {
+      type: 'cargo',
+      page: own[1].toLowerCase(),
+      ...(own[2] ? { section: own[2].toLowerCase() } : {})
+    };
 
   if (/^https?:\/\//i.test(text)) {
     try {
@@ -76,7 +88,11 @@ const resolve = (input, { engine = 'google', expand = false } = {}) => {
 };
 
 const host = url => {
-  try { return new URL(url).host.replace(/^www\./, ''); } catch (err) { return ''; }
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch (err) {
+    return '';
+  }
 };
 
 module.exports = { resolve, engines, sites, host };

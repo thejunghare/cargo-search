@@ -1,10 +1,13 @@
 // Which addresses belong to trackers and ads, and how to clean a link.
 // A short list to begin with; main/privacy.js adds the ones from EasyList.
-const known = `google-analytics.com googletagmanager.com analytics.google.com doubleclick.net googleadservices.com scorecardresearch.com quantserve.com
+const known =
+  `google-analytics.com googletagmanager.com analytics.google.com doubleclick.net googleadservices.com scorecardresearch.com quantserve.com
   connect.facebook.net facebook.net hotjar.com hotjar.io mixpanel.com segment.io segment.com amplitude.com fullstory.com mouseflow.com crazyegg.com clarity.ms bat.bing.com
   chartbeat.com chartbeat.net parsely.com newrelic.com nr-data.net criteo.com criteo.net taboola.com outbrain.com adnxs.com rubiconproject.com pubmatic.com openx.net
   casalemedia.com adsrvr.org demdex.net everesttech.net omtrdc.net bluekai.com krxd.net exelator.com rlcdn.com mathtag.com moatads.com analytics.tiktok.com ads-twitter.com
-  analytics.twitter.com px.ads.linkedin.com snap.licdn.com ct.pinterest.com tr.snapchat.com sc-static.net mc.yandex.ru branch.io appsflyer.com adjust.com kissmetrics.com heapanalytics.com optimizely.com`.split(/\s+/);
+  analytics.twitter.com px.ads.linkedin.com snap.licdn.com ct.pinterest.com tr.snapchat.com sc-static.net mc.yandex.ru branch.io appsflyer.com adjust.com kissmetrics.com heapanalytics.com optimizely.com`.split(
+    /\s+/
+  );
 
 // Only rules that block a whole address, for other websites. Anything finer
 // would need the page's help, and blocking too much breaks websites.
@@ -33,7 +36,8 @@ const listed = (host, lists) => {
 // co.uk count as the same site, which blocks too little rather than too much.
 const site = host => (/^[\d.]+$|^\[/.test(host) ? host : host.split('.').slice(-2).join('.'));
 
-const params = /^(utm_\w+|fbclid|gclid|gclsrc|dclid|gbraid|wbraid|msclkid|yclid|twclid|ttclid|igshid|igsh|mc_eid|mc_cid|_hsenc|_hsmi|vero_id|oly_enc_id|oly_anon_id|mkt_tok|s_cid|srsltid)$/i;
+const params =
+  /^(utm_\w+|fbclid|gclid|gclsrc|dclid|gbraid|wbraid|msclkid|yclid|twclid|ttclid|igshid|igsh|mc_eid|mc_cid|_hsenc|_hsmi|vero_id|oly_enc_id|oly_anon_id|mkt_tok|s_cid|srsltid)$/i;
 // Returns the address without them, or null if there were none.
 const clean = url => {
   const at = url.indexOf('?');
@@ -41,7 +45,9 @@ const clean = url => {
   const end = url.indexOf('#', at);
   const query = url.slice(at + 1, end < 0 ? undefined : end).split('&');
   const left = query.filter(p => !params.test(p.split('=')[0]));
-  return left.length == query.length ? null : url.slice(0, at) + (left.length ? `?${left.join('&')}` : '') + (end < 0 ? '' : url.slice(end));
+  return left.length == query.length
+    ? null
+    : url.slice(0, at) + (left.length ? `?${left.join('&')}` : '') + (end < 0 ? '' : url.slice(end));
 };
 
 module.exports = { known: new Set(known), parse, listed, site, clean };

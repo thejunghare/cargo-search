@@ -6,7 +6,7 @@ const icon = require('./icons');
 // The code your phone reads. Black on white whatever the theme, for the camera.
 const picture = text => {
   const { size, data } = encode(text, { ecc: 'L', border: 0 });
-  const path = data.map((row, y) => row.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '').join('')).join('');
+  const path = data.map((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');
   const box = html`<div class="qr" role="img" aria-label="Code for your phone"></div>`;
   box.innerHTML = `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path fill="#000" d="${path}"/></svg>`;
   return box;
@@ -30,13 +30,26 @@ module.exports = (emitter, state) => {
   const answer = what => window.electronAPI.send('passkey-answer', what);
 
   const show = ({ site, kind, tab }) => {
-    const view = tab && state.views.find(v => { try { return v.webview && v.webview.getWebContentsId() == tab; } catch (err) { return false; } });
+    const view =
+      tab &&
+      state.views.find(v => {
+        try {
+          return v.webview && v.webview.getWebContentsId() == tab;
+        } catch (err) {
+          return false;
+        }
+      });
     if (tab && (!view || state.current() != view)) return answer('cancel');
     const code = html`<div></div>`;
     const words = html`<p role="status"></p>`;
     const again = html`<button class="btn" hidden onclick=${() => answer('again')}>Try again</button>`;
     const address = view && (view.outside || view.url);
-    const safari = () => { answer('cancel'); window.electronAPI.invoke('safari', address).catch(() => emitter.emit('toast', { text: 'Safari did not open.' })); };
+    const safari = () => {
+      answer('cancel');
+      window.electronAPI
+        .invoke('safari', address)
+        .catch(() => emitter.emit('toast', { text: 'Safari did not open.' }));
+    };
     const element = html`<div class="passkey" role="dialog" aria-label="Passkey">
       <button class="tool" title="Close" onclick=${() => answer('cancel')}>${icon('close')}</button>
       <h1>${kind == 'create' ? 'Create a passkey for' : 'Sign in to'} ${site}</h1>
@@ -44,7 +57,16 @@ module.exports = (emitter, state) => {
       <footer>${again}<button class="btn" onclick=${() => answer('key')}>Use a security key</button>${address ? html`<button class="btn" onclick=${safari}>Open in Safari</button>` : ''}</footer>
     </div>`;
     const mine = { code, words, again };
-    mine.close = alert.layer(element, { dim: true, emitter, onClose: () => { if (shown == mine) { shown = null; answer('cancel'); } } });
+    mine.close = alert.layer(element, {
+      dim: true,
+      emitter,
+      onClose: () => {
+        if (shown == mine) {
+          shown = null;
+          answer('cancel');
+        }
+      }
+    });
     shown = mine;
   };
 
@@ -58,9 +80,18 @@ module.exports = (emitter, state) => {
     if (!shown) return;
     const { code, words, again } = shown;
     again.hidden = data.step != 'failed';
-    if (data.step == 'scan') { code.replaceChildren(picture(data.code)); words.textContent = WORDS.scan; }
+    if (data.step == 'scan') {
+      code.replaceChildren(picture(data.code));
+      words.textContent = WORDS.scan;
+    }
     if (data.step == 'bluetooth') words.textContent = WORDS[data.state == 'on' ? 'scan' : data.state];
-    if (data.step == 'phone') { code.replaceChildren(); words.textContent = WORDS.phone; }
-    if (data.step == 'failed') { code.replaceChildren(); words.textContent = (WHY[data.why] || (() => 'Cargo could not listen for your phone.'))(data.site); }
+    if (data.step == 'phone') {
+      code.replaceChildren();
+      words.textContent = WORDS.phone;
+    }
+    if (data.step == 'failed') {
+      code.replaceChildren();
+      words.textContent = (WHY[data.why] || (() => 'Cargo could not listen for your phone.'))(data.site);
+    }
   });
 };

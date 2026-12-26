@@ -14,7 +14,10 @@ module.exports = (emitter, state) => {
   let hiding = null;
   emitter.on('link-hover', ({ view, url }) => {
     clearTimeout(hiding);
-    if (!url) { hiding = setTimeout(() => status.classList.remove('shown'), 120); return; }
+    if (!url) {
+      hiding = setTimeout(() => status.classList.remove('shown'), 120);
+      return;
+    }
     if (status.parentNode != view.element) view.element.appendChild(status);
     status.textContent = url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 300);
     status.classList.add('shown');
@@ -35,7 +38,9 @@ module.exports = (emitter, state) => {
     try {
       const src = await api.invoke('tab-picture', view.webview.getWebContentsId());
       if (src) pictures.set(view, { url, src });
-    } catch (err) { /* the tab went away */ }
+    } catch (err) {
+      /* the tab went away */
+    }
   });
   const hide = () => {
     clearTimeout(waiting);
@@ -80,12 +85,30 @@ module.exports = (emitter, state) => {
     was = view;
     if (view.popped) {
       view.popped = false;
-      if (view.webview) view.webview.executeJavaScript('document.pictureInPictureElement && document.exitPictureInPicture().then(() => 1)').catch(() => {});
+      if (view.webview)
+        view.webview
+          .executeJavaScript(
+            'document.pictureInPictureElement && document.exitPictureInPicture().then(() => 1)'
+          )
+          .catch(() => {});
     }
-    if (!state.settings.autoPip || !before || before == view || !before.webview || !before.audible || state.visible().includes(before)) return;
+    if (
+      !state.settings.autoPip ||
+      !before ||
+      before == view ||
+      !before.webview ||
+      !before.audible ||
+      state.visible().includes(before)
+    )
+      return;
     const popped = await before.webview.executeJavaScript(POP, true).catch(() => false);
     // You may have been back before the video was out.
-    if (popped && was == before) before.webview.executeJavaScript('document.pictureInPictureElement && document.exitPictureInPicture().then(() => 1)').catch(() => {});
+    if (popped && was == before)
+      before.webview
+        .executeJavaScript(
+          'document.pictureInPictureElement && document.exitPictureInPicture().then(() => 1)'
+        )
+        .catch(() => {});
     else before.popped = popped;
   });
 
@@ -98,14 +121,24 @@ module.exports = (emitter, state) => {
     if (!state.settings.swipe || view.id != state.active) return;
     const back = at < 0;
     let can = false;
-    try { can = back ? view.webview.canGoBack() : view.webview.canGoForward(); } catch (err) { /* not loaded */ }
+    try {
+      can = back ? view.webview.canGoBack() : view.webview.canGoForward();
+    } catch (err) {
+      /* not loaded */
+    }
     if (!at || !can) return arrow.remove();
     const far = Math.min(1, Math.abs(at));
     if (arrow.parentNode != view.element) view.element.appendChild(arrow);
-    if (arrow.dataset.to != String(back)) { arrow.dataset.to = String(back); arrow.replaceChildren(icon(back ? 'back' : 'forward')); }
+    if (arrow.dataset.to != String(back)) {
+      arrow.dataset.to = String(back);
+      arrow.replaceChildren(icon(back ? 'back' : 'forward'));
+    }
     arrow.className = `swipe ${back ? 'left' : 'right'} ${far == 1 ? 'ready' : ''}`;
     arrow.style.setProperty('--far', far);
-    if (done) { arrow.remove(); emitter.emit(back ? 'webview-back' : 'webview-forward'); }
+    if (done) {
+      arrow.remove();
+      emitter.emit(back ? 'webview-back' : 'webview-forward');
+    }
   });
 
   /*
@@ -116,7 +149,10 @@ module.exports = (emitter, state) => {
     button.replaceChildren(icon('check'));
     button.classList.add('done');
     clearTimeout(button.timer);
-    button.timer = setTimeout(() => { button.replaceChildren(icon('copy')); button.classList.remove('done'); }, 1400);
+    button.timer = setTimeout(() => {
+      button.replaceChildren(icon('copy'));
+      button.classList.remove('done');
+    }, 1400);
   });
 
   // Click the train and it leaves, then comes back around.
@@ -124,9 +160,14 @@ module.exports = (emitter, state) => {
     const train = ev.target.closest && ev.target.closest('.home-page .track svg');
     if (!train || calm() || train.getAnimations().length) return;
     const way = innerWidth;
-    train.animate([
-      { transform: 'none', easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' }, { transform: `translateX(-${way}px)`, offset: 0.5 },
-      { transform: `translateX(${way}px)`, offset: 0.5, easing: 'cubic-bezier(0.1, 0.5, 0.3, 1)' }, { transform: 'none' }
-    ], 2400);
+    train.animate(
+      [
+        { transform: 'none', easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
+        { transform: `translateX(-${way}px)`, offset: 0.5 },
+        { transform: `translateX(${way}px)`, offset: 0.5, easing: 'cubic-bezier(0.1, 0.5, 0.3, 1)' },
+        { transform: 'none' }
+      ],
+      2400
+    );
   });
 };

@@ -7,8 +7,23 @@ const LIMIT = 90000;
 
 // Belongs to one computer, or decides who may use it and where your API key is
 // sent, which nobody should be able to change from somewhere else.
-const LOCAL = ['engineChecked', 'menuBar', 'claude', 'localCertificates', 'unblocked', 'device', 'devSize', 'homePicture', 'chatBase', 'css',
-  'syncBookmarks', 'syncSettings', 'syncSkills', 'syncHistory', 'syncTabs'];
+const LOCAL = [
+  'engineChecked',
+  'menuBar',
+  'claude',
+  'localCertificates',
+  'unblocked',
+  'device',
+  'devSize',
+  'homePicture',
+  'chatBase',
+  'css',
+  'syncBookmarks',
+  'syncSettings',
+  'syncSkills',
+  'syncHistory',
+  'syncTabs'
+];
 
 // 53 bits, enough to tell a few thousand things apart. Not for secrets.
 const hash = text => {
@@ -25,9 +40,15 @@ const hash = text => {
 };
 
 // The database does not keep the order of names inside an object.
-const plain = value => (Array.isArray(value) ? `[${value.map(plain)}]`
-  : value && typeof value == 'object' ? `{${Object.keys(value).sort().filter(k => value[k] !== undefined).map(k => `${JSON.stringify(k)}:${plain(value[k])}`)}}`
-    : JSON.stringify(value === undefined ? null : value));
+const plain = value =>
+  Array.isArray(value)
+    ? `[${value.map(plain)}]`
+    : value && typeof value == 'object'
+      ? `{${Object.keys(value)
+          .sort()
+          .filter(k => value[k] !== undefined)
+          .map(k => `${JSON.stringify(k)}:${plain(value[k])}`)}}`
+      : JSON.stringify(value === undefined ? null : value);
 const print = value => hash(plain(value));
 
 const web = url => typeof url == 'string' && /^https?:\/\//.test(url);
@@ -37,7 +58,11 @@ const text = (value, max) => String(value || '').slice(0, max);
 const kinds = {
   bookmark: {
     key: b => hash(b.url),
-    pack: b => ({ url: b.url, title: text(b.title, 500), favicon: web(b.favicon) && b.favicon.length < 2000 ? b.favicon : null }),
+    pack: b => ({
+      url: b.url,
+      title: text(b.title, 500),
+      favicon: web(b.favicon) && b.favicon.length < 2000 ? b.favicon : null
+    }),
     fits: b => web(b.url)
   },
   skill: {
@@ -53,18 +78,24 @@ const kinds = {
 };
 const seen = key => parseInt(key, 36); // stops at the dash
 
-const collect = (kind, list) => new Map(list.filter(kinds[kind].fits).map(x => [kinds[kind].key(x), kinds[kind].pack(x)]));
+const collect = (kind, list) =>
+  new Map(list.filter(kinds[kind].fits).map(x => [kinds[kind].key(x), kinds[kind].pack(x)]));
 
 // Only what differs from Cargo's own choice is worth sending.
 const settings = {
-  collect: (now, defaults) => new Map(Object.keys(defaults)
-    .filter(k => !LOCAL.includes(k) && plain(now[k]) != plain(defaults[k])).map(k => [k, { is: now[k] }])),
+  collect: (now, defaults) =>
+    new Map(
+      Object.keys(defaults)
+        .filter(k => !LOCAL.includes(k) && plain(now[k]) != plain(defaults[k]))
+        .map(k => [k, { is: now[k] }])
+    ),
   // What to set for an arriving row, or nothing when it does not fit.
   read(key, value, defaults) {
     if (!Object.hasOwn(defaults, key) || LOCAL.includes(key)) return undefined;
     if (!value) return defaults[key];
     const kind = x => (Array.isArray(x) ? 'list' : typeof x);
-    if (defaults[key] === null) return value.is === null || typeof value.is == 'string' ? value.is : undefined;
+    if (defaults[key] === null)
+      return value.is === null || typeof value.is == 'string' ? value.is : undefined;
     return value.is !== null && kind(value.is) == kind(defaults[key]) ? value.is : undefined;
   }
 };
@@ -83,9 +114,11 @@ const merge = ({ kind, here, known, rows, now = Date.now() }) => {
     if (own !== there) {
       if (first ? deleted : own !== next[key]) continue; // changed here, goes out below
       apply.push({ key, value: deleted ? null : value });
-      if (deleted) mine.delete(key); else mine.set(key, there);
+      if (deleted) mine.delete(key);
+      else mine.set(key, there);
     }
-    if (deleted) delete next[key]; else next[key] = there;
+    if (deleted) delete next[key];
+    else next[key] = there;
   }
 
   const push = [];

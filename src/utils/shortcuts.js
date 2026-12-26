@@ -48,12 +48,25 @@ const shortcuts = [
   { id: 'dev-source', keys: ['mod+alt+u'], label: 'Page source', menu: 'Develop' },
   { id: 'dev-cargo', keys: [], label: 'Inspect Cargo itself', menu: 'Develop' },
   { id: 'chat-toggle', keys: ['mod+e'], label: 'Open chat', menu: 'Chat' },
+  { id: 'chat-tab', keys: ['mod+j'], label: 'Chat in a full tab', menu: 'Chat' },
   { id: 'chat-new', keys: ['mod+shift+e'], label: 'New chat', menu: 'Chat' },
   { id: 'chat-focus', keys: ['ctrl+shift+e'], label: 'Move between page and chat', menu: 'Chat' },
   { id: 'tabs-switch', keys: ['ctrl+tab'], label: 'Recent tabs', menu: 'Tabs' },
   { id: 'tabs-switch-back', keys: ['ctrl+shift+tab'], label: 'Recent tabs, backwards', menu: 'Tabs' },
-  { id: 'tabs-prev', keys: ['mod+shift+left', 'mod+shift+['], label: 'Go to previous tab', soft: true, menu: 'Tabs' },
-  { id: 'tabs-next', keys: ['mod+shift+right', 'mod+shift+]'], label: 'Go to next tab', soft: true, menu: 'Tabs' },
+  {
+    id: 'tabs-prev',
+    keys: ['mod+shift+left', 'mod+shift+['],
+    label: 'Go to previous tab',
+    soft: true,
+    menu: 'Tabs'
+  },
+  {
+    id: 'tabs-next',
+    keys: ['mod+shift+right', 'mod+shift+]'],
+    label: 'Go to next tab',
+    soft: true,
+    menu: 'Tabs'
+  },
   { id: 'tabs-last', keys: ['mod+0'], label: 'Go to last tab', menu: 'Tabs' },
   { id: 'tabs-pin', keys: ['mod+alt+d'], label: 'Pin or unpin tab', menu: 'Tabs' },
   { id: 'tabs-group', keys: ['mod+alt+g'], label: 'Group this tab', menu: 'Tabs' },
@@ -69,8 +82,17 @@ const shortcuts = [
 ];
 
 const codes = {
-  arrowleft: 'left', arrowright: 'right', equal: '=', numpadadd: '=', minus: '-', numpadsubtract: '-',
-  bracketleft: '[', bracketright: ']', backslash: '\\', comma: ',', tab: 'tab'
+  arrowleft: 'left',
+  arrowright: 'right',
+  equal: '=',
+  numpadadd: '=',
+  minus: '-',
+  numpadsubtract: '-',
+  bracketleft: '[',
+  bracketright: ']',
+  backslash: '\\',
+  comma: ',',
+  tab: 'tab'
 };
 
 // Accepts Electron's before-input-event input as well as a DOM KeyboardEvent.
@@ -105,7 +127,10 @@ const original = new Map(shortcuts.map(s => [s.id, s.keys]));
 const customize = (own = {}) => {
   byKey.clear();
   for (const shortcut of shortcuts) {
-    const mine = Object.hasOwn(own, shortcut.id) && Array.isArray(own[shortcut.id]) ? own[shortcut.id].filter(k => typeof k == 'string' && /^[^+\s]+(\+[^\s]+)*$/.test(k)) : null;
+    const mine =
+      Object.hasOwn(own, shortcut.id) && Array.isArray(own[shortcut.id])
+        ? own[shortcut.id].filter(k => typeof k == 'string' && /^[^+\s]+(\+[^\s]+)*$/.test(k))
+        : null;
     shortcut.keys = mine || original.get(shortcut.id);
     if (shortcut.id == 'menu-toggle') continue;
     // The first shortcut to claim a key keeps it.
@@ -133,8 +158,31 @@ const pretty = (key, mac) => {
   return parts.join(mac ? '' : '+');
 };
 
-const accelerator = key => key && key.split('+').map(p => ({
-  mod: 'CommandOrControl', ctrl: 'Control', alt: 'Alt', shift: 'Shift', left: 'Left', right: 'Right', tab: 'Tab', '=': 'Plus'
-}[p] || p.toUpperCase())).join('+');
+const accelerator = key =>
+  key &&
+  key
+    .split('+')
+    .map(
+      p =>
+        ({
+          mod: 'CommandOrControl',
+          ctrl: 'Control',
+          alt: 'Alt',
+          shift: 'Shift',
+          left: 'Left',
+          right: 'Right',
+          tab: 'Tab',
+          '=': 'Plus'
+        })[p] || p.toUpperCase()
+    )
+    .join('+');
 
-module.exports = { shortcuts, match, pretty, accelerator, combo, customize, defaults: id => original.get(id) };
+module.exports = {
+  shortcuts,
+  match,
+  pretty,
+  accelerator,
+  combo,
+  customize,
+  defaults: id => original.get(id)
+};

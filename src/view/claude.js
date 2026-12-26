@@ -1,4 +1,4 @@
-// Claude's hands in the interface: finds, opens and closes tabs for main/claude.js
+// Claude's hands in the interface: finds, opens and closes tabs for main/claude/
 // and always shows when Claude is using one.
 const html = require('xou');
 
@@ -14,18 +14,27 @@ module.exports = (emitter, state) => {
   };
 
   const contents = async view => {
-    if ((!view.webview || view.blank) && view.page) throw new Error('This tab has no website open. Use open first.');
+    if ((!view.webview || view.blank) && view.page)
+      throw new Error('This tab has no website open. Use open first.');
     state.wake(view);
     for (let i = 0; i < 400; i++) {
       try {
         const id = view.webview.getWebContentsId();
         if (id) return { contents: id, tab: number(view) };
-      } catch (err) { /* not attached yet */ }
+      } catch (err) {
+        /* not attached yet */
+      }
       await new Promise(resolve => setTimeout(resolve, 5));
     }
     throw new Error('The tab did not open.');
   };
-  const about = view => ({ tab: number(view), title: view.title, url: view.page == 'home' || view.page == 'about' ? '' : view.url, active: view.id == state.active, asleep: !view.webview && !view.page });
+  const about = view => ({
+    tab: number(view),
+    title: view.title,
+    url: view.page == 'home' || view.page == 'about' ? '' : view.url,
+    active: view.id == state.active,
+    asleep: !view.webview && !view.page
+  });
 
   const does = {
     list: () => state.shown().map(about),
@@ -45,7 +54,10 @@ module.exports = (emitter, state) => {
       }
       return contents(state.current());
     },
-    close: ({ tab }) => { emitter.emit('webview-remove', wanted(tab).id); return true; }
+    close: ({ tab }) => {
+      emitter.emit('webview-remove', wanted(tab).id);
+      return true;
+    }
   };
 
   const badge = html`<button class="btn claude-here" hidden="hidden" title="Stop Claude from using Cargo" onclick=${() => state.set('claude', false)}>Claude is here<b>Stop</b></button>`;
@@ -57,7 +69,11 @@ module.exports = (emitter, state) => {
     clearTimeout(timer);
     timer = setTimeout(away, 8000);
   };
-  const away = () => { clearTimeout(timer); badge.hidden = true; state.frame.classList.remove('claude-driving'); };
+  const away = () => {
+    clearTimeout(timer);
+    badge.hidden = true;
+    state.frame.classList.remove('claude-driving');
+  };
 
   api.receive('claude', async (id, what, args) => {
     try {
@@ -70,10 +86,22 @@ module.exports = (emitter, state) => {
   });
 
   api.receive('claude-switch', () => state.set('claude', !state.settings.claude));
-  api.receive('tab-show', tab => { const view = state.views.find(v => v.number == tab); if (view) emitter.emit('webview-change', view.id); });
+  api.receive('tab-show', tab => {
+    const view = state.views.find(v => v.number == tab);
+    if (view) emitter.emit('webview-change', view.id);
+  });
 
-  const apply = () => { api.send('claude-allow', state.settings.claude); if (!state.settings.claude) away(); };
+  const apply = () => {
+    api.send('claude-allow', state.settings.claude);
+    if (!state.settings.claude) away();
+  };
   const menuBar = () => api.send('menu-bar', state.settings.menuBar);
-  emitter.on('settings-changed', key => { if (key == 'claude') apply(); if (key == 'menuBar') menuBar(); });
-  emitter.on('ready', () => { if (state.settings.claude) apply(); setTimeout(menuBar, 300); });
+  emitter.on('settings-changed', key => {
+    if (key == 'claude') apply();
+    if (key == 'menuBar') menuBar();
+  });
+  emitter.on('ready', () => {
+    if (state.settings.claude) apply();
+    setTimeout(menuBar, 300);
+  });
 };

@@ -1,0 +1,122 @@
+'use strict';
+// Chats, keys and answers.
+const fs = require('fs');
+const path = require('path');
+const { app, dialog, safeStorage, BrowserWindow } = require('electron');
+const chats = require('../chats');
+const { providers } = require('../../utils/providers');
+
+// One encrypted file per provider. Claude's kept its old name.
+const keyFile = id => {
+  if (!Object.hasOwn(providers, id)) throw new Error('Unknown provider');
+  return path.join(app.getPath('userData'), id == 'claude' ? 'chat-key' : `chat-key-${id}`);
+};
+const running = new Map();
+
+// The system may ask you before it hands out the key, so this never blocks.
+const readKey = async id => {
+  try {
+    return (await safeStorage.decryptStringAsync(await fs.promises.readFile(keyFile(id)))).result;
+  } catch (err) {
+    return null;
+  }
+};
+
+const TYPES = {
+  '.pdf': 'application/pdf',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp'
+};
+const LIMIT = 15 * 1024 * 1024;
+
+const read = file => {
+  const name = path.basename(file);
+  if (fs.statSync(file).size > LIMIT) return { name, error: `${name} is larger than 15 MB.` };
+  const data = fs.readFileSync(file);
+  const type = TYPES[path.extname(file).toLowerCase()];
+  if (type) return { name, type, data: data.toString('base64') };
+  if (data.subarray(0, 8000).includes(0)) return { name, error: `${name} is not a text, PDF or image file.` };
+  return { name, type: 'text/plain', data: data.toString('utf8') };
+};
+
+module.exports = bus => {
+  bus.handle('pick-files', async ev => {
+    const { filePaths } = await dialog.showOpenDialog(BrowserWindow.fromWebContents(ev.sender), {
+      properties: ['openFile', 'multiSelections']
+    });
+    return filePaths.slice(0, 10).map(read);
+  });
+
+  bus.handle('chat-list', (ev, query) => chats.list(query));
+  bus.handle('chat-load', (ev, id) => chats.load(id));
+  bus.handle('chat-save', (ev, chat) => chats.save(chat));
+  bus.handle('chat-remove', (ev, id) => chats.remove(id));
+
+  bus.handle('chat-key', async (ev, id, key) => {
+    if (key === undefined) return Boolean(await readKey(id));
+    if (!key) {
+      fs.rmSync(keyFile(id), { force: true });
+      return false;
+    }
+    if (!(await safeStorage.isAsyncEncryptionAvailable()))
+      throw new Error('Your system keychain is not available, so the key was not saved.');
+    await fs.promises.writeFile(keyFile(id), await safeStorage.encryptStringAsync(String(key).trim()), {
+      mode: 0o600
+    });
+    return true;
+  });
+
+  bus.handle('chat-models', async (ev, provider, base) =>
+    require('../completions').models({ provider, base, key: await readKey(provider) })
+  );
+
+  bus.handle('chat-send', async (ev, { id, messages, search, provider, model, base }) => {
+    const abort = new AbortController();
+    const name = `${ev.sender.id}:${id}`;
+    running.set(name, abort);
+    const gone = () => abort.abort();
+    ev.sender.once('destroyed', gone);
+
+    // Many small pieces arrive per second; pass them on at most once a frame.
+    let queue = [];
+    let timer = null;
+    const flush = () => {
+      timer = null;
+      if (queue.length && !ev.sender.isDestroyed()) ev.sender.send('chat-event', id, queue);
+      queue = [];
+    };
+    const emit = event => {
+      const last = queue[queue.length - 1];
+      if (last && last.type == event.type && event.type != 'status') last.text += event.text;
+      else queue.push(event);
+      if (!timer) timer = setTimeout(flush, 16);
+    };
+
+    try {
+      // Loaded on first use, so it costs nothing at startup.
+      const answer = provider == 'claude' ? require('../../build/ai.js') : require('../completions');
+      return await answer({
+        provider,
+        model,
+        base,
+        key: await readKey(provider),
+        messages,
+        search,
+        signal: abort.signal,
+        emit
+      });
+    } finally {
+      clearTimeout(timer);
+      flush();
+      running.delete(name);
+      if (!ev.sender.isDestroyed()) ev.sender.removeListener('destroyed', gone);
+    }
+  });
+  bus.on('chat-stop', (ev, id) => {
+    const abort = running.get(`${ev.sender.id}:${id}`);
+    if (abort) abort.abort();
+  });
+};

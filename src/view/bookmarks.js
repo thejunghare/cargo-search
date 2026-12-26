@@ -19,21 +19,28 @@ module.exports = (emitter, state) => {
 
   const draw = () => {
     if (!all().length) return element.replaceChildren(html`<p>Bookmarks you add appear here.</p>`);
-    element.replaceChildren(...all().map(b => {
-      const node = html`<button title="${b.title}\n${b.url}" onclick=${ev => open(b.url, ev)}>${state.favicon(b)}<span>${b.title}</span></button>`;
-      node.addEventListener('contextmenu', ev => {
-        ev.preventDefault();
-        emitter.emit('popup', {
-          x: ev.clientX, y: ev.clientY,
-          items: [
-            { label: 'Open in new tab', run: () => emitter.emit('tabs-open', { url: b.url }) },
-            { label: 'Open in split view', run: () => emitter.emit('tabs-open', { url: b.url, split: true }) },
-            '-', { label: 'Delete', run: () => save(all().filter(x => x.url != b.url)) }
-          ]
+    element.replaceChildren(
+      ...all().map(b => {
+        const node = html`<button title="${b.title}\n${b.url}" onclick=${ev => open(b.url, ev)}>${state.favicon(b)}<span>${b.title}</span></button>`;
+        node.addEventListener('contextmenu', ev => {
+          ev.preventDefault();
+          emitter.emit('popup', {
+            x: ev.clientX,
+            y: ev.clientY,
+            items: [
+              { label: 'Open in new tab', run: () => emitter.emit('tabs-open', { url: b.url }) },
+              {
+                label: 'Open in split view',
+                run: () => emitter.emit('tabs-open', { url: b.url, split: true })
+              },
+              '-',
+              { label: 'Delete', run: () => save(all().filter(x => x.url != b.url)) }
+            ]
+          });
         });
-      });
-      return node;
-    }));
+        return node;
+      })
+    );
   };
 
   const save = list => {
@@ -56,7 +63,9 @@ module.exports = (emitter, state) => {
 
   emitter.on('import', ({ bookmarks, added }) => {
     const known = new Set(all().map(b => b.url));
-    const fresh = bookmarks.filter(b => !known.has(b.url) && known.add(b.url)).map(b => ({ ...b, favicon: null }));
+    const fresh = bookmarks
+      .filter(b => !known.has(b.url) && known.add(b.url))
+      .map(b => ({ ...b, favicon: null }));
     added.bookmarks = fresh.length;
     if (fresh.length) save([...all(), ...fresh]);
   });

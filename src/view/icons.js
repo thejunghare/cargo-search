@@ -1,3 +1,5 @@
+const light = require('./light');
+
 const paths = {
   back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
   forward: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -5,10 +7,12 @@ const paths = {
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   chat: '<path d="M4 6.5A2.5 2.5 0 0 1 6.500 4h11A2.500 2.500 0 0 1 20 6.500v7a2.500 2.500 0 0 1-2.500 2.500H11l-5 4v-4.050A2.500 2.500 0 0 1 4 13.500z"/>',
+  expand: '<path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/>',
   menu: '<path d="M5 8h14M5 16h14"/>',
   star: '<path d="M12 4l2.500 5.100 5.600.8-4 4 .9 5.600-5-2.600-5 2.600.9-5.600-4-4 5.600-.8z"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/>',
-  globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.500 2.400 3.500 5 3.500 8s-1 5.600-3.500 8c-2.500-2.400-3.500-5-3.500-8s1-5.600 3.500-8z"/>',
+  globe:
+    '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.500 2.400 3.500 5 3.500 8s-1 5.600-3.500 8c-2.500-2.400-3.500-5-3.500-8s1-5.600 3.500-8z"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
   tab: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 10h16"/>',
   split: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M12 5v14"/>',
@@ -25,7 +29,8 @@ const paths = {
   slash: '<path d="M9 19l6-14"/>',
   key: '<rect x="4" y="6" width="16" height="12" rx="3"/><path d="M9 14h6M8 10h.01M12 10h.01M16 10h.01"/>',
   // brand/mark-small.svg
-  train: '<path fill="currentColor" stroke="none" transform="translate(1 1) scale(0.086)" d="M60 92H70L62 40H114L106 92H112A20 20 0 0 0 132 72V56A24 24 0 0 1 156 32H212A24 24 0 0 1 236 56V176H226.31A47 47 0 0 0 133.69 176H130.54A41 41 0 0 0 53.46 176H48L20 208V172L36 150V116A24 24 0 0 1 60 92ZM170 58A8 8 0 0 0 162 66V98A8 8 0 0 0 170 106H202A8 8 0 0 0 210 98V66A8 8 0 0 0 202 58ZM66 190A26 26 0 1 1 118 190A26 26 0 1 1 66 190ZM148 184A32 32 0 1 1 212 184A32 32 0 1 1 148 184Z"/>',
+  train:
+    '<path fill="currentColor" stroke="none" transform="translate(1 1) scale(0.086)" d="M60 92H70L62 40H114L106 92H112A20 20 0 0 0 132 72V56A24 24 0 0 1 156 32H212A24 24 0 0 1 236 56V176H226.31A47 47 0 0 0 133.69 176H130.54A41 41 0 0 0 53.46 176H48L20 208V172L36 150V116A24 24 0 0 1 60 92ZM170 58A8 8 0 0 0 162 66V98A8 8 0 0 0 170 106H202A8 8 0 0 0 210 98V66A8 8 0 0 0 202 58ZM66 190A26 26 0 1 1 118 190A26 26 0 1 1 66 190ZM148 184A32 32 0 1 1 212 184A32 32 0 1 1 148 184Z"/>',
   puzzle: '<path d="M5 8h4a2.500 2.500 0 1 1 5 0h5v4.500a2.500 2.500 0 1 0 0 5V20H5z"/>',
   eye: '<path d="M3 12s3.200-6 9-6 9 6 9 6-3.200 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>',
   check: '<path d="M6 12.500l4 4 8-9"/>',
@@ -33,20 +38,40 @@ const paths = {
   lock: '<rect x="6" y="11" width="12" height="9" rx="2.500"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>',
   pointer: '<path d="M6 5l12 5-5 2-2 5z"/>',
   code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.500 5.500l-3 13"/>',
-  rotate: '<rect x="8" y="8" width="11" height="11" rx="2.500"/><path d="M5 13a8 8 0 0 1 6-8M8.500 4L11 5 10 7.500"/>',
+  rotate:
+    '<rect x="8" y="8" width="11" height="11" rx="2.500"/><path d="M5 13a8 8 0 0 1 6-8M8.500 4L11 5 10 7.500"/>',
   touch: '<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="7"/>',
-  camera: '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 7l1-2h4l1 2"/><circle cx="12" cy="13" r="3"/>',
+  camera:
+    '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 7l1-2h4l1 2"/><circle cx="12" cy="13" r="3"/>',
   right: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M14 5v14"/>',
   bottom: '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 13h16"/>',
-  window: '<rect x="4" y="8" width="12" height="11" rx="2.500"/><path d="M9 5h8.500A2.500 2.500 0 0 1 20 7.500V15"/>',
+  window:
+    '<rect x="4" y="8" width="12" height="11" rx="2.500"/><path d="M9 5h8.500A2.500 2.500 0 0 1 20 7.500V15"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.300 6.300l2.200 2.200M15.500 15.500l2.200 2.200M17.700 6.300l-2.200 2.200M8.500 15.500l-2.200 2.200"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',
   user: '<circle cx="12" cy="9" r="3.500"/><path d="M5.500 19.500a6.500 6.500 0 0 1 13 0"/>',
-  incognito: '<path d="M4 11h16M7 11l1.500-5h7L17 11"/><circle cx="8" cy="16" r="2.500"/><circle cx="16" cy="16" r="2.500"/><path d="M10.500 16h3"/>'
+  incognito:
+    '<path d="M4 11h16M7 11l1.500-5h7L17 11"/><circle cx="8" cy="16" r="2.500"/><circle cx="16" cy="16" r="2.500"/><path d="M10.500 16h3"/>'
 };
 
+// Bodies the drawing itself leaves open.
+const bodies = {
+  sound: '<path d="M5 10v4h3l4 3.5v-11L8 10z"/>',
+  mute: '<path d="M5 10v4h3l4 3.5v-11L8 10z"/>',
+  trash: '<path d="M7 7l1 12h8l1-12z"/>',
+  user: '<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0z"/>',
+  incognito:
+    '<path d="M7 11l1.5-5h7L17 11z"/><circle cx="8" cy="16" r="2.5"/><circle cx="16" cy="16" r="2.5"/>',
+  train: ''
+};
+// Everything closed has a body, lit from above. Arrows are only lines.
+const body = name =>
+  bodies[name] ?? (paths[name].match(/<(rect|circle)[^>]*\/>|<path d="[^"]*z"\/>/g) || []).join('');
+
 module.exports = name => {
+  light();
   const holder = document.createElement('div');
-  holder.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+  const inside = body(name);
+  holder.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inside ? `<g class="body" fill="currentColor" stroke="none" mask="url(#lit)">${inside}</g>` : ''}${paths[name]}</svg>`;
   return holder.firstChild;
 };

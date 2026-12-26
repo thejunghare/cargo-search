@@ -29,8 +29,17 @@ const show = async (frame, panel) => {
   // It takes a moment to start, longer the first time and on a busy computer.
   const end = Date.now() + 20000;
   while (!frame.isDestroyed() && Date.now() < end) {
-    if (frame.getURL().startsWith('devtools:') && !frame.isLoading() && await frame.executeJavaScript(code).catch(() => false)) {
-      if (panel == 'pick') await frame.executeJavaScript(`import('devtools://devtools/bundled/ui/legacy/legacy.js').then(UI => UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search').execute()).then(() => true)`).catch(() => {});
+    if (
+      frame.getURL().startsWith('devtools:') &&
+      !frame.isLoading() &&
+      (await frame.executeJavaScript(code).catch(() => false))
+    ) {
+      if (panel == 'pick')
+        await frame
+          .executeJavaScript(
+            `import('devtools://devtools/bundled/ui/legacy/legacy.js').then(UI => UI.ActionRegistry.ActionRegistry.instance().getAction('elements.toggle-element-search').execute()).then(() => true)`
+          )
+          .catch(() => {});
       return;
     }
     await sleep(50);
@@ -39,20 +48,28 @@ const show = async (frame, panel) => {
 
 const views = new Map(); // a tab's contents -> its docked inspector
 // The inspector has its own menus, and keys such as ⌘F and ⌘P.
-const KEYS = /^(webview-devtools|webview-reload|dev-|tabs-(create|remove-current|reopen|go-to|last|switch)|window-)/;
+const KEYS =
+  /^(webview-devtools|webview-reload|dev-|tabs-(create|remove-current|reopen|go-to|last|switch)|window-)/;
 
 const dock = contents => {
   if (views.has(contents)) return views.get(contents).view.webContents;
   const host = contents.hostWebContents;
   const win = BrowserWindow.fromWebContents(host);
-  const view = new WebContentsView({ webPreferences: { partition: PARTITION, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  const view = new WebContentsView({
+    webPreferences: { partition: PARTITION, sandbox: true, contextIsolation: true, nodeIntegration: false }
+  });
   const frame = view.webContents;
-  const send = (...args) => { if (!host.isDestroyed()) host.send(...args); };
+  const send = (...args) => {
+    if (!host.isDestroyed()) host.send(...args);
+  };
   view.setVisible(false);
   view.setBorderRadius(8);
   win.contentView.addChildView(view);
   keys(frame, send, KEYS);
-  frame.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) send('open', { url }); return { action: 'deny' }; });
+  frame.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) send('open', { url });
+    return { action: 'deny' };
+  });
   const gone = () => close(contents);
   contents.once('destroyed', gone);
   views.set(contents, { view, win, gone });
@@ -75,7 +92,12 @@ const close = contents => {
 const place = (contents, box) => {
   const docked = views.get(contents);
   if (!docked) return;
-  if (box) docked.view.setBounds(Object.fromEntries(['x', 'y', 'width', 'height'].map(k => [k, Math.max(0, Math.round(Number(box[k]) || 0))])));
+  if (box)
+    docked.view.setBounds(
+      Object.fromEntries(
+        ['x', 'y', 'width', 'height'].map(k => [k, Math.max(0, Math.round(Number(box[k]) || 0))])
+      )
+    );
   docked.view.setVisible(Boolean(box));
 };
 
@@ -119,50 +141,89 @@ const simulate = async (contents, { device, sim = {} }) => {
   const send = link(contents);
   if (device) {
     const number = (value, least, most) => Math.min(most, Math.max(least, Number(value) || least));
-    await send('Emulation.setDeviceMetricsOverride', { width: Math.round(number(device.width, 50, 9999)), height: Math.round(number(device.height, 50, 9999)), deviceScaleFactor: number(device.dpr, 0.5, 5), mobile: Boolean(device.mobile), scale: number(device.scale || 1, 0.05, 1) });
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: Math.round(number(device.width, 50, 9999)),
+      height: Math.round(number(device.height, 50, 9999)),
+      deviceScaleFactor: number(device.dpr, 0.5, 5),
+      mobile: Boolean(device.mobile),
+      scale: number(device.scale || 1, 0.05, 1)
+    });
   } else await send('Emulation.clearDeviceMetricsOverride');
   const touch = Boolean(device && device.touch);
   await send('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
   await send('Emulation.setEmitTouchEventsForMouse', { enabled: touch, configuration: 'mobile' });
-  await send('Emulation.setUserAgentOverride', { userAgent: (device && device.agent) || contents.getUserAgent() });
+  await send('Emulation.setUserAgentOverride', {
+    userAgent: (device && device.agent) || contents.getUserAgent()
+  });
 
   const features = [];
-  if (sim.scheme) features.push({ name: 'prefers-color-scheme', value: sim.scheme == 'dark' ? 'dark' : 'light' });
+  if (sim.scheme)
+    features.push({ name: 'prefers-color-scheme', value: sim.scheme == 'dark' ? 'dark' : 'light' });
   if (sim.motion) features.push({ name: 'prefers-reduced-motion', value: 'reduce' });
   await send('Emulation.setEmulatedMedia', { media: sim.print ? 'print' : '', features });
-  await send('Emulation.setEmulatedVisionDeficiency', { type: Object.hasOwn(visions, sim.vision || '') ? sim.vision : 'none' });
+  await send('Emulation.setEmulatedVisionDeficiency', {
+    type: Object.hasOwn(visions, sim.vision || '') ? sim.vision : 'none'
+  });
   await send('Emulation.setScriptExecutionDisabled', { value: Boolean(sim.scripts) });
   await send('Emulation.setCPUThrottlingRate', { rate: sim.slow ? 4 : 1 });
   const net = Object.hasOwn(networks, sim.network || '') ? networks[sim.network] : null;
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: Boolean(sim.cache) });
-  await send('Network.emulateNetworkConditions', net ? { offline: Boolean(net.offline), latency: net.latency, downloadThroughput: net.down, uploadThroughput: net.up } : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await send(
+    'Network.emulateNetworkConditions',
+    net
+      ? {
+          offline: Boolean(net.offline),
+          latency: net.latency,
+          downloadThroughput: net.down,
+          uploadThroughput: net.up
+        }
+      : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }
+  );
 };
 
 // Borrows the connection for one question.
 const once = async (contents, ask) => {
   const send = link(contents);
-  try { return await ask(send); } finally { if (!held.has(contents) && !contents.isDestroyed() && contents.debugger.isAttached()) contents.debugger.detach(); }
+  try {
+    return await ask(send);
+  } finally {
+    if (!held.has(contents) && !contents.isDestroyed() && contents.debugger.isAttached())
+      contents.debugger.detach();
+  }
 };
 
 /*
   Looking
 */
 // The whole page, however long. Chromium cannot draw more than 16384 pixels.
-const picture = contents => once(contents, async send => {
-  const { cssContentSize: size, cssVisualViewport: view } = await send('Page.getLayoutMetrics');
-  const { result } = await send('Runtime.evaluate', { expression: 'devicePixelRatio', returnByValue: true });
-  const height = Math.min(Math.ceil(size.height), Math.floor(16384 / (result.value || 1)));
-  const { data } = await send('Page.captureScreenshot', { captureBeyondViewport: true, clip: { x: 0, y: 0, width: Math.ceil(Math.max(size.width, view.clientWidth)), height, scale: 1 } });
-  return Buffer.from(data, 'base64');
-});
+const picture = contents =>
+  once(contents, async send => {
+    const { cssContentSize: size, cssVisualViewport: view } = await send('Page.getLayoutMetrics');
+    const { result } = await send('Runtime.evaluate', {
+      expression: 'devicePixelRatio',
+      returnByValue: true
+    });
+    const height = Math.min(Math.ceil(size.height), Math.floor(16384 / (result.value || 1)));
+    const { data } = await send('Page.captureScreenshot', {
+      captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: Math.ceil(Math.max(size.width, view.clientWidth)), height, scale: 1 }
+    });
+    return Buffer.from(data, 'base64');
+  });
 
-const source = contents => once(contents, async send => {
-  await send('Page.enable');
-  const { frameTree: { frame } } = await send('Page.getResourceTree');
-  const { content, base64Encoded } = await send('Page.getResourceContent', { frameId: frame.id, url: frame.url });
-  return (base64Encoded ? Buffer.from(content, 'base64').toString('utf8') : content).slice(0, 3e6);
-});
+const source = contents =>
+  once(contents, async send => {
+    await send('Page.enable');
+    const {
+      frameTree: { frame }
+    } = await send('Page.getResourceTree');
+    const { content, base64Encoded } = await send('Page.getResourceContent', {
+      frameId: frame.id,
+      url: frame.url
+    });
+    return (base64Encoded ? Buffer.from(content, 'base64').toString('utf8') : content).slice(0, 3e6);
+  });
 
 /*
   Certificates you made for your own computer
@@ -175,4 +236,16 @@ app.on('certificate-error', (ev, contents, url, error, certificate, answer) => {
   answer(true);
 });
 
-module.exports = { isFrame, open, close, place, cover, simulate, picture, source, trust: yes => { trusting = yes; } };
+module.exports = {
+  isFrame,
+  open,
+  close,
+  place,
+  cover,
+  simulate,
+  picture,
+  source,
+  trust: yes => {
+    trusting = yes;
+  }
+};

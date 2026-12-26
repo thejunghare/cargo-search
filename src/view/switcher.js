@@ -6,12 +6,21 @@ module.exports = (emitter, state) => {
   let list = [];
   let at = 0;
 
-  const draw = () => element.replaceChildren(...list.map((view, i) => html`<div class="${i == at ? 'on' : ''}">${state.favicon(view)}<span>${view.name || view.title}</span></div>`));
+  const draw = () =>
+    element.replaceChildren(
+      ...list.map(
+        (view, i) =>
+          html`<div class="${i == at ? 'on' : ''}">${state.favicon(view)}<span>${view.name || view.title}</span></div>`
+      )
+    );
 
   const move = by => () => {
     if (!element) {
       const current = state.current();
-      list = state.shown().sort((a, b) => (b == current) - (a == current) || b.used - a.used).slice(0, 5);
+      list = state
+        .shown()
+        .sort((a, b) => (b == current) - (a == current) || b.used - a.used)
+        .slice(0, 5);
       if (list.length < 2) return;
       at = 0;
       element = html`<div id="switcher"></div>`;

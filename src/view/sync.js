@@ -30,49 +30,88 @@ module.exports = (emitter, state) => {
   account.id = id;
 
   const kinds = {
-    bookmark: { on: 'syncBookmarks', key: 'bookmarks', here: () => sync.collect('bookmark', state.bookmarks()), take(rows) {
-      const list = new Map(state.bookmarks().map(b => [sync.kinds.bookmark.key(b), b]));
-      for (const { key, value } of rows) {
-        if (!value) list.delete(key);
-        else if (sync.kinds.bookmark.fits(value)) list.set(key, { ...list.get(key), ...sync.kinds.bookmark.pack(value) });
+    bookmark: {
+      on: 'syncBookmarks',
+      key: 'bookmarks',
+      here: () => sync.collect('bookmark', state.bookmarks()),
+      take(rows) {
+        const list = new Map(state.bookmarks().map(b => [sync.kinds.bookmark.key(b), b]));
+        for (const { key, value } of rows) {
+          if (!value) list.delete(key);
+          else if (sync.kinds.bookmark.fits(value))
+            list.set(key, { ...list.get(key), ...sync.kinds.bookmark.pack(value) });
+        }
+        emitter.emit('bookmarks-set', [...list.values()]);
       }
-      emitter.emit('bookmarks-set', [...list.values()]);
-    } },
-    skill: { on: 'syncSkills', key: 'skills', here: () => sync.collect('skill', store.get('skills', [])), take(rows) {
-      const list = new Map(store.get('skills', []).map(s => [sync.kinds.skill.key(s), s]));
-      for (const { key, value } of rows) {
-        if (!value) list.delete(key); else if (sync.kinds.skill.fits(value)) list.set(key, sync.kinds.skill.pack(value));
+    },
+    skill: {
+      on: 'syncSkills',
+      key: 'skills',
+      here: () => sync.collect('skill', store.get('skills', [])),
+      take(rows) {
+        const list = new Map(store.get('skills', []).map(s => [sync.kinds.skill.key(s), s]));
+        for (const { key, value } of rows) {
+          if (!value) list.delete(key);
+          else if (sync.kinds.skill.fits(value)) list.set(key, sync.kinds.skill.pack(value));
+        }
+        store.set('skills', [...list.values()]);
       }
-      store.set('skills', [...list.values()]);
-    } },
-    setting: { on: 'syncSettings', key: 'settings', here: () => sync.settings.collect(state.settings, DEFAULTS), take(rows) {
-      for (const { key, value } of rows) {
-        const next = sync.settings.read(key, value, DEFAULTS);
-        if (next !== undefined && sync.plain(next) != sync.plain(state.settings[key])) state.set(key, next);
+    },
+    setting: {
+      on: 'syncSettings',
+      key: 'settings',
+      here: () => sync.settings.collect(state.settings, DEFAULTS),
+      take(rows) {
+        for (const { key, value } of rows) {
+          const next = sync.settings.read(key, value, DEFAULTS);
+          if (next !== undefined && sync.plain(next) != sync.plain(state.settings[key])) state.set(key, next);
+        }
       }
-    } },
-    visit: { on: 'syncHistory', key: 'history', here: () => sync.collect('visit', state.history()), take(rows) {
-      const gone = new Set(rows.filter(r => !r.value).map(r => r.key));
-      const come = rows.filter(r => r.value && sync.kinds.visit.fits(r.value));
-      const keys = new Set(come.map(r => r.key));
-      const rest = state.history().filter(v => { const key = sync.kinds.visit.key(v); return !gone.has(key) && !keys.has(key); });
-      store.set('history', [...rest, ...come.map(r => ({ ...sync.kinds.visit.pack(r.value), id: r.key }))].sort((a, b) => b.timestamp - a.timestamp).slice(0, KEEP));
-    } }
+    },
+    visit: {
+      on: 'syncHistory',
+      key: 'history',
+      here: () => sync.collect('visit', state.history()),
+      take(rows) {
+        const gone = new Set(rows.filter(r => !r.value).map(r => r.key));
+        const come = rows.filter(r => r.value && sync.kinds.visit.fits(r.value));
+        const keys = new Set(come.map(r => r.key));
+        const rest = state.history().filter(v => {
+          const key = sync.kinds.visit.key(v);
+          return !gone.has(key) && !keys.has(key);
+        });
+        store.set(
+          'history',
+          [...rest, ...come.map(r => ({ ...sync.kinds.visit.pack(r.value), id: r.key }))]
+            .sort((a, b) => b.timestamp - a.timestamp)
+            .slice(0, KEEP)
+        );
+      }
+    }
   };
   // A history that is cleared each time Cargo closes would be cleared everywhere.
   const wanted = kind => state.settings[kinds[kind].on] && !(kind == 'visit' && state.settings.exitHistory);
 
-  const tabs = () => state.views.filter(v => !v.page && sync.web(v.url)).slice(0, 200).map(v => ({ url: v.url.slice(0, 2000), title: String(v.name || v.title || '').slice(0, 300) }));
+  const tabs = () =>
+    state.views
+      .filter(v => !v.page && sync.web(v.url))
+      .slice(0, 200)
+      .map(v => ({ url: v.url.slice(0, 2000), title: String(v.name || v.title || '').slice(0, 300) }));
 
   const one = async (kind, user) => {
-    const own = () => { const saved = store.get('sync', null); return saved && saved.user == user ? saved : { user, kinds: {} }; };
+    const own = () => {
+      const saved = store.get('sync', null);
+      return saved && saved.user == user ? saved : { user, kinds: {} };
+    };
     const { since, known = null } = own().kinds[kind] || {};
     const rows = await call('pull', { kind, since });
     // From here to the end of `take` nothing else runs, so no change is lost.
     const { apply, push, known: next } = sync.merge({ kind, here: kinds[kind].here(), known, rows });
     if (apply.length) kinds[kind].take(apply);
     if (push.length) await call('push', { items: push });
-    const last = rows.length ? new Date(Date.parse(rows[rows.length - 1].changed_at) - OVERLAP).toISOString() : since;
+    const last = rows.length
+      ? new Date(Date.parse(rows[rows.length - 1].changed_at) - OVERLAP).toISOString()
+      : since;
     const saved = own();
     store.set('sync', { user, kinds: { ...saved.kinds, [kind]: { since: last, known: next } } });
   };
@@ -97,8 +136,12 @@ module.exports = (emitter, state) => {
       // Two windows never do this at the same time.
       await navigator.locks.request('sync', async () => {
         for (const kind of Object.keys(kinds)) if (wanted(kind) && account.user) await one(kind, user);
-        if (state.settings.syncTabs && store.role == 'main' && account.user) await call('tabs', { device: id(), tabs: tabs() });
-        if (wanted('visit') && Date.now() - store.get('synced-tidy', 0) > 1440 * MINUTE) { await call('tidy'); store.set('synced-tidy', Date.now()); }
+        if (state.settings.syncTabs && store.role == 'main' && account.user)
+          await call('tabs', { device: id(), tabs: tabs() });
+        if (wanted('visit') && Date.now() - store.get('synced-tidy', 0) > 1440 * MINUTE) {
+          await call('tidy');
+          store.set('synced-tidy', Date.now());
+        }
       });
       account.at = Date.now();
     } catch (err) {
@@ -113,7 +156,11 @@ module.exports = (emitter, state) => {
   const signed = ({ user, device }) => {
     const before = account.user && account.user.id;
     Object.assign(account, { user, device });
-    if (!user) { clearTimeout(timer); due = Infinity; Object.assign(account, { at: 0, error: null }); }
+    if (!user) {
+      clearTimeout(timer);
+      due = Infinity;
+      Object.assign(account, { at: 0, error: null });
+    }
     show();
     if (user && user.id != before) later(0);
   };
@@ -127,10 +174,24 @@ module.exports = (emitter, state) => {
   });
   emitter.on('settings-changed', key => {
     if (!/^sync[A-Z]/.test(key) || !account.user) return;
-    if (key == 'syncTabs' && !state.settings.syncTabs) call('quiet', { device: id() }).catch(err => { account.error = err.message; show(); });
+    if (key == 'syncTabs' && !state.settings.syncTabs)
+      call('quiet', { device: id() }).catch(err => {
+        account.error = err.message;
+        show();
+      });
     else later(0);
   });
-  window.addEventListener('focus', () => { if (Date.now() - account.at > 5 * MINUTE) later(0); });
+  window.addEventListener('focus', () => {
+    if (Date.now() - account.at > 5 * MINUTE) later(0);
+  });
   // After everything that makes the first page appear.
-  emitter.on('ready', () => setTimeout(() => call('about').then(signed).catch(() => {}), 1500));
+  emitter.on('ready', () =>
+    setTimeout(
+      () =>
+        call('about')
+          .then(signed)
+          .catch(() => {}),
+      1500
+    )
+  );
 };

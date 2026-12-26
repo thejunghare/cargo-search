@@ -7,7 +7,8 @@ const el = (tag, className, children = []) => {
   return node;
 };
 
-const token = /(`+)([^`]|[^`].*?[^`])\1(?!`)|\*\*(.+?)\*\*|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()\]]+[^\s<>()\].,;:!?'"])/;
+const token =
+  /(`+)([^`]|[^`].*?[^`])\1(?!`)|\*\*(.+?)\*\*|(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)|~~(.+?)~~|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()\]]+[^\s<>()\].,;:!?'"])/;
 
 const inline = (text, open) => {
   const out = [];
@@ -23,7 +24,10 @@ const inline = (text, open) => {
       const a = el('a', '', m[7] ? inline(m[7], open) : [url]);
       a.title = url;
       a.href = url;
-      a.addEventListener('click', ev => { ev.preventDefault(); open(url, ev); });
+      a.addEventListener('click', ev => {
+        ev.preventDefault();
+        open(url, ev);
+      });
       out.push(a);
     }
     rest = rest.slice(m.index + m[0].length);
@@ -33,7 +37,12 @@ const inline = (text, open) => {
 };
 
 const item = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
-const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+const cells = line =>
+  line
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split(/(?<!\\)\|/)
+    .map(c => c.trim().replace(/\\\|/g, '|'));
 
 const render = (source, { open = () => {}, copy = () => {} } = {}) => {
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
@@ -53,11 +62,23 @@ const render = (source, { open = () => {}, copy = () => {} } = {}) => {
           node.lastChild.append(' ', ...inline(lines[i++].trim(), open));
           continue;
         }
-        if (!m && !lines[i].trim() && lines[i + 1] && item.test(lines[i + 1]) && item.exec(lines[i + 1])[1].length >= indent) { i++; continue; }
+        if (
+          !m &&
+          !lines[i].trim() &&
+          lines[i + 1] &&
+          item.test(lines[i + 1]) &&
+          item.exec(lines[i + 1])[1].length >= indent
+        ) {
+          i++;
+          continue;
+        }
         break;
       }
       if (m[1].length > indent && node.lastChild) node.lastChild.append(list(m[1].length));
-      else { node.append(el('li', '', inline(m[3], open))); i++; }
+      else {
+        node.append(el('li', '', inline(m[3], open)));
+        i++;
+      }
     }
     return node;
   };
@@ -65,7 +86,10 @@ const render = (source, { open = () => {}, copy = () => {} } = {}) => {
   while (i < lines.length) {
     const line = lines[i];
     let m;
-    if (!line.trim()) { i++; continue; }
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
 
     if ((m = /^\s*(```+|~~~+)\s*([\w+#.-]*)/.exec(line))) {
       const body = [];
@@ -73,8 +97,16 @@ const render = (source, { open = () => {}, copy = () => {} } = {}) => {
       i++;
       const text = body.join('\n');
       const button = el('button', 'code-copy', ['Copy']);
-      button.addEventListener('click', () => { copy(text); button.textContent = 'Copied'; });
-      out.append(el('div', 'code', [el('div', 'code-head', [el('span', '', [m[2] || 'text']), button]), el('pre', '', [el('code', '', [text])])]));
+      button.addEventListener('click', () => {
+        copy(text);
+        button.textContent = 'Copied';
+      });
+      out.append(
+        el('div', 'code', [
+          el('div', 'code-head', [el('span', '', [m[2] || 'text']), button]),
+          el('pre', '', [el('code', '', [text])])
+        ])
+      );
     } else if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) {
       out.append(el(`h${Math.min(6, m[1].length + 2)}`, '', inline(m[2].replace(/\s+#+$/, ''), open)));
       i++;
@@ -87,17 +119,40 @@ const render = (source, { open = () => {}, copy = () => {} } = {}) => {
       out.append(el('blockquote', '', [render(body.join('\n'), { open, copy })]));
     } else if (item.test(line)) {
       out.append(list(item.exec(line)[1].length));
-    } else if (line.includes('|') && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || '') && lines[i + 1].includes('-')) {
-      const head = el('tr', '', cells(line).map(c => el('th', '', inline(c, open))));
+    } else if (
+      line.includes('|') &&
+      /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || '') &&
+      lines[i + 1].includes('-')
+    ) {
+      const head = el(
+        'tr',
+        '',
+        cells(line).map(c => el('th', '', inline(c, open)))
+      );
       const body = [];
-      for (i += 2; i < lines.length && lines[i].includes('|'); i++) body.push(el('tr', '', cells(lines[i]).map(c => el('td', '', inline(c, open)))));
+      for (i += 2; i < lines.length && lines[i].includes('|'); i++)
+        body.push(
+          el(
+            'tr',
+            '',
+            cells(lines[i]).map(c => el('td', '', inline(c, open)))
+          )
+        );
       out.append(el('div', 'table', [el('table', '', [el('thead', '', [head]), el('tbody', '', body)])]));
     } else {
       const body = [];
       do body.push(lines[i++]);
-      while (i < lines.length && lines[i].trim() && !/^\s*(```|~~~|#{1,6}\s|>)/.test(lines[i]) && !item.test(lines[i]));
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !/^\s*(```|~~~|#{1,6}\s|>)/.test(lines[i]) &&
+        !item.test(lines[i])
+      );
       const p = el('p');
-      body.forEach((text, n) => { if (n) p.append(el('br')); p.append(...inline(text, open)); });
+      body.forEach((text, n) => {
+        if (n) p.append(el('br'));
+        p.append(...inline(text, open));
+      });
       out.append(p);
     }
   }

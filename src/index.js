@@ -27,7 +27,10 @@ if (dev) {
 const visit = url => {
   if (!/^https?:\/\//i.test(url || '')) return;
   const win = window.all().find(w => !w.isDestroyed() && w.role != 'incognito') || window();
-  const send = () => { win.show(); win.webContents.send('open', { url, outside: true }); };
+  const send = () => {
+    win.show();
+    win.webContents.send('open', { url, outside: true });
+  };
   if (win.webContents.isLoading()) win.webContents.once('did-finish-load', () => setTimeout(send, 100));
   else send();
 };
@@ -40,7 +43,10 @@ if (!app.requestSingleInstanceLock()) {
   guests();
   ipc();
 
-  app.on('open-url', (ev, url) => { ev.preventDefault(); app.whenReady().then(() => visit(url)); });
+  app.on('open-url', (ev, url) => {
+    ev.preventDefault();
+    app.whenReady().then(() => visit(url));
+  });
 
   app.on('second-instance', (ev, args) => {
     if (link(args)) return visit(link(args));

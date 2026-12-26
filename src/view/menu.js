@@ -7,15 +7,29 @@ module.exports = (emitter, state) => {
   // items: { label, run, key, checked, color, disabled } or '-' for a line
   const popup = ({ items, x, y, anchor, align = 'left' }) => {
     let close;
-    const list = items.filter((item, i, all) => item && !(item == '-' && (!i || all[i - 1] == '-' || i == all.length - 1)));
-    const element = html`<div class="menu" role="menu">${list.map(item => item == '-' ? html`<hr>` : html`<button role="menuitem" class="${item.checked ? 'checked' : ''}" onclick=${() => { close({ focus: !item.keep }); item.run(); }}>
+    const list = items.filter(
+      (item, i, all) => item && !(item == '-' && (!i || all[i - 1] == '-' || i == all.length - 1))
+    );
+    const element = html`<div class="menu" role="menu">${list.map(item =>
+      item == '-'
+        ? html`<hr>`
+        : html`<button role="menuitem" class="${item.checked ? 'checked' : ''}" onclick=${() => {
+            close({ focus: !item.keep });
+            item.run();
+          }}>
       ${item.color ? html`<i class="swatch ${item.color}"></i>` : ''}<span>${item.label}</span>${item.key ? html`<kbd>${item.key}</kbd>` : ''}
-    </button>`)}</div>`;
-    element.querySelectorAll('button').forEach((b, i) => { b.disabled = Boolean(list.filter(l => l != '-')[i].disabled); });
+    </button>`
+    )}</div>`;
+    element.querySelectorAll('button').forEach((b, i) => {
+      b.disabled = Boolean(list.filter(l => l != '-')[i].disabled);
+    });
 
     close = alert.layer(element, { emitter });
     const box = anchor && anchor.getBoundingClientRect();
-    if (box) { x = align == 'right' ? box.right - element.offsetWidth : box.left; y = box.bottom + 6; }
+    if (box) {
+      x = align == 'right' ? box.right - element.offsetWidth : box.left;
+      y = box.bottom + 6;
+    }
     element.style.left = `${Math.max(8, Math.min(x, innerWidth - element.offsetWidth - 8))}px`;
     element.style.top = `${Math.max(8, Math.min(y, innerHeight - element.offsetHeight - 8))}px`;
 
@@ -35,7 +49,12 @@ module.exports = (emitter, state) => {
 
   const entry = id => {
     const s = shortcuts.find(x => x.id == id);
-    return { label: s.label, key: pretty(s.keys[0], mac), run: () => emitter.emit(id), keep: /chat|find|address|home|create/.test(id) };
+    return {
+      label: s.label,
+      key: pretty(s.keys[0], mac),
+      run: () => emitter.emit(id),
+      keep: /chat|find|address|home|create/.test(id)
+    };
   };
 
   let shown = null;
@@ -48,14 +67,36 @@ module.exports = (emitter, state) => {
       x: innerWidth / 2 - 130,
       y: 60,
       items: [
-        entry('webview-home'), entry('webview-back'), entry('webview-forward'), '-',
-        entry('tabs-create'), entry('window-new'), entry('window-incognito'), '-',
-        entry('chat-toggle'), entry('split-add'), '-',
-        entry('tabs-keep'), entry('sidebar-toggle'), entry('focus-toggle'), '-',
-        entry('find-open'), entry('url-copy'), entry('site-toggle'), entry('page-print'), { label: 'Save as PDF', run: () => emitter.emit('page-pdf') }, '-',
-        entry('bookmark-toggle'), entry('history-toggle'), entry('downloads-toggle'), '-',
+        entry('webview-home'),
+        entry('webview-back'),
+        entry('webview-forward'),
+        '-',
+        entry('tabs-create'),
+        entry('window-new'),
+        entry('window-incognito'),
+        '-',
+        entry('chat-toggle'),
+        entry('chat-tab'),
+        entry('split-add'),
+        '-',
+        entry('tabs-keep'),
+        entry('sidebar-toggle'),
+        entry('focus-toggle'),
+        '-',
+        entry('find-open'),
+        entry('url-copy'),
+        entry('site-toggle'),
+        entry('page-print'),
+        { label: 'Save as PDF', run: () => emitter.emit('page-pdf') },
+        '-',
+        entry('bookmark-toggle'),
+        entry('history-toggle'),
+        entry('downloads-toggle'),
+        '-',
         { label: 'Export tabs as Markdown', run: () => emitter.emit('tabs-export') },
-        entry('extensions-toggle'), entry('settings-toggle'), entry('webview-about')
+        entry('extensions-toggle'),
+        entry('settings-toggle'),
+        entry('webview-about')
       ]
     });
   });
@@ -76,6 +117,7 @@ module.exports = (emitter, state) => {
         if (inside.length) lines.push(`### ${group.name}`, '', ...inside.map(line), '');
       }
     }
-    if (await window.electronAPI.invoke('export', 'Tabs.md', lines.join('\n'))) alert.toast({ text: 'Tabs exported' });
+    if (await window.electronAPI.invoke('export', 'Tabs.md', lines.join('\n')))
+      alert.toast({ text: 'Tabs exported' });
   });
 };

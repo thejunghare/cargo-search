@@ -14,14 +14,23 @@ module.exports = (emitter, state) => {
 
   const go = (forward, fresh) => {
     if (!view || !view.webview) return;
-    if (!input.value) { view.webview.stopFindInPage('clearSelection'); count.textContent = ''; return; }
+    if (!input.value) {
+      view.webview.stopFindInPage('clearSelection');
+      count.textContent = '';
+      return;
+    }
     // In Electron `findNext: true` starts a new search.
     view.webview.findInPage(input.value, { forward, findNext: Boolean(fresh) });
   };
   const close = (focus = true) => {
     if (element.hidden) return;
     element.hidden = true;
-    if (view && view.webview) try { view.webview.stopFindInPage('keepSelection'); } catch (err) { /* gone */ }
+    if (view && view.webview)
+      try {
+        view.webview.stopFindInPage('keepSelection');
+      } catch (err) {
+        /* gone */
+      }
     view = null;
     if (focus) emitter.emit('webview-set-focus');
   };
@@ -39,11 +48,19 @@ module.exports = (emitter, state) => {
   emitter.on('find-result', r => {
     count.textContent = r.matches ? `${r.activeMatchOrdinal} of ${r.matches}` : 'None';
   });
-  emitter.on('view-changed', now => { if (view && now != view) close(false); });
+  emitter.on('view-changed', now => {
+    if (view && now != view) close(false);
+  });
 
   input.addEventListener('input', () => go(true, true));
   input.addEventListener('keydown', ev => {
-    if (ev.key == 'Enter') { ev.preventDefault(); go(!ev.shiftKey); }
-    if (ev.key == 'Escape') { ev.preventDefault(); close(); }
+    if (ev.key == 'Enter') {
+      ev.preventDefault();
+      go(!ev.shiftKey);
+    }
+    if (ev.key == 'Escape') {
+      ev.preventDefault();
+      close();
+    }
   });
 };

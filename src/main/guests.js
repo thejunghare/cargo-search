@@ -13,7 +13,11 @@ const web = url => /^https?:/i.test(url);
 const allowed = url => web(url) || url == 'about:blank';
 
 const hostname = url => {
-  try { return new URL(url).host; } catch (err) { return url; }
+  try {
+    return new URL(url).host;
+  } catch (err) {
+    return url;
+  }
 };
 
 const ASK = {
@@ -30,7 +34,8 @@ const prepare = (ses, incognito) => {
   const answers = new Map();
   given.set(ses, answers);
   privacy.attach(ses);
-  if (process.platform == 'darwin') ses.registerPreloadScript({ type: 'frame', id: 'cargo-passkey', filePath: passkey.script });
+  if (process.platform == 'darwin')
+    ses.registerPreloadScript({ type: 'frame', id: 'cargo-passkey', filePath: passkey.script });
   const key = (origin, permission) => `${hostname(origin)} ${permission}`;
 
   // ✅ SECURITY: everything is denied unless it is harmless or you say yes.
@@ -45,21 +50,30 @@ const prepare = (ses, incognito) => {
     const id = key(origin, permission);
     if (!answers.has(id)) {
       const parent = BrowserWindow.fromWebContents(contents.hostWebContents || contents);
-      answers.set(id, dialog.showMessageBox(parent, {
-        type: 'question',
-        message: `${hostname(origin)} wants to ${ASK[permission]}`,
-        buttons: ['Don’t Allow', 'Allow'],
-        defaultId: 0,
-        cancelId: 0
-      }).then(({ response }) => response == 1));
+      answers.set(
+        id,
+        dialog
+          .showMessageBox(parent, {
+            type: 'question',
+            message: `${hostname(origin)} wants to ${ASK[permission]}`,
+            buttons: ['Don’t Allow', 'Allow'],
+            defaultId: 0,
+            cancelId: 0
+          })
+          .then(({ response }) => response == 1)
+      );
     }
     const yes = await answers.get(id);
     answers.set(id, yes);
     callback(yes);
   });
 
-  ses.setPermissionCheckHandler((contents, permission, origin) =>
-    permission == 'fullscreen' || permission == 'clipboard-sanitized-write' || answers.get(key(origin, permission)) === true);
+  ses.setPermissionCheckHandler(
+    (contents, permission, origin) =>
+      permission == 'fullscreen' ||
+      permission == 'clipboard-sanitized-write' ||
+      answers.get(key(origin, permission)) === true
+  );
 
   downloads(ses, incognito);
   if (!incognito) extensions.attach(ses);
@@ -69,7 +83,9 @@ const contextMenu = (contents, send) => (ev, p) => {
   const text = p.selectionText.trim();
   const items = [];
   const add = (label, click, enabled = true) => items.push({ label, click, enabled });
-  const line = () => { if (items.length && items[items.length - 1].type != 'separator') items.push({ type: 'separator' }); };
+  const line = () => {
+    if (items.length && items[items.length - 1].type != 'separator') items.push({ type: 'separator' });
+  };
 
   if (web(p.linkURL)) {
     add('Open Link in New Tab', () => send('open', { url: p.linkURL, background: true }));
@@ -85,9 +101,18 @@ const contextMenu = (contents, send) => (ev, p) => {
     line();
   }
   if (p.isEditable) {
-    for (const word of p.dictionarySuggestions.slice(0, 4)) add(word, () => contents.replaceMisspelling(word));
+    for (const word of p.dictionarySuggestions.slice(0, 4))
+      add(word, () => contents.replaceMisspelling(word));
     line();
-    items.push({ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' });
+    items.push(
+      { role: 'undo' },
+      { role: 'redo' },
+      { type: 'separator' },
+      { role: 'cut' },
+      { role: 'copy' },
+      { role: 'paste' },
+      { role: 'selectAll' }
+    );
     line();
   } else if (text) {
     items.push({ role: 'copy' });
@@ -108,7 +133,10 @@ const contextMenu = (contents, send) => (ev, p) => {
     line();
   }
   const extra = extensions.menuItems(contents, p);
-  if (extra.length) { items.push(...extra); line(); }
+  if (extra.length) {
+    items.push(...extra);
+    line();
+  }
   add('Inspect Element', () => send('inspect', contents.id, { x: p.x, y: p.y }));
   Menu.buildFromTemplate(items).popup();
 };
@@ -132,7 +160,13 @@ const guest = contents => {
         action: 'allow',
         overrideBrowserWindowOptions: {
           autoHideMenuBar: true,
-          webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false, preload: undefined }
+          webPreferences: {
+            sandbox: true,
+            contextIsolation: true,
+            nodeIntegration: false,
+            webviewTag: false,
+            preload: undefined
+          }
         }
       };
     }
@@ -164,12 +198,25 @@ module.exports = () => {
       prefs.allowRunningInsecureContent = false;
     });
 
-    contents.on('did-attach-webview', (ev, tab) => extensions.track(tab, BrowserWindow.fromWebContents(contents)));
+    contents.on('did-attach-webview', (ev, tab) =>
+      extensions.track(tab, BrowserWindow.fromWebContents(contents))
+    );
 
     // Websites may not reach local files, whatever starts the navigation. An
     // extension may move between its own pages.
-    const within = url => extensions.own(url) && extensions.own(contents.getURL()) && new URL(url).host == new URL(contents.getURL()).host;
-    const guard = (ev, url) => { if (!window.owns(contents) && !allowed(ev.url || url) && !within(ev.url || url) && !/^(mailto|tel):/i.test(ev.url || url)) ev.preventDefault(); };
+    const within = url =>
+      extensions.own(url) &&
+      extensions.own(contents.getURL()) &&
+      new URL(url).host == new URL(contents.getURL()).host;
+    const guard = (ev, url) => {
+      if (
+        !window.owns(contents) &&
+        !allowed(ev.url || url) &&
+        !within(ev.url || url) &&
+        !/^(mailto|tel):/i.test(ev.url || url)
+      )
+        ev.preventDefault();
+    };
     contents.on('will-navigate', guard);
     contents.on('will-redirect', guard);
 
@@ -193,10 +240,16 @@ module.exports = () => {
 // What a website may do, and forgetting it.
 module.exports.allowed = contents => {
   const answers = given.get(contents.session) || new Map();
-  return Object.keys(ASK).filter(p => typeof answers.get(`${hostname(contents.getURL())} ${p}`) == 'boolean')
-    .map(p => ({ permission: p, text: ASK[p][0].toUpperCase() + ASK[p].slice(1), yes: answers.get(`${hostname(contents.getURL())} ${p}`) }));
+  return Object.keys(ASK)
+    .filter(p => typeof answers.get(`${hostname(contents.getURL())} ${p}`) == 'boolean')
+    .map(p => ({
+      permission: p,
+      text: ASK[p][0].toUpperCase() + ASK[p].slice(1),
+      yes: answers.get(`${hostname(contents.getURL())} ${p}`)
+    }));
 };
-module.exports.forget = (contents, permission) => given.get(contents.session).delete(`${hostname(contents.getURL())} ${permission}`);
+module.exports.forget = (contents, permission) =>
+  given.get(contents.session).delete(`${hostname(contents.getURL())} ${permission}`);
 
 module.exports.find = (id, host) => {
   const contents = Number.isInteger(id) ? webContents.fromId(id) : null;

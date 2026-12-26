@@ -26,7 +26,11 @@ const prepared = new WeakMap();
 const prepare = entry => {
   let p = prepared.get(entry);
   if (!p || p.source != entry.title) {
-    p = { source: entry.title, title: (entry.title || '').toLowerCase(), url: plain(entry.url || '').toLowerCase() };
+    p = {
+      source: entry.title,
+      title: (entry.title || '').toLowerCase(),
+      url: plain(entry.url || '').toLowerCase()
+    };
     prepared.set(entry, p);
   }
   return p;
@@ -35,7 +39,11 @@ const prepare = entry => {
 // Best `limit` entries for a query. Entries are {title, url}; among equally
 // good matches the earlier one wins, and each address appears once.
 const search = (query, entries, limit = 5) => {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean).map((w, i, all) => all.length == 1 ? plain(w) || w : w);
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w, i, all) => (all.length == 1 ? plain(w) || w : w));
   if (!words.length) return [];
   const top = [];
   const seen = new Set();

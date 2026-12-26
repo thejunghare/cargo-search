@@ -1,6 +1,7 @@
 // Colors the source of a page. Everything is escaped, so the result can only
 // ever be text inside <span> elements.
-const escape = text => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const escape = text =>
+  text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mark = (kind, text) => `<span class="${kind}">${escape(text)}</span>`;
 
 const token = /(<!--[\s\S]*?(?:-->|$))|(<\/?[a-z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^'">])*)(>?)/gi;
@@ -17,7 +18,11 @@ const color = text => {
       let done = 0;
       for (const a of m[3].matchAll(attribute)) {
         out += escape(m[3].slice(done, a.index));
-        out += a[1] ? mark('a', a[1]) + escape(a[2]) + mark('s', a[3]) : a[4] ? mark('a', a[4]) : escape(a[0]);
+        out += a[1]
+          ? mark('a', a[1]) + escape(a[2]) + mark('s', a[3])
+          : a[4]
+            ? mark('a', a[4])
+            : escape(a[0]);
         done = a.index + a[0].length;
       }
       out += escape(m[3].slice(done)) + mark('t', m[4]);

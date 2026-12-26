@@ -13,9 +13,20 @@ const windows = require('../window');
 const place = (() => {
   if (!app.isPackaged && process.env.CARGO_CLOUD) return { url: process.env.CARGO_CLOUD };
   if (process.env.CARGO_OFFLINE) return null;
-  try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cloud.json'), 'utf8')); } catch (err) { return null; }
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cloud.json'), 'utf8'));
+  } catch (err) {
+    return null;
+  }
 })();
-const safe = url => { try { const { protocol, hostname } = new URL(url); return protocol == 'https:' || ['localhost', '127.0.0.1'].includes(hostname); } catch (err) { return false; } };
+const safe = url => {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol == 'https:' || ['localhost', '127.0.0.1'].includes(hostname);
+  } catch (err) {
+    return false;
+  }
+};
 const ready = Boolean(place && safe(place.url));
 
 const file = () => path.join(app.getPath('userData'), 'account');
@@ -35,25 +46,45 @@ const SAID = {
 };
 const problem = (message, code) => Object.assign(new Error(message), { code });
 
-const load = (async () => {
+const load = async () => {
   if (!ready) return;
   try {
-    const saved = JSON.parse((await safeStorage.decryptStringAsync(await fs.promises.readFile(file()))).result);
+    const saved = JSON.parse(
+      (await safeStorage.decryptStringAsync(await fs.promises.readFile(file()))).result
+    );
     if (saved.url == place.url) me = saved;
-  } catch (err) { /* not signed in */ }
-});
+  } catch (err) {
+    /* not signed in */
+  }
+};
 let loading = null;
 const loaded = () => loading || (loading = app.whenReady().then(load));
 
 const save = async () => {
   if (!me) return fs.promises.rm(file(), { force: true });
-  if (!await safeStorage.isAsyncEncryptionAvailable()) return undefined; // signed in until Cargo closes
-  return fs.promises.writeFile(file(), await safeStorage.encryptStringAsync(JSON.stringify(me)), { mode: 0o600 });
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) return undefined; // signed in until Cargo closes
+  return fs.promises.writeFile(file(), await safeStorage.encryptStringAsync(JSON.stringify(me)), {
+    mode: 0o600
+  });
 };
 
-const about = () => ({ ready, device: os.hostname().replace(/\.(local|lan|home)$/, '').slice(0, 80) || 'Computer', user: me && { id: me.id, email: me.email, name: me.name, color: me.color } });
-const tell = () => { for (const win of windows.all()) if (!win.isDestroyed()) win.webContents.send('account', about()); };
-const ended = async () => { me = null; await save(); tell(); };
+const about = () => ({
+  ready,
+  device:
+    os
+      .hostname()
+      .replace(/\.(local|lan|home)$/, '')
+      .slice(0, 80) || 'Computer',
+  user: me && { id: me.id, email: me.email, name: me.name, color: me.color }
+});
+const tell = () => {
+  for (const win of windows.all()) if (!win.isDestroyed()) win.webContents.send('account', about());
+};
+const ended = async () => {
+  me = null;
+  await save();
+  tell();
+};
 
 const send = async (what, values = {}, token) => {
   if (!ready) throw problem('Accounts are not set up in this copy of Cargo.');
@@ -62,17 +93,32 @@ const send = async (what, values = {}, token) => {
     try {
       // No cookies, and nothing an extension could read.
       answer = await session.fromPartition('cargo-account').fetch(place.url, {
-        method: 'POST', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(30000),
-        headers: { 'content-type': 'application/json', ...(place.region ? { 'x-region': place.region } : {}), ...(token ? { 'x-cargo-session': token } : {}) },
+        method: 'POST',
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(30000),
+        headers: {
+          'content-type': 'application/json',
+          ...(place.region ? { 'x-region': place.region } : {}),
+          ...(token ? { 'x-cargo-session': token } : {})
+        },
         body: JSON.stringify({ ...values, do: what })
       });
-    } catch (err) { throw problem('Your account cannot be reached right now.', 'offline'); }
+    } catch (err) {
+      throw problem('Your account cannot be reached right now.', 'offline');
+    }
     // The function was not awake yet, and has not seen the request.
-    if (answer.status == 503 && tries < 3) { await wait(1000 * (tries + 1)); continue; }
+    if (answer.status == 503 && tries < 3) {
+      await wait(1000 * (tries + 1));
+      continue;
+    }
     const said = await answer.json().catch(() => null);
     if (answer.ok) return said;
     const code = said && said.code;
-    throw problem((Object.hasOwn(SAID, code) && SAID[code]) || `Your account answered with an error (${answer.status}).`, code);
+    throw problem(
+      (Object.hasOwn(SAID, code) && SAID[code]) || `Your account answered with an error (${answer.status}).`,
+      code
+    );
   }
 };
 
@@ -80,7 +126,9 @@ const send = async (what, values = {}, token) => {
 const mine = async (what, values) => {
   const who = me;
   if (!who) throw problem('Sign in first.', 'signed-out');
-  try { return await send(what, values, who.token); } catch (err) {
+  try {
+    return await send(what, values, who.token);
+  } catch (err) {
     if (err.code != 'session') throw err;
     if (me == who) await ended();
     throw problem('You were signed out. Sign in again.', 'signed-out');
@@ -93,7 +141,10 @@ const enter = async ({ token, user }) => {
   tell();
 };
 
-const email = value => String(value || '').trim().slice(0, 320);
+const email = value =>
+  String(value || '')
+    .trim()
+    .slice(0, 320);
 const KINDS = ['bookmark', 'setting', 'skill', 'visit'];
 
 const actions = {
@@ -101,7 +152,11 @@ const actions = {
 
   // Both answer with a recovery code, to be shown once and never kept.
   async create({ email: address, password, name }) {
-    const said = await send('create', { email: email(address), password: String(password), name: String(name || '') });
+    const said = await send('create', {
+      email: email(address),
+      password: String(password),
+      name: String(name || '')
+    });
     await enter(said);
     return { code: said.code };
   },
@@ -110,7 +165,9 @@ const actions = {
     await enter(said);
     return { code: said.code };
   },
-  async enter({ email: address, password }) { await enter(await send('enter', { email: email(address), password: String(password) })); },
+  async enter({ email: address, password }) {
+    await enter(await send('enter', { email: email(address), password: String(password) }));
+  },
 
   async leave({ device } = {}) {
     // Whatever happens to these, you are signed out here.
@@ -121,7 +178,10 @@ const actions = {
 
   password: ({ current, next }) => mine('password', { current: String(current), next: String(next) }),
   code: ({ password }) => mine('code', { password: String(password) }),
-  async close({ password }) { await mine('close', { password: String(password) }); await ended(); },
+  async close({ password }) {
+    await mine('close', { password: String(password) });
+    await ended();
+  },
 
   async profile({ name, color }) {
     Object.assign(me || {}, await mine('profile', { name: String(name), color: String(color) }));
@@ -164,6 +224,10 @@ module.exports = async (name, value = {}) => {
   if (!Object.hasOwn(actions, name)) throw new Error('Unknown action');
   await loaded();
   // Errors lose their code on the way to the interface, so it travels as a value.
-  try { return { is: await actions[name](value || {}) }; } catch (err) { return { error: err.message, code: err.code }; }
+  try {
+    return { is: await actions[name](value || {}) };
+  } catch (err) {
+    return { error: err.message, code: err.code };
+  }
 };
 module.exports.ready = ready;

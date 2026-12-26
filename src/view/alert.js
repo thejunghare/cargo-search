@@ -22,12 +22,20 @@ const layer = (element, { onClose = () => {}, dim = false, emitter } = {}) => {
     onClose();
     // Focusing a website takes effect late, and would take the keyboard from a
     // layer that opens right after this one.
-    if (focus && emitter) setTimeout(() => { if (!open) emitter.emit('webview-set-focus'); });
+    if (focus && emitter)
+      setTimeout(() => {
+        if (!open) emitter.emit('webview-set-focus');
+      });
   };
 
-  root.addEventListener('mousedown', ev => { if (ev.target == root) close(); });
+  root.addEventListener('mousedown', ev => {
+    if (ev.target == root) close();
+  });
   root.addEventListener('keydown', ev => {
-    if (ev.key == 'Escape' && !ev.defaultPrevented) { ev.preventDefault(); close(); }
+    if (ev.key == 'Escape' && !ev.defaultPrevented) {
+      ev.preventDefault();
+      close();
+    }
   });
   open = close;
   watcher(true);
@@ -39,14 +47,25 @@ const toasts = html`<div id="toasts" role="status"></div>`;
 const toast = ({ text, action, run, time = 3500 }) => {
   if (!toasts.isConnected) document.body.appendChild(toasts);
   const element = html`<div class="toast"><span>${text}</span></div>`;
-  const close = () => { element.classList.add('leaving'); setTimeout(() => element.remove(), 180); };
-  if (action) element.appendChild(html`<button onclick=${() => { run(); close(); }}>${action}</button>`);
+  const close = () => {
+    element.classList.add('leaving');
+    setTimeout(() => element.remove(), 180);
+  };
+  if (action)
+    element.appendChild(
+      html`<button onclick=${() => {
+        run();
+        close();
+      }}>${action}</button>`
+    );
   toasts.appendChild(element);
   while (toasts.children.length > 3) toasts.firstChild.remove();
   // It waits while you point at it, so there is time to read or press Undo.
   let timer = setTimeout(close, action ? 7000 : time);
   element.addEventListener('mouseenter', () => clearTimeout(timer));
-  element.addEventListener('mouseleave', () => { timer = setTimeout(close, 1500); });
+  element.addEventListener('mouseleave', () => {
+    timer = setTimeout(close, 1500);
+  });
 };
 
 // A panel with a title, used by history, downloads and settings.
@@ -60,4 +79,13 @@ const panel = (title, body, options = {}) => {
   return close;
 };
 
-module.exports = { watch: fn => { watcher = fn; }, layer, toast, panel, close: () => open && open(), isOpen: () => Boolean(open) };
+module.exports = {
+  watch: fn => {
+    watcher = fn;
+  },
+  layer,
+  toast,
+  panel,
+  close: () => open && open(),
+  isOpen: () => Boolean(open)
+};

@@ -9,7 +9,8 @@ let next = 0;
 const free = name => {
   const dir = app.getPath('downloads');
   const { name: base, ext } = path.parse(path.basename(name) || 'download');
-  const taken = file => fs.existsSync(file) || [...items.values()].some(i => i.state == 'progressing' && i.file == file);
+  const taken = file =>
+    fs.existsSync(file) || [...items.values()].some(i => i.state == 'progressing' && i.file == file);
   let file = path.join(dir, base + ext);
   for (let i = 1; taken(file); i++) file = path.join(dir, `${base} (${i})${ext}`);
   return file;
@@ -29,16 +30,35 @@ module.exports = ses => {
       if (!force && Date.now() - last < 200) return;
       last = Date.now();
       if (host && !host.isDestroyed()) {
-        host.send('download', { id, name: path.basename(file), state: entry.state, received: item.getReceivedBytes(), total: item.getTotalBytes() });
+        host.send('download', {
+          id,
+          name: path.basename(file),
+          state: entry.state,
+          received: item.getReceivedBytes(),
+          total: item.getTotalBytes()
+        });
       }
     };
 
-    item.on('updated', (ev, state) => { entry.state = state; report(); });
-    item.once('done', (ev, state) => { entry.state = state; report(true); entry.item = null; });
+    item.on('updated', (ev, state) => {
+      entry.state = state;
+      report();
+    });
+    item.once('done', (ev, state) => {
+      entry.state = state;
+      report(true);
+      entry.item = null;
+    });
     report(true);
   });
 };
 
-module.exports.cancel = id => { const e = items.get(id); if (e && e.item) e.item.cancel(); };
+module.exports.cancel = id => {
+  const e = items.get(id);
+  if (e && e.item) e.item.cancel();
+};
 // Shown in its folder, never opened: running a download stays your decision.
-module.exports.show = id => { const e = items.get(id); if (e && e.state == 'completed') shell.showItemInFolder(e.file); };
+module.exports.show = id => {
+  const e = items.get(id);
+  if (e && e.state == 'completed') shell.showItemInFolder(e.file);
+};

@@ -17,11 +17,20 @@ const DEFAULTS = {
   tabCards: true, // a look at a tab while you point at it
   autoPip: true, // pop out a playing video when you switch tabs
   swipe: true, // two fingers sideways go back and forward
-  engineCheck: true, engineChecked: 0, // look for engine updates once a week
+  engineCheck: true,
+  engineChecked: 0, // look for engine updates once a week
   compact: false, // smaller tabs and toolbar
   // always, hover or never. What has a key and warns of nothing is not there.
-  buttonStar: 'hover', buttonSite: 'hover', buttonMove: 'never', buttonCopy: 'never', buttonSplit: 'never', buttonChat: 'never',
-  homeTrain: true, homeTiles: true, homeSkills: true, homePicture: false,
+  buttonStar: 'hover',
+  buttonSite: 'hover',
+  buttonMove: 'never',
+  buttonCopy: 'never',
+  buttonSplit: 'never',
+  buttonChat: 'never',
+  homeTrain: true,
+  homeTiles: true,
+  homeSkills: false,
+  homePicture: false,
   keys: {}, // your own shortcuts, by id
   css: '', // your own CSS for Cargo
   block: 'trackers', // off, trackers or ads, see main/privacy.js
@@ -32,8 +41,12 @@ const DEFAULTS = {
   httpsOnly: false,
   hideAddress: false, // keep local addresses out of WebRTC
   dns: 'system', // or who answers over an encrypted connection
-  askMedia: true, askGeolocation: true, askNotifications: true, // may websites ask
-  exitHistory: false, exitCookies: false, exitCache: false, // clear when Cargo closes
+  askMedia: true,
+  askGeolocation: true,
+  askNotifications: true, // may websites ask
+  exitHistory: false,
+  exitCookies: false,
+  exitCache: false, // clear when Cargo closes
   developer: false, // the Develop button in the toolbar
   devSide: 'right', // where the inspector opens: right, bottom or window
   devSize: { right: 520, bottom: 340 },
@@ -46,8 +59,11 @@ const DEFAULTS = {
   chatBase: '', // address of a custom provider
   chatPage: true, // attach the current page to a chat
   chatSearch: true, // let Claude search the web
-  syncBookmarks: true, syncSettings: true, syncSkills: true, // kept in your account, once you have one
-  syncHistory: false, syncTabs: false // these say where you have been, so you decide
+  syncBookmarks: true,
+  syncSettings: true,
+  syncSkills: true, // kept in your account, once you have one
+  syncHistory: false,
+  syncTabs: false // these say where you have been, so you decide
 };
 
 // Settings are saved as a whole, so the buttons Cargo used to have would stay
@@ -55,7 +71,12 @@ const DEFAULTS = {
 const saved = () => {
   const own = store.get('settings', {});
   if ('tabsAway' in own) return own;
-  for (const [key, was] of [['buttonCopy', 'hover'], ['buttonSplit', 'hover'], ['buttonChat', 'always']]) if (own[key] == was) delete own[key];
+  for (const [key, was] of [
+    ['buttonCopy', 'hover'],
+    ['buttonSplit', 'hover'],
+    ['buttonChat', 'always']
+  ])
+    if (own[key] == was) delete own[key];
   return own;
 };
 
@@ -95,7 +116,12 @@ module.exports = emitter => {
     changed() {
       if (queued) return;
       queued = true;
-      const run = () => { if (queued) { queued = false; emitter.emit('render'); } };
+      const run = () => {
+        if (queued) {
+          queued = false;
+          emitter.emit('render');
+        }
+      };
       // Frames stop while the window is hidden, so do not depend on them.
       requestAnimationFrame(run);
       setTimeout(run, 50);

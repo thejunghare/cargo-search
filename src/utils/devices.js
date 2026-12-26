@@ -1,7 +1,9 @@
 // Screens for device mode, and connections and conditions to try a page in.
-const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+const iphone =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const ipad = iphone.replace('iPhone; CPU iPhone OS', 'iPad; CPU OS');
-const android = 'Mozilla/5.0 (Linux; Android 15; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36';
+const android =
+  'Mozilla/5.0 (Linux; Android 15; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36';
 
 const devices = [
   { name: 'iPhone SE', width: 375, height: 667, dpr: 2, mobile: true, agent: iphone },
@@ -24,7 +26,11 @@ const networks = {
 };
 
 const visions = {
-  blurredVision: 'Blurred vision', deuteranopia: 'No green (deuteranopia)', protanopia: 'No red (protanopia)', tritanopia: 'No blue (tritanopia)', achromatopsia: 'No color (achromatopsia)'
+  blurredVision: 'Blurred vision',
+  deuteranopia: 'No green (deuteranopia)',
+  protanopia: 'No red (protanopia)',
+  tritanopia: 'No blue (tritanopia)',
+  achromatopsia: 'No color (achromatopsia)'
 };
 
 module.exports = { devices, networks, visions };

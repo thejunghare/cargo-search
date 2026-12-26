@@ -16,7 +16,8 @@ const quips = [
   'When does the next train leave?'
 ];
 
-const button = (label, action, kind = '') => html`<button class="btn ${kind}" onclick=${action}>${label}</button>`;
+const button = (label, action, kind = '') =>
+  html`<button class="btn ${kind}" onclick=${action}>${label}</button>`;
 
 const home = () => html`<div class="page home-page">
   ${train()}<p class="quip">${quips[Math.floor(Math.random() * quips.length)]}</p>
@@ -37,24 +38,37 @@ const reasons = {
   '-118': 'The website took too long to answer.'
 };
 
-const error = (emitter, state, view, { code, reason, plain }) => plain ? message(
-  'error',
-  `${host(view.url)} has no encrypted connection`,
-  'You asked Cargo to open encrypted websites only. Without encryption, others in your network can read and change this page.',
-  [button('Go back', () => emitter.emit('webview-back'), 'primary'), button('Open anyway', () => emitter.emit('visit-plain', view))]
-) : message(
-  'error',
-  `Cargo was unable to load ${host(view.url) || 'this page'}`,
-  `${code <= -200 && code > -300 ? 'The website could not prove who it is, so Cargo did not open it.' : reasons[code] || 'You should check if the address is correct and if the website still exists.'} (${reason || code})`,
-  [button('Try again', () => emitter.emit('webview-reload'), 'primary'), button('Go back', () => emitter.emit('webview-back'))]
-);
+const error = (emitter, state, view, { code, reason, plain }) =>
+  plain
+    ? message(
+        'error',
+        `${host(view.url)} has no encrypted connection`,
+        'You asked Cargo to open encrypted websites only. Without encryption, others in your network can read and change this page.',
+        [
+          button('Go back', () => emitter.emit('webview-back'), 'primary'),
+          button('Open anyway', () => emitter.emit('visit-plain', view))
+        ]
+      )
+    : message(
+        'error',
+        `Cargo was unable to load ${host(view.url) || 'this page'}`,
+        `${code <= -200 && code > -300 ? 'The website could not prove who it is, so Cargo did not open it.' : reasons[code] || 'You should check if the address is correct and if the website still exists.'} (${reason || code})`,
+        [
+          button('Try again', () => emitter.emit('webview-reload'), 'primary'),
+          button('Go back', () => emitter.emit('webview-back'))
+        ]
+      );
 
-const crash = (emitter) => message(
-  'crash',
-  'This page has crashed',
-  'The website you visited likely used too many hardware resources. Your other tabs are fine.',
-  [button('Reload', () => emitter.emit('webview-reload'), 'primary')]
-);
+const crash = emitter =>
+  message(
+    'crash',
+    'This page has crashed',
+    'The website you visited likely used too many hardware resources. Your other tabs are fine.',
+    [button('Reload', () => emitter.emit('webview-reload'), 'primary')]
+  );
+
+// The conversation moves in here from beside the page, see chat/panel.js.
+const chat = () => html`<div class="page chat-page"></div>`;
 
 const about = () => html`<div class="page about-page">${train()}<div>
   <h1>Cargo</h1>
@@ -66,11 +80,17 @@ const about = () => html`<div class="page about-page">${train()}<div>
     ...shortcuts.slice(0, 2).map(s => [s.keys, s.label]),
     [['ctrl+enter'], 'Add www. + .com'],
     [['mod+1'], 'Go to first tab, 2 for the second, up to 9'],
-    ...shortcuts.slice(2).filter(s => s.keys.length).map(s => [s.keys, s.label])
-  ].map(([keys, label]) => html`<tr><td>${keys.map(k => html`<kbd>${pretty(k, mac)}</kbd>`)}</td><td>${label}</td></tr>`)}</table>
+    ...shortcuts
+      .slice(2)
+      .filter(s => s.keys.length)
+      .map(s => [s.keys, s.label])
+  ].map(
+    ([keys, label]) =>
+      html`<tr><td>${keys.map(k => html`<kbd>${pretty(k, mac)}</kbd>`)}</td><td>${label}</td></tr>`
+  )}</table>
 </div></div>`;
 
 // Pages with an address of their own, like about.cargo.
-const titles = { home: 'New Tab', about: 'About Cargo', settings: 'Settings' };
+const titles = { home: 'New Tab', about: 'About Cargo', settings: 'Settings', chat: 'Chat' };
 
-module.exports = { home, about, error, crash, mac, titles };
+module.exports = { home, about, chat, error, crash, mac, titles };

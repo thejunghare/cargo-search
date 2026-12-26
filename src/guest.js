@@ -12,7 +12,9 @@ const typing = el => {
 window.addEventListener('keydown', ev => {
   if (!ev.isTrusted || ev.defaultPrevented || typing(document.activeElement)) return;
   if (!(mac ? ev.metaKey && !ev.ctrlKey : ev.ctrlKey && !ev.metaKey) || ev.altKey) return;
-  const side = { ArrowLeft: ['webview-back', 'tabs-prev'], ArrowRight: ['webview-forward', 'tabs-next'] }[ev.key];
+  const side = { ArrowLeft: ['webview-back', 'tabs-prev'], ArrowRight: ['webview-forward', 'tabs-next'] }[
+    ev.key
+  ];
   if (!side) return;
   ev.preventDefault();
   ipcRenderer.sendToHost('shortcut', side[ev.shiftKey ? 1 : 0]);
@@ -22,49 +24,98 @@ window.addEventListener('keydown', ev => {
 // when the fingers slow down or stop far enough out, not while they move.
 if (mac && window == window.top) {
   const FAR = 240;
-  let pull = 0, peak = 0, last = 0, mode = '', timer = null;
+  let pull = 0,
+    peak = 0,
+    last = 0,
+    mode = '',
+    timer = null;
   const tell = done => ipcRenderer.sendToHost('swipe', { at: pull / FAR, done });
   const scrolls = (el, by) => {
-    for (; el && el.nodeType == 1; el = el.parentElement || (el.getRootNode().host)) {
+    for (; el && el.nodeType == 1; el = el.parentElement || el.getRootNode().host) {
       const style = getComputedStyle(el);
       const root = el == document.documentElement || el == document.body;
       if (style.overscrollBehaviorX != 'auto') return true;
-      if (el.scrollWidth <= el.clientWidth + 1 || !(root ? style.overflowX != 'hidden' : /auto|scroll/.test(style.overflowX))) continue;
+      if (
+        el.scrollWidth <= el.clientWidth + 1 ||
+        !(root ? style.overflowX != 'hidden' : /auto|scroll/.test(style.overflowX))
+      )
+        continue;
       if (by < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1) return true;
     }
     return false;
   };
   const end = () => {
-    if (mode == 'pull') { const done = Math.abs(pull) >= FAR; if (!done) pull = 0; tell(done); }
+    if (mode == 'pull') {
+      const done = Math.abs(pull) >= FAR;
+      if (!done) pull = 0;
+      tell(done);
+    }
     mode = '';
   };
-  window.addEventListener('wheel', ev => {
-    if (!ev.isTrusted || ev.ctrlKey) return;
-    if (ev.timeStamp - last > 180) { mode = ''; pull = peak = 0; }
-    last = ev.timeStamp;
-    if (!mode) mode = !ev.defaultPrevented && Math.abs(ev.deltaX) > 2 * Math.abs(ev.deltaY) && !scrolls(ev.target, ev.deltaX) ? 'pull' : 'off';
-    if (mode != 'pull') return;
-    if (ev.defaultPrevented) { pull = 0; tell(false); mode = 'off'; return; }
-    pull += ev.deltaX;
-    peak = Math.max(peak, Math.abs(ev.deltaX));
-    clearTimeout(timer);
-    if (Math.abs(pull) >= FAR && Math.abs(ev.deltaX) < peak / 2) { tell(true); mode = 'off'; return; }
-    tell(false);
-    timer = setTimeout(end, 160);
-  }, { passive: true });
+  window.addEventListener(
+    'wheel',
+    ev => {
+      if (!ev.isTrusted || ev.ctrlKey) return;
+      if (ev.timeStamp - last > 180) {
+        mode = '';
+        pull = peak = 0;
+      }
+      last = ev.timeStamp;
+      if (!mode)
+        mode =
+          !ev.defaultPrevented &&
+          Math.abs(ev.deltaX) > 2 * Math.abs(ev.deltaY) &&
+          !scrolls(ev.target, ev.deltaX)
+            ? 'pull'
+            : 'off';
+      if (mode != 'pull') return;
+      if (ev.defaultPrevented) {
+        pull = 0;
+        tell(false);
+        mode = 'off';
+        return;
+      }
+      pull += ev.deltaX;
+      peak = Math.max(peak, Math.abs(ev.deltaX));
+      clearTimeout(timer);
+      if (Math.abs(pull) >= FAR && Math.abs(ev.deltaX) < peak / 2) {
+        tell(true);
+        mode = 'off';
+        return;
+      }
+      tell(false);
+      timer = setTimeout(end, 160);
+    },
+    { passive: true }
+  );
 }
 
 // A tab somebody typed into is never put to sleep.
-window.addEventListener('input', ev => {
-  if (ev.isTrusted) ipcRenderer.sendToHost('typed');
-}, { capture: true, once: true });
+window.addEventListener(
+  'input',
+  ev => {
+    if (ev.isTrusted) ipcRenderer.sendToHost('typed');
+  },
+  { capture: true, once: true }
+);
 
 // Data instead of a website: JSON becomes a tree you can fold.
 const tree = text => {
   // Numbers keep the digits they were written with, however long.
-  class Digits { constructor(source) { this.source = source; } }
-  const data = JSON.parse(text, (key, value, context) => (typeof value == 'number' && context && context.source ? new Digits(context.source) : value));
-  const make = (name, className, content) => { const el = document.createElement(name); el.className = className; if (content !== undefined) el.textContent = content; return el; };
+  class Digits {
+    constructor(source) {
+      this.source = source;
+    }
+  }
+  const data = JSON.parse(text, (key, value, context) =>
+    typeof value == 'number' && context && context.source ? new Digits(context.source) : value
+  );
+  const make = (name, className, content) => {
+    const el = document.createElement(name);
+    el.className = className;
+    if (content !== undefined) el.textContent = content;
+    return el;
+  };
   const nested = value => value && typeof value == 'object' && !(value instanceof Digits);
 
   const node = (key, value, depth) => {
@@ -72,7 +123,10 @@ const tree = text => {
     if (!nested(value)) {
       const line = make('div', 'line');
       const kind = value instanceof Digits ? 'number' : value === null ? 'null' : typeof value;
-      line.append(...name, make('span', kind, value instanceof Digits ? value.source : JSON.stringify(value)));
+      line.append(
+        ...name,
+        make('span', kind, value instanceof Digits ? value.source : JSON.stringify(value))
+      );
       return line;
     }
     const list = Array.isArray(value);
@@ -86,13 +140,25 @@ const tree = text => {
       if (fold.childElementCount > 1) return;
       let at = 0;
       const more = () => {
-        fold.append(...entries.slice(at, at += 500).map(([k, v]) => node(k, v, depth + 1)));
-        if (at < entries.length) { const next = make('button', '', `${entries.length - at} more`); next.onclick = () => { next.remove(); more(); }; fold.append(next); }
+        fold.append(...entries.slice(at, (at += 500)).map(([k, v]) => node(k, v, depth + 1)));
+        if (at < entries.length) {
+          const next = make('button', '', `${entries.length - at} more`);
+          next.onclick = () => {
+            next.remove();
+            more();
+          };
+          fold.append(next);
+        }
       };
       more();
     };
-    fold.addEventListener('toggle', () => { if (fold.open) fill(); });
-    if (depth < 3 && entries.length <= 500) { fill(); fold.open = true; }
+    fold.addEventListener('toggle', () => {
+      if (fold.open) fill();
+    });
+    if (depth < 3 && entries.length <= 500) {
+      fill();
+      fold.open = true;
+    }
     return fold;
   };
 
@@ -105,7 +171,11 @@ const tree = text => {
   const raw = document.querySelector('pre') || make('pre', '', text);
   const swap = make('button', '', 'Raw');
   let plain = false;
-  swap.onclick = () => { plain = !plain; swap.textContent = plain ? 'Tree' : 'Raw'; main.replaceChildren(plain ? raw : shown); };
+  swap.onclick = () => {
+    plain = !plain;
+    swap.textContent = plain ? 'Tree' : 'Raw';
+    main.replaceChildren(plain ? raw : shown);
+  };
   const shown = node(null, data, 0);
   const bar = make('header', '');
   bar.append(swap);
@@ -114,8 +184,14 @@ const tree = text => {
   document.body.replaceChildren(bar, main);
 };
 window.addEventListener('DOMContentLoaded', () => {
-  if (window != window.top || !/^application\/([\w.-]+\+)?json$|^text\/json$/.test(document.contentType)) return;
+  if (window != window.top || !/^application\/([\w.-]+\+)?json$|^text\/json$/.test(document.contentType))
+    return;
   const text = document.body.textContent;
   // Anything that is not valid stays as it is.
-  if (text.length < 10e6) try { tree(text); } catch (err) { /* shown as text */ }
+  if (text.length < 10e6)
+    try {
+      tree(text);
+    } catch (err) {
+      /* shown as text */
+    }
 });

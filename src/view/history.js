@@ -16,7 +16,12 @@ const getGroupTitle = timestamp => {
 
   if (date.toDateString() === now.toDateString()) return 'Today';
   if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return date.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  return date.toLocaleDateString(undefined, {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
 };
 
 module.exports = (emitter, state) => {
@@ -49,9 +54,17 @@ module.exports = (emitter, state) => {
     added.history = fresh.length;
     if (!fresh.length) return;
     const start = Date.now();
-    store.set('history', [...all(), ...fresh.map((h, i) => ({ ...h, id: `${start}-${i}` }))].sort((a, b) => b.timestamp - a.timestamp).slice(0, KEEP));
+    store.set(
+      'history',
+      [...all(), ...fresh.map((h, i) => ({ ...h, id: `${start}-${i}` }))]
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .slice(0, KEEP)
+    );
   });
-  emitter.on('history-clear', () => { store.set('history', []); state.changed(); });
+  emitter.on('history-clear', () => {
+    store.set('history', []);
+    state.changed();
+  });
 
   let close = null;
   emitter.on('history-toggle', () => {
@@ -70,11 +83,22 @@ module.exports = (emitter, state) => {
       for (; shown < until; shown++) {
         const data = results[shown];
         const title = getGroupTitle(data.timestamp);
-        if (!input.value && title != group) part.appendChild(html`<h2>${group = title}</h2>`);
-        const row = html`<div class="row"><button class="main" onclick=${ev => { close(); ev.metaKey || ev.ctrlKey ? emitter.emit('tabs-open', { url: data.url, background: true }) : emitter.emit('tabs-create', data.url); }}>
+        if (!input.value && title != group) part.appendChild(html`<h2>${(group = title)}</h2>`);
+        const row = html`<div class="row"><button class="main" onclick=${ev => {
+          close();
+          ev.metaKey || ev.ctrlKey
+            ? emitter.emit('tabs-open', { url: data.url, background: true })
+            : emitter.emit('tabs-create', data.url);
+        }}>
           <span class="title">${data.title || 'No Title'}</span><span class="url">${host(data.url)}</span>
         </button><time>${new Date(data.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
-        <button class="tool" title="Delete" onclick=${() => { store.set('history', all().filter(v => v != data)); row.remove(); }}>${icon('close')}</button></div>`;
+        <button class="tool" title="Delete" onclick=${() => {
+          store.set(
+            'history',
+            all().filter(v => v != data)
+          );
+          row.remove();
+        }}>${icon('close')}</button></div>`;
         part.appendChild(row);
       }
       list.appendChild(part);
@@ -85,21 +109,37 @@ module.exports = (emitter, state) => {
       group = null;
       list.scrollTop = 0;
       list.replaceChildren();
-      if (!results.length) list.appendChild(html`<p class="empty">${input.value ? 'Nothing found.' : 'Pages you visit appear here.'}</p>`);
+      if (!results.length)
+        list.appendChild(
+          html`<p class="empty">${input.value ? 'Nothing found.' : 'Pages you visit appear here.'}</p>`
+        );
       more();
     };
 
-    list.addEventListener('scroll', () => { if (shown < results.length && list.scrollTop + list.clientHeight > list.scrollHeight - 600) more(); });
+    list.addEventListener('scroll', () => {
+      if (shown < results.length && list.scrollTop + list.clientHeight > list.scrollHeight - 600) more();
+    });
     input.addEventListener('input', draw);
     if (all().length) {
-      body.appendChild(html`<footer><button class="btn" onclick=${() => {
-        const old = all();
-        store.set('history', []);
-        draw();
-        emitter.emit('toast', { text: 'History cleared', action: 'Undo', run: () => store.set('history', [...all(), ...old]) });
-      }}>Clear history</button></footer>`);
+      body.appendChild(
+        html`<footer><button class="btn" onclick=${() => {
+          const old = all();
+          store.set('history', []);
+          draw();
+          emitter.emit('toast', {
+            text: 'History cleared',
+            action: 'Undo',
+            run: () => store.set('history', [...all(), ...old])
+          });
+        }}>Clear history</button></footer>`
+      );
     }
-    close = alert.panel('History', body, { emitter, onClose: () => { close = null; } });
+    close = alert.panel('History', body, {
+      emitter,
+      onClose: () => {
+        close = null;
+      }
+    });
     draw();
     input.focus();
   });

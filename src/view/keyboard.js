@@ -39,6 +39,9 @@ module.exports = (emitter, state) => {
   emitter.on('bookmarks-bar', () => state.set('bookmarksBar', !state.settings.bookmarksBar));
   emitter.on('focus-toggle', () => {
     state.set('focus', !state.settings.focus);
-    if (state.settings.focus) emitter.emit('toast', { text: `Point at the edges to see tabs and toolbar. ${mac ? '⌘S' : 'Ctrl+S'} brings them back.` });
+    if (state.settings.focus)
+      emitter.emit('toast', {
+        text: `Point at the edges to see tabs and toolbar. ${mac ? '⌘S' : 'Ctrl+S'} brings them back.`
+      });
   });
 };

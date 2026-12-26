@@ -13,7 +13,11 @@ module.exports = (emitter, state) => {
 
   const tab = () => {
     const view = state.current();
-    try { return view && view.webview ? view.webview.getWebContentsId() : null; } catch (err) { return null; }
+    try {
+      return view && view.webview ? view.webview.getWebContentsId() : null;
+    } catch (err) {
+      return null;
+    }
   };
   const failed = err => emitter.emit('toast', { text: err.message.replace(/^.*?Error: /, ''), time: 7000 });
 
@@ -24,15 +28,20 @@ module.exports = (emitter, state) => {
     try {
       const name = await api.invoke('extension-install', address);
       if (name) emitter.emit('toast', { text: `${name} added` });
-    } catch (err) { failed(err); }
+    } catch (err) {
+      failed(err);
+    }
     busy = false;
     refresh();
   };
-  const remove = async e => { await api.invoke('extension-remove', e.id).catch(failed); emitter.emit('toast', { text: `${e.name} removed` }); };
+  const remove = async e => {
+    await api.invoke('extension-remove', e.id).catch(failed);
+    emitter.emit('toast', { text: `${e.name} removed` });
+  };
   const options = e => api.send('extension-options', tab(), e.id);
   const press = async (e, element) => {
     const view = state.current();
-    const id = view && await state.behind(view);
+    const id = view && (await state.behind(view));
     if (!id || state.current() != view) return;
     const { x, y, width, height } = element.getBoundingClientRect();
     api.send('tab-active', id);
@@ -47,12 +56,17 @@ module.exports = (emitter, state) => {
     const element = html`<button class="tool extension" title="${e.button.title}" aria-label="${e.button.title}" onclick=${() => press(e, element)}>${e.button.icon ? html`<img src="${e.button.icon}" alt="">` : icon('puzzle')}${e.button.badge ? html`<i>${e.button.badge}</i>` : ''}</button>`;
     element.addEventListener('contextmenu', ev => {
       ev.preventDefault();
-      emitter.emit('popup', { x: ev.clientX, y: ev.clientY, items: [
-        e.options && { label: 'Options', run: () => options(e) },
-        { label: 'Turn off', run: () => api.invoke('extension-toggle', e.id, false).catch(failed) },
-        { label: 'Remove', run: () => remove(e) }, '-',
-        { label: 'All extensions', run: () => emitter.emit('extensions-toggle') }
-      ] });
+      emitter.emit('popup', {
+        x: ev.clientX,
+        y: ev.clientY,
+        items: [
+          e.options && { label: 'Options', run: () => options(e) },
+          { label: 'Turn off', run: () => api.invoke('extension-toggle', e.id, false).catch(failed) },
+          { label: 'Remove', run: () => remove(e) },
+          '-',
+          { label: 'All extensions', run: () => emitter.emit('extensions-toggle') }
+        ]
+      });
     });
     return element;
   };
@@ -61,7 +75,10 @@ module.exports = (emitter, state) => {
     const view = state.current();
     const offer = !store.incognito && view && !view.page ? find(view.url) : null;
     const buttons = store.incognito ? [] : list.filter(e => e.button).map(button);
-    if (offer) buttons.unshift(html`<button class="btn primary add" onclick=${() => install(view.url)}>${busy ? 'Adding' : 'Add to Cargo'}</button>`);
+    if (offer)
+      buttons.unshift(
+        html`<button class="btn primary add" onclick=${() => install(view.url)}>${busy ? 'Adding' : 'Add to Cargo'}</button>`
+      );
     bar.replaceChildren(...buttons);
     if (redraw) redraw();
   };
@@ -70,12 +87,21 @@ module.exports = (emitter, state) => {
   const refresh = async () => {
     const mine = ++turn;
     const next = await api.invoke('extensions', tab()).catch(() => list);
-    if (mine == turn) { list = next; draw(); }
+    if (mine == turn) {
+      list = next;
+      draw();
+    }
   };
 
   api.receive('extensions', refresh);
   api.receive('tab', ({ do: what, contents }) => {
-    const view = state.views.find(v => { try { return v.webview.getWebContentsId() == contents; } catch (err) { return false; } });
+    const view = state.views.find(v => {
+      try {
+        return v.webview.getWebContentsId() == contents;
+      } catch (err) {
+        return false;
+      }
+    });
     if (view) emitter.emit(what == 'close' ? 'webview-remove' : 'webview-change', view.id);
   });
 
@@ -100,22 +126,42 @@ module.exports = (emitter, state) => {
     if (close) return close();
     const rows = html`<div></div>`;
     const input = html`<input type="text" class="field" placeholder="Paste the address of an extension" aria-label="Address of an extension">`;
-    const add = () => { if (input.value.trim()) { install(input.value.trim()); input.value = ''; } };
-    input.addEventListener('keydown', ev => { if (ev.key == 'Enter') add(); });
-    const visit = url => { close({ focus: false }); emitter.emit('tabs-open', { url }); };
+    const add = () => {
+      if (input.value.trim()) {
+        install(input.value.trim());
+        input.value = '';
+      }
+    };
+    input.addEventListener('keydown', ev => {
+      if (ev.key == 'Enter') add();
+    });
+    const visit = url => {
+      close({ focus: false });
+      emitter.emit('tabs-open', { url });
+    };
 
     redraw = () => {
-      rows.replaceChildren(...list.map(e => {
-        const on = html`<input type="checkbox" class="switch" aria-label="${e.name}">`;
-        on.checked = e.on;
-        on.addEventListener('change', () => api.invoke('extension-toggle', e.id, on.checked).catch(err => { failed(err); refresh(); }));
-        return html`<div class="setting"><div><span>${e.name}</span><small title="${e.powers.join('\n')}">${e.version}, from ${e.store}</small></div>
+      rows.replaceChildren(
+        ...list.map(e => {
+          const on = html`<input type="checkbox" class="switch" aria-label="${e.name}">`;
+          on.checked = e.on;
+          on.addEventListener('change', () =>
+            api.invoke('extension-toggle', e.id, on.checked).catch(err => {
+              failed(err);
+              refresh();
+            })
+          );
+          return html`<div class="setting"><div><span>${e.name}</span><small title="${e.powers.join('\n')}">${e.version}, from ${e.store}</small></div>
           ${e.path && e.on && e.background ? html`<button class="tool" title="Inspect the background page" onclick=${() => api.invoke('extension-inspect', e.id).catch(failed)}>${icon('code')}</button>` : ''}
           ${e.path ? html`<button class="tool" title="Reload from its folder" onclick=${() => api.invoke('extension-reload', e.id).then(name => emitter.emit('toast', { text: `${name} reloaded` }), failed)}>${icon('reload')}</button>` : ''}
           ${e.on && e.options ? html`<button class="tool" title="Options" onclick=${() => options(e)}>${icon('gear')}</button>` : ''}
           <button class="tool" title="Remove" onclick=${() => remove(e)}>${icon('trash')}</button>${on}</div>`;
-      }));
-      if (!list.length) rows.appendChild(html`<p class="hint">Open an extension in either store and choose Add to Cargo in the toolbar.</p>`);
+        })
+      );
+      if (!list.length)
+        rows.appendChild(
+          html`<p class="hint">Open an extension in either store and choose Add to Cargo in the toolbar.</p>`
+        );
     };
     const body = html`<div class="scroll">${rows}
       <h2>Add</h2>
@@ -124,7 +170,14 @@ module.exports = (emitter, state) => {
       <p class="hint">Extensions run in all profiles, never in incognito windows. Some rely on parts of Chrome or Firefox that Cargo does not have.</p>
     </div>`;
     redraw();
-    close = alert.panel('Extensions', body, { emitter, className: 'wide', onClose: () => { close = null; redraw = null; } });
+    close = alert.panel('Extensions', body, {
+      emitter,
+      className: 'wide',
+      onClose: () => {
+        close = null;
+        redraw = null;
+      }
+    });
     refresh();
   });
   emitter.on('ready', refresh);

@@ -35,7 +35,8 @@ const store = {
       } catch (err) {
         console.warn(`Ignoring unreadable ${key}:`, err.message);
       }
-      if (value === undefined || value === null || (Array.isArray(fallback) && !Array.isArray(value))) value = fallback;
+      if (value === undefined || value === null || (Array.isArray(fallback) && !Array.isArray(value)))
+        value = fallback;
       cache.set(key, value);
     }
     return cache.get(key);
@@ -50,9 +51,13 @@ const store = {
     if (!timer) timer = setTimeout(flush, 400);
   },
 
-  watch(key, fn) { watchers.set(key, fn); },
+  watch(key, fn) {
+    watchers.set(key, fn);
+  },
   // Something was changed in this window.
-  listen(fn) { listeners.add(fn); },
+  listen(fn) {
+    listeners.add(fn);
+  },
   flush
 };
 

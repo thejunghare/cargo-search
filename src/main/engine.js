@@ -5,7 +5,11 @@ const { app, session } = require('electron');
 
 const source = { url: 'https://registry.npmjs.org/-/package/electron/dist-tags', test: false };
 const number = v => v.split('.').map(Number);
-const newer = (a, b) => { const [x, y] = [number(a), number(b)]; for (let i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] > y[i]; return false; };
+const newer = (a, b) => {
+  const [x, y] = [number(a), number(b)];
+  for (let i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] > y[i];
+  return false;
+};
 
 // Electron looks after its three newest major versions.
 const judge = (mine, tags) => {
@@ -13,7 +17,11 @@ const judge = (mine, tags) => {
   if (!stable(tags.latest)) throw new Error('The answer could not be read.');
   const [major] = number(mine);
   const patch = stable(tags[`${major}-x-y`]) ? tags[`${major}-x-y`] : mine;
-  return { latest: newer(tags.latest, mine) ? tags.latest : mine, patch: newer(patch, mine) ? patch : null, supported: major > number(tags.latest)[0] - 3 };
+  return {
+    latest: newer(tags.latest, mine) ? tags.latest : mine,
+    patch: newer(patch, mine) ? patch : null,
+    supported: major > number(tags.latest)[0] - 3
+  };
 };
 
 const look = async check => {

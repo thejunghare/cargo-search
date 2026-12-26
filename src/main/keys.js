@@ -19,12 +19,18 @@ module.exports = (contents, send, only) => {
   const release = () => {
     clearTimeout(holding);
     holding = null;
-    if (showing) { showing = false; send('shortcut', 'keys-hide'); }
+    if (showing) {
+      showing = false;
+      send('shortcut', 'keys-hide');
+    }
   };
   if (!only) contents.on('blur', release);
 
   contents.on('before-input-event', (ev, input) => {
-    if (paused) { alt = false; return; }
+    if (paused) {
+      alt = false;
+      return;
+    }
     if (input.type == 'keyUp') {
       release();
       if (input.key == 'Alt' && alt && !only) send('shortcut', 'menu-toggle');
@@ -39,7 +45,11 @@ module.exports = (contents, send, only) => {
     if (input.type != 'keyDown' && input.type != 'rawKeyDown') return;
 
     if (!only && input.key == MOD && !input.shift && !input.alt) {
-      if (!holding) holding = setTimeout(() => { showing = true; send('shortcut', 'keys-show'); }, 900);
+      if (!holding)
+        holding = setTimeout(() => {
+          showing = true;
+          send('shortcut', 'keys-show');
+        }, 900);
     } else release();
 
     // Alt opens the menu, but only when it is tapped on its own.
@@ -54,7 +64,12 @@ module.exports = (contents, send, only) => {
   });
 
   contents.on('input-event', (ev, input) => {
-    if (input.type == 'mouseDown') { alt = false; release(); }
+    if (input.type == 'mouseDown') {
+      alt = false;
+      release();
+    }
   });
 };
-module.exports.pause = yes => { paused = yes; };
+module.exports.pause = yes => {
+  paused = yes;
+};

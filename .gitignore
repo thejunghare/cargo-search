@@ -1,5 +1,6 @@
 node_modules
 /dist
+/src/build
 yarn.lock
 .DS_Store
 *.DS_Store

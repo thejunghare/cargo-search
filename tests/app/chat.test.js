@@ -1,0 +1,253 @@
+'use strict';
+// Chat, its threads, and other providers.
+const { describe, test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const servers = require('../servers');
+const { sleep } = require('../driver');
+const { start } = require('./start');
+
+describe('chat', { concurrency: 1, timeout: 300000 }, () => {
+  describe('chat', { concurrency: 1 }, () => {
+    let t;
+    before(async () => {
+      t = await start();
+      await t.go(`${t.site.base}/lisbon`, 'Station lisbon');
+    });
+    after(() => t.stop());
+    const reply = n =>
+      t.ui.eval(
+        `document.querySelectorAll('.message')[${n}].querySelector('.message-actions button').click()`
+      );
+    const sent = () => t.ai.requests[t.ai.requests.length - 1].body;
+    const asked = () =>
+      sent()
+        .messages.filter(m => m.role == 'user')
+        .map(m => m.content[m.content.length - 1].text);
+
+    test('asks about the current page', async () => {
+      await t.click('.chat-button');
+      await t.say('When?');
+      const { body, headers } = t.ai.requests[0];
+      assert.ok(headers['x-api-key'] == 'test-key' || headers.authorization == 'Bearer test-key');
+      assert.equal(body.model, 'claude-opus-5-6');
+      assert.match(body.messages[0].content[0].text, /leaves at 10:42 from platform 7/);
+      assert.equal(await t.ui.eval(`document.querySelector('.answer strong').textContent`), 'When?');
+      assert.equal(
+        await t.ui.eval(`document.querySelector('.thinking p').textContent`),
+        'Checking the timetable.'
+      );
+    });
+
+    test('the buttons of a message do not cover its text', async () => {
+      const over = await t.ui.eval(
+        `[...document.querySelectorAll('.message')].filter(m => m.querySelector('.message-actions').getBoundingClientRect().top < m.querySelector('.body').getBoundingClientRect().bottom).length`
+      );
+      assert.equal(over, 0);
+    });
+
+    test('replies become threads with their own context, drawn below their message', async () => {
+      await reply(1);
+      await t.say('Side');
+      await t.say('Side again');
+      assert.deepEqual(asked(), ['When?', 'Side', 'Side again']);
+      // Answers go back exactly as they came, thinking included.
+      assert.deepEqual(
+        sent().messages[1].content.map(b => b.type),
+        ['thinking', 'text']
+      );
+      assert.equal(sent().messages[1].content[0].signature, 'sig1');
+      await t.ui.eval(`document.querySelector('.thread .message.assistant .message-actions button').click()`);
+      await t.say('Deeper');
+      assert.deepEqual(asked(), ['When?', 'Side', 'Deeper']);
+      assert.equal(await t.ui.eval(`document.querySelectorAll('.thread .thread').length`), 1);
+      await t.click('.where button');
+      await t.say('Main');
+      assert.deepEqual(asked(), ['When?', 'Main']);
+      const x = await t.ui.eval(
+        `['.messages > .node > .message', '.thread .message', '.thread .thread .message'].map(s => document.querySelector(s).getBoundingClientRect().left)`
+      );
+      assert.ok(x[0] < x[1] && x[1] < x[2], 'threads are indented');
+      assert.notEqual(
+        await t.ui.eval(
+          `getComputedStyle(document.querySelector('.thread'), '::before').borderBottomLeftRadius`
+        ),
+        '0px'
+      );
+    });
+
+    test('threads fold', async () => {
+      await t.click('.thread .fold');
+      await t.ui.until(
+        `document.querySelector('.thread.collapsed') && !document.querySelector('.thread .message')`
+      );
+      assert.match(await t.ui.eval(`document.querySelector('.fold').textContent`), /6/);
+      await t.click('.thread .fold');
+    });
+
+    test('a page is only attached once per branch', () =>
+      assert.equal(
+        sent()
+          .messages.flatMap(m => m.content)
+          .filter(b => /^<page/.test(b.text)).length,
+        1
+      ));
+
+    test('answers cannot inject HTML or unsafe links', async () => {
+      t.ai.state.reply =
+        '<img src=x onerror="window.pwned=1"> [x](javascript:alert(1)) `<b>`\n\n| a | b |\n|---|---|\n| 1 | 2 |';
+      await t.say('html');
+      t.ai.state.reply = null;
+      assert.equal(
+        await t.ui.eval(
+          `window.pwned || document.querySelectorAll('.answer img, .answer a[href^=javascript]').length`
+        ),
+        0
+      );
+      assert.equal(await t.ui.eval(`document.querySelectorAll('.answer td').length`), 2);
+    });
+
+    test('messages sent while Claude is writing wait their turn, and answers can be stopped', async () => {
+      Object.assign(t.ai.state, { delay: 60, reply: 'slow '.repeat(200) });
+      const count = t.ai.requests.length;
+      const size = () =>
+        t.ui.eval(
+          `(({ width, height, top }) => [width, height, top].join())(document.querySelector('.send').getBoundingClientRect())`
+        );
+      const still = await size();
+      await t.type('.composer textarea', 'first');
+      await t.key('Enter');
+      await t.ui.until(
+        `/slow/.test(document.querySelector('.message.busy .answer') && document.querySelector('.message.busy .answer').textContent)`
+      );
+      assert.equal(await size(), still, 'the button stays in place while an answer is written');
+      await t.type('.composer textarea', 'second');
+      await t.key('Enter');
+      await t.ui.until(`/Waiting/.test(document.querySelector('.messages').textContent)`);
+      assert.equal(t.ai.requests.length, count + 1);
+      Object.assign(t.ai.state, { delay: 0, reply: null });
+      await t.click('.send.stop');
+      await t.ui.until(`!document.querySelector('.message.busy')`);
+      assert.equal(t.ai.requests.length, count + 2);
+      assert.deepEqual(asked().slice(-2), ['first', 'second']);
+    });
+
+    test('skills and mentions', async () => {
+      await t.type('.composer textarea', '/summarize for a child');
+      await t.key('Enter');
+      await t.ui.until(
+        `document.querySelector('.composer textarea').value == '' && !document.querySelector('.message.busy')`
+      );
+      assert.match(asked().pop(), /^Summarize the attached[\s\S]*for a child$/);
+      await t.type('.composer textarea', 'see @lis');
+      await t.ui.until(`!document.querySelector('.picker').hidden`);
+      await t.key('Enter');
+      await t.ui.until(`document.querySelector('.composer .chip')`);
+      await t.say('this');
+      assert.match(sent().messages.pop().content[0].text, /^<page title="Station lisbon"/);
+    });
+
+    test('chats are saved, listed, found and reopened', async () => {
+      await t.click('#chat [title="New chat"]');
+      await t.say('Another');
+      await t.click('.chat-title');
+      await t.ui.until(`document.querySelectorAll('.chat-list .row').length == 2`);
+      await t.type('.messages .field', 'deeper');
+      await t.ui.until(`document.querySelectorAll('.chat-list .row').length == 1`);
+      await t.click('.chat-list .main');
+      await t.ui.until(`document.querySelectorAll('.thread .thread').length == 1`);
+    });
+
+    test('chat moves into a tab of its own and back', async () => {
+      const messages = () => t.ui.eval(`document.querySelectorAll('.message').length`);
+      const before = await messages();
+      await t.click('#chat [title="Chat in a full tab"]');
+      await t.ui.until(`document.querySelector('.pane.shown .chat-page #chat .composer')`);
+      const tabs = titles =>
+        t.ui.until(
+          `[...document.querySelectorAll('.tab .title')].map(n => n.textContent).join() == '${titles}'`
+        );
+      await tabs('Station lisbon,Chat');
+      assert.equal(await messages(), before);
+      assert.ok(
+        await t.ui.eval(
+          `document.querySelector('#chat').offsetWidth == document.querySelector('#stage').offsetWidth`
+        )
+      );
+      // It is still about the page you came from.
+      await t.click('#chat [title="New chat"]');
+      await t.say('From the tab');
+      assert.match(sent().messages[0].content[0].text, /^<page title="Station lisbon"/);
+      await t.click('#chat [title="Chat beside the page"]');
+      await t.ui.until(`document.querySelector('#frame.chatting > #chat')`);
+      await tabs('Station lisbon');
+      assert.equal(await messages(), 2);
+    });
+
+    test('errors explain themselves and can be retried', async () => {
+      t.ai.state.fail = { status: 400, type: 'invalid_request_error' };
+      await t.say('fails');
+      assert.match(await t.ui.eval(`document.querySelector('.problem').textContent`), /mock failure/);
+      t.ai.state.fail = null;
+      await t.ui.eval(`[...document.querySelectorAll('.problem .btn')].pop().click()`);
+      await t.ui.until(`!document.querySelector('.problem') && !document.querySelector('.message.busy')`);
+    });
+  });
+
+  test('chat works with another provider and its own key', async () => {
+    const other = await servers.other();
+    const t = await start();
+    await t.go(`${t.site.base}/one`, 'Station one');
+    const change = (selector, value) =>
+      t.ui.eval(
+        `(() => { const i = document.querySelector(${JSON.stringify(selector)}); i.value = ${JSON.stringify(value)}; i.dispatchEvent(new Event('change')); })()`
+      );
+    await t.settings('chat');
+    await t.ui.until(`document.querySelector('.settings-page [aria-label="Chat with"]')`);
+    await change('.settings-page [aria-label="Chat with"]', 'custom');
+    await t.ui.until(`document.querySelector('.settings-page [aria-label="Address"]')`);
+    await change('.settings-page [aria-label="Address"]', 'http://example.com/v1');
+    await t.ui.until(
+      `document.querySelector('.toast') && /https/.test(document.querySelector('.toast').textContent)`
+    );
+    await change('.settings-page [aria-label="Address"]', other.base);
+    await t.ui.until(`JSON.parse(localStorage.settings).chatBase == '${other.base}'`);
+    await sleep(150);
+    await t.type('.settings-page [aria-label="Custom API key"]', 'other-key');
+    await t.key('Enter');
+    await t.ui.until(`document.querySelectorAll('#models option').length == 2`);
+    await change('.settings-page [aria-label="Model"]', 'big-1');
+    await t.key('Escape');
+    await t.click('.chat-button');
+    await t.say('Hello');
+    await t.ui.until(`document.querySelector('.answer').textContent.trim() == 'Via other ü'`);
+    assert.equal(await t.ui.eval(`document.querySelector('.thinking p').textContent`), 'Hm.');
+    const { body, headers } = other.requests.pop();
+    assert.equal(headers.authorization, 'Bearer other-key');
+    assert.equal(body.model, 'big-1');
+    assert.match(body.messages[1].content, /^<page[\s\S]*Hello$/);
+    assert.equal(t.ai.requests.length, 0, 'nothing goes to Claude');
+    const saved = fs.readFileSync(path.join(t.app.profile, 'chat-key-custom'));
+    assert.equal(saved.includes('other-key'), false, 'the key is encrypted');
+
+    // The same conversation can go on with Claude.
+    await t.settings('chat');
+    await t.ui.until(`document.querySelector('.settings-page [aria-label="Chat with"]')`);
+    await change('.settings-page [aria-label="Chat with"]', 'claude');
+    await t.key('Escape');
+    await t.say('And you?');
+    assert.deepEqual(t.ai.requests[0].body.messages[1].content, [{ type: 'text', text: 'Via **other** ü' }]);
+    await t.stop();
+    other.close();
+  });
+
+  test('without a key, chat asks for one', async () => {
+    const t = await start({ noKey: true });
+    await t.click('.chat-button');
+    await t.say('hello');
+    await t.ui.until(`document.querySelector('.problem input[type=password]')`);
+    assert.equal(t.ai.requests.length, 0);
+    await t.stop();
+  });
+});

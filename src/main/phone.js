@@ -13,11 +13,11 @@ const NONE = Buffer.alloc(0);
   CBOR, only the parts passkeys use. Maps become Map, bytes become Buffer.
 */
 const head = (major, n) => {
-  if (n < 24) return Buffer.from([major << 5 | n]);
-  if (n < 256) return Buffer.from([major << 5 | 24, n]);
-  if (n < 65536) return Buffer.from([major << 5 | 25, n >> 8, n & 255]);
+  if (n < 24) return Buffer.from([(major << 5) | n]);
+  if (n < 256) return Buffer.from([(major << 5) | 24, n]);
+  if (n < 65536) return Buffer.from([(major << 5) | 25, n >> 8, n & 255]);
   const out = Buffer.alloc(5);
-  out[0] = major << 5 | 26;
+  out[0] = (major << 5) | 26;
   out.writeUInt32BE(n, 1);
   return out;
 };
@@ -29,7 +29,9 @@ const encode = value => {
   if (Array.isArray(value)) return Buffer.concat([head(4, value.length), ...value.map(encode)]);
   if (value instanceof Map) {
     // Authenticators insist on this order: short keys first, then by their bytes.
-    const pairs = [...value].map(([k, v]) => [encode(k), encode(v)]).sort(([a], [b]) => a[0] >> 5 != b[0] >> 5 ? a[0] - b[0] : a.length - b.length || a.compare(b));
+    const pairs = [...value]
+      .map(([k, v]) => [encode(k), encode(v)])
+      .sort(([a], [b]) => (a[0] >> 5 != b[0] >> 5 ? a[0] - b[0] : a.length - b.length || a.compare(b)));
     return Buffer.concat([head(5, pairs.length), ...pairs.flat()]);
   }
   throw new Error('Cannot encode this');
@@ -38,7 +40,7 @@ const decode = (data, { rest = false } = {}) => {
   let at = 0;
   const take = n => {
     if (n < 0 || at + n > data.length) throw new Error('The message ends too early');
-    return data.subarray(at, at += n);
+    return data.subarray(at, (at += n));
   };
   const read = depth => {
     if (depth > 16) throw new Error('The message is nested too deeply');
@@ -55,8 +57,16 @@ const decode = (data, { rest = false } = {}) => {
     if (major == 1) return -1 - n;
     if (major == 2) return Buffer.from(take(n));
     if (major == 3) return take(n).toString();
-    if (major == 4) { const list = []; for (let i = 0; i < n; i++) list.push(read(depth + 1)); return list; }
-    if (major == 5) { const map = new Map(); for (let i = 0; i < n; i++) map.set(read(depth + 1), read(depth + 1)); return map; }
+    if (major == 4) {
+      const list = [];
+      for (let i = 0; i < n; i++) list.push(read(depth + 1));
+      return list;
+    }
+    if (major == 5) {
+      const map = new Map();
+      for (let i = 0; i < n; i++) map.set(read(depth + 1), read(depth + 1));
+      return map;
+    }
     if (major == 7 && small >= 20 && small <= 23) return [false, true, null, undefined][small - 20];
     throw new Error('Unknown value');
   };
@@ -73,20 +83,35 @@ const digits = data => {
   let out = '';
   for (let i = 0; i < data.length; i += 7) {
     const chunk = data.subarray(i, i + 7);
-    out += Buffer.concat([chunk, Buffer.alloc(8 - chunk.length)]).readBigUInt64LE().toString().padStart(DIGITS[chunk.length], '0');
+    out += Buffer.concat([chunk, Buffer.alloc(8 - chunk.length)])
+      .readBigUInt64LE()
+      .toString()
+      .padStart(DIGITS[chunk.length], '0');
   }
   return out;
 };
 
-const pair = () => { const key = crypto.createECDH('prime256v1'); key.generateKeys(); return key; };
+const pair = () => {
+  const key = crypto.createECDH('prime256v1');
+  key.generateKeys();
+  return key;
+};
 
 const invite = (kind, now = Date.now()) => {
   const identity = pair();
   const secret = crypto.randomBytes(16);
-  const code = `FIDO:/${digits(encode(new Map([
-    [0, identity.getPublicKey(null, 'compressed')], [1, secret], [2, RELAYS.length],
-    [3, Math.floor(now / 1000)], [4, false], [5, kind == 'create' ? 'mc' : 'ga']
-  ])))}`;
+  const code = `FIDO:/${digits(
+    encode(
+      new Map([
+        [0, identity.getPublicKey(null, 'compressed')],
+        [1, secret],
+        [2, RELAYS.length],
+        [3, Math.floor(now / 1000)],
+        [4, false],
+        [5, kind == 'create' ? 'mc' : 'ga']
+      ])
+    )
+  )}`;
   return { identity, secret, code };
 };
 
@@ -98,7 +123,10 @@ const derive = (secret, salt, what, size) => hkdf(secret, salt, Buffer.from([wha
 const RELAYS = ['cable.ua5v.com', 'cable.auth.com'];
 const relay = id => {
   if (id < 256) return RELAYS[id] || null;
-  let n = sha(Buffer.from('caBLEv2 tunnel server domain'), Buffer.from([id & 255, id >> 8, 0])).readBigUInt64LE();
+  let n = sha(
+    Buffer.from('caBLEv2 tunnel server domain'),
+    Buffer.from([id & 255, id >> 8, 0])
+  ).readBigUInt64LE();
   const end = ['.com', '.org', '.net', '.info'][Number(n & 3n)];
   let name = '';
   for (n >>= 2n; n; n >>= 5n) name += 'abcdefghijklmnopqrstuvwxyz234567'[Number(n & 31n)];
@@ -109,7 +137,11 @@ const relay = id => {
 const beacon = (secret, advert) => {
   if (advert.length != 20) return null;
   const key = derive(secret, NONE, 1, 64);
-  const mark = crypto.createHmac('sha256', key.subarray(32)).update(advert.subarray(0, 16)).digest().subarray(0, 4);
+  const mark = crypto
+    .createHmac('sha256', key.subarray(32))
+    .update(advert.subarray(0, 16))
+    .digest()
+    .subarray(0, 4);
   if (!crypto.timingSafeEqual(mark, advert.subarray(16))) return null;
   const cipher = crypto.createDecipheriv('aes-256-ecb', key.subarray(0, 32), null).setAutoPadding(false);
   const plain = Buffer.concat([cipher.update(advert.subarray(0, 16)), cipher.final()]);
@@ -127,7 +159,10 @@ const seal = (key, nonce, text, more) => {
 };
 const unseal = (key, nonce, data, more) => {
   if (data.length < 16) throw new Error('The message is too short');
-  const cipher = crypto.createDecipheriv('aes-256-gcm', key, nonce, { authTagLength: 16 }).setAAD(more).setAuthTag(data.subarray(-16));
+  const cipher = crypto
+    .createDecipheriv('aes-256-gcm', key, nonce, { authTagLength: 16 })
+    .setAAD(more)
+    .setAuthTag(data.subarray(-16));
   return Buffer.concat([cipher.update(data.subarray(0, -16)), cipher.final()]);
 };
 
@@ -136,8 +171,14 @@ const greet = (identity, psk) => {
   let chain = Buffer.from('Noise_KNpsk0_P256_AESGCM_SHA256\0');
   let hash = chain;
   let key = null;
-  const mix = data => { hash = sha(hash, data); };
-  const stir = data => { const out = hkdf(data, chain, NONE, 64); chain = out.subarray(0, 32); key = out.subarray(32); };
+  const mix = data => {
+    hash = sha(hash, data);
+  };
+  const stir = data => {
+    const out = hkdf(data, chain, NONE, 64);
+    chain = out.subarray(0, 32);
+    key = out.subarray(32);
+  };
   const zero = Buffer.alloc(12);
 
   mix(Buffer.from([1]));
@@ -170,13 +211,23 @@ const talk = (write, read) => {
   let sent = 0;
   let got = 0;
   let old = null;
-  const nonce = (n, before) => { const out = Buffer.alloc(12); before ? out.writeUInt32LE(n, 0) : out.writeUInt32BE(n, 8); return out; };
-  const label = before => before ? Buffer.from([2]) : NONE;
+  const nonce = (n, before) => {
+    const out = Buffer.alloc(12);
+    before ? out.writeUInt32LE(n, 0) : out.writeUInt32BE(n, 8);
+    return out;
+  };
+  const label = before => (before ? Buffer.from([2]) : NONE);
   return {
     open(data) {
       let text;
       for (const before of old === null ? [false, true] : [old]) {
-        try { text = unseal(read, nonce(got, before), data, label(before)); old = before; break; } catch (err) { /* try the other way */ }
+        try {
+          text = unseal(read, nonce(got, before), data, label(before));
+          old = before;
+          break;
+        } catch (err) {
+          /* try the other way */
+        }
       }
       if (!text) throw new Error('The phone sent something unreadable');
       got++;
@@ -185,7 +236,7 @@ const talk = (write, read) => {
       return text.subarray(0, text.length - extra);
     },
     close(text) {
-      const padded = Buffer.alloc(text.length + 32 & ~31);
+      const padded = Buffer.alloc((text.length + 32) & ~31);
       text.copy(padded);
       padded[padded.length - 1] = padded.length - text.length - 1;
       return seal(write, nonce(sent++, old), padded, label(old));
@@ -197,47 +248,67 @@ const talk = (write, read) => {
   One question, one answer
 */
 class Refused extends Error {
-  constructor(code) { super(`The phone refused (${code})`); this.code = code; }
+  constructor(code) {
+    super(`The phone refused (${code})`);
+    this.code = code;
+  }
 }
 
-const ask = ({ secret, identity }, found, command, { signal, onReady = () => {}, connect = url => new WebSocket(url, ['fido.cable']) } = {}) => new Promise((resolve, reject) => {
-  const id = derive(secret, NONE, 2, 16).toString('hex').toUpperCase();
-  const socket = connect(`wss://${found.host}/cable/connect/${found.route.toString('hex').toUpperCase()}/${id}`);
-  socket.binaryType = 'arraybuffer';
-  const { hello, finish } = greet(identity, derive(secret, found.plain, 3, 32));
-  let line = null;
-  let ready = false;
+const ask = (
+  { secret, identity },
+  found,
+  command,
+  { signal, onReady = () => {}, connect = url => new WebSocket(url, ['fido.cable']) } = {}
+) =>
+  new Promise((resolve, reject) => {
+    const id = derive(secret, NONE, 2, 16).toString('hex').toUpperCase();
+    const socket = connect(
+      `wss://${found.host}/cable/connect/${found.route.toString('hex').toUpperCase()}/${id}`
+    );
+    socket.binaryType = 'arraybuffer';
+    const { hello, finish } = greet(identity, derive(secret, found.plain, 3, 32));
+    let line = null;
+    let ready = false;
 
-  const done = (fn, value) => {
-    signal && signal.removeEventListener('abort', stop);
-    try { socket.close(); } catch (err) { /* already closed */ }
-    fn(value);
-  };
-  const stop = () => done(reject, new Error('Cancelled'));
-  if (signal) signal.addEventListener('abort', stop, { once: true });
-
-  socket.onopen = () => socket.send(hello);
-  socket.onerror = () => done(reject, new Error('Could not reach the phone'));
-  socket.onclose = () => done(reject, new Error('The phone hung up'));
-  socket.onmessage = ({ data }) => {
-    try {
-      if (typeof data == 'string' || data.byteLength > 1 << 20) throw new Error('Unknown message');
-      data = Buffer.from(data);
-      if (!line) { line = finish(data); return; }
-      const text = line.open(data);
-      if (!ready) {
-        // What the phone can do. Any phone that gets here can do what is asked.
-        ready = true;
-        socket.send(line.close(Buffer.concat([Buffer.from([1]), command])));
-        return onReady();
+    const done = (fn, value) => {
+      signal && signal.removeEventListener('abort', stop);
+      try {
+        socket.close();
+      } catch (err) {
+        /* already closed */
       }
-      if (text[0] == 0) throw new Error('The phone hung up');
-      if (text[0] != 1) return; // an offer to remember this Mac
-      socket.send(line.close(Buffer.from([0])));
-      if (text[1] != 0) return done(reject, new Refused(text[1]));
-      done(resolve, decode(text.subarray(2)));
-    } catch (err) { done(reject, err); }
-  };
-});
+      fn(value);
+    };
+    const stop = () => done(reject, new Error('Cancelled'));
+    if (signal) signal.addEventListener('abort', stop, { once: true });
+
+    socket.onopen = () => socket.send(hello);
+    socket.onerror = () => done(reject, new Error('Could not reach the phone'));
+    socket.onclose = () => done(reject, new Error('The phone hung up'));
+    socket.onmessage = ({ data }) => {
+      try {
+        if (typeof data == 'string' || data.byteLength > 1 << 20) throw new Error('Unknown message');
+        data = Buffer.from(data);
+        if (!line) {
+          line = finish(data);
+          return;
+        }
+        const text = line.open(data);
+        if (!ready) {
+          // What the phone can do. Any phone that gets here can do what is asked.
+          ready = true;
+          socket.send(line.close(Buffer.concat([Buffer.from([1]), command])));
+          return onReady();
+        }
+        if (text[0] == 0) throw new Error('The phone hung up');
+        if (text[0] != 1) return; // an offer to remember this Mac
+        socket.send(line.close(Buffer.from([0])));
+        if (text[1] != 0) return done(reject, new Refused(text[1]));
+        done(resolve, decode(text.subarray(2)));
+      } catch (err) {
+        done(reject, err);
+      }
+    };
+  });
 
 module.exports = { invite, beacon, ask, encode, decode, digits, relay, Refused };

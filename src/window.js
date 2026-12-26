@@ -2,6 +2,7 @@
 const electron = require('electron');
 const path = require('path');
 const platform = require('./utils/platform.js');
+const lights = require('./main/lights');
 
 const page = path.join(__dirname, 'index.html');
 const windows = new Set();
@@ -19,7 +20,7 @@ const create = ({ incognito = false } = {}) => {
     center: true,
     backgroundColor: incognito || electron.nativeTheme.shouldUseDarkColors ? '#1d1c22' : '#eceaf1',
     titleBarStyle: 'hidden',
-    trafficLightPosition: { x: 20, y: 18 },
+    trafficLightPosition: lights.start,
     titleBarOverlay: macos ? false : { color: '#00000000', symbolColor: '#808088', height: 52 },
     show: false,
     title: 'Cargo',
@@ -41,6 +42,7 @@ const create = ({ incognito = false } = {}) => {
   if (role == 'main') main = win;
   windows.add(win);
 
+  lights.watch(win);
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => {
     windows.delete(win);
@@ -51,7 +53,13 @@ const create = ({ incognito = false } = {}) => {
   win.webContents.on('will-navigate', ev => ev.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
-  win.loadFile(page, { query: { window: role, platform: platform(), ...(require('./main/account').ready ? { account: '1' } : {}) } });
+  win.loadFile(page, {
+    query: {
+      window: role,
+      platform: platform(),
+      ...(require('./main/account').ready ? { account: '1' } : {})
+    }
+  });
   if (!macos) win.setMenuBarVisibility(false);
 
   return win;

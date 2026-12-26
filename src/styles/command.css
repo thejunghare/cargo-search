@@ -1,0 +1,89 @@
+/* Command bar */
+.command {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: var(--float);
+  overflow: hidden;
+}
+.command-top {
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 16px;
+}
+.command-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  background: none;
+  font-size: 15px;
+  user-select: text;
+}
+.command-input::placeholder,
+.field::placeholder,
+textarea::placeholder {
+  color: var(--soft);
+  opacity: 0.85;
+}
+.suggestions {
+  display: none;
+  padding: 0 8px 8px;
+}
+.command.open .suggestions {
+  display: block;
+}
+.suggestions button,
+.picker button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 14px;
+  text-align: left;
+}
+.suggestions button > .icon,
+.picker button > .icon {
+  color: var(--soft);
+}
+.suggestions .on,
+.picker .on,
+.picker button:hover {
+  background: var(--faint);
+}
+.suggestions .title,
+.picker .title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note {
+  flex: 1 0 auto;
+  max-width: 45%;
+  margin-left: auto;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--soft);
+  font-size: 12px;
+}
+.command-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 14vh 24px 0;
+}
+.command-layer .command {
+  max-width: 600px;
+  animation: rise 0.16s var(--ease);
+}
+/* Over the page, not over the window */
+body:has(#frame.sidebar:not(.tabs-away)) .command-layer {
+  padding-left: 272px;
+}

@@ -11,7 +11,10 @@ const PAUSE = 20000; // between two cards, so they never nag
 
 module.exports = (emitter, state) => {
   const old = store.get('onboarded', false);
-  const keys = id => { const s = shortcuts.find(x => x.id == id); return s.keys.length ? pretty(s.keys[0], mac) : ''; };
+  const keys = id => {
+    const s = shortcuts.find(x => x.id == id);
+    return s.keys.length ? pretty(s.keys[0], mac) : '';
+  };
   const kbd = text => html`<kbd>${text}</kbd>`;
 
   /*
@@ -19,13 +22,25 @@ module.exports = (emitter, state) => {
   */
   let card = null;
   let timer = null;
-  const close = () => { clearTimeout(timer); if (card) card.remove(); card = null; };
+  const close = () => {
+    clearTimeout(timer);
+    if (card) card.remove();
+    card = null;
+  };
   const tip = (content, { actions = [], time = 5000 } = {}) => {
     close();
-    card = html`<div class="tip" role="status">${content}${actions.map(([label, run]) => html`<button class="btn" onclick=${() => { close(); run(); }}>${label}</button>`)}</div>`;
+    card = html`<div class="tip" role="status">${content}${actions.map(
+      ([label, run]) =>
+        html`<button class="btn" onclick=${() => {
+          close();
+          run();
+        }}>${label}</button>`
+    )}</div>`;
     document.body.appendChild(card);
     if (!time) return;
-    const wait = () => { timer = setTimeout(close, time); };
+    const wait = () => {
+      timer = setTimeout(close, time);
+    };
     card.addEventListener('mouseenter', () => clearTimeout(timer));
     card.addEventListener('mouseleave', wait);
     wait();
@@ -45,7 +60,13 @@ module.exports = (emitter, state) => {
     tip(content);
   };
   emitter.on('key-used', id => {
-    const same = { 'tabs-switch-back': 'tabs-switch', 'tabs-go-to': 'tabs-switch', 'tabs-prev': 'tabs-switch', 'tabs-next': 'tabs-switch' }[id] || id;
+    const same =
+      {
+        'tabs-switch-back': 'tabs-switch',
+        'tabs-go-to': 'tabs-switch',
+        'tabs-prev': 'tabs-switch',
+        'tabs-next': 'tabs-switch'
+      }[id] || id;
     if (known()[same] !== TIMES) learn(same, TIMES);
     close();
   });
@@ -54,7 +75,15 @@ module.exports = (emitter, state) => {
   // The parts of Cargo hear an event before this does, so note where you were.
   let pointing = false;
   let before = null;
-  const point = ev => { if (ev.isTrusted && ev.detail > 0) { pointing = true; before = state.active; setTimeout(() => { pointing = false; }); } };
+  const point = ev => {
+    if (ev.isTrusted && ev.detail > 0) {
+      pointing = true;
+      before = state.active;
+      setTimeout(() => {
+        pointing = false;
+      });
+    }
+  };
   window.addEventListener('mousedown', point, true);
   window.addEventListener('click', point, true);
 
@@ -66,13 +95,22 @@ module.exports = (emitter, state) => {
     if (id == 'tabs-switch') {
       const at = state.shown().findIndex(v => v.id == value);
       if (value == before || at < 0) return;
-      return teach(id, html`<span>${kbd(keys(id))} goes to your last tab${at < 9 ? [', ', kbd(pretty(`mod+${at + 1}`, mac)), ' to this one'] : ''}</span>`);
+      return teach(
+        id,
+        html`<span>${kbd(keys(id))} goes to your last tab${at < 9 ? [', ', kbd(pretty(`mod+${at + 1}`, mac)), ' to this one'] : ''}</span>`
+      );
     }
     if (id == 'tabs-remove-current' && value != before) return;
-    if (shortcuts.some(s => s.id == id && s.keys.length)) teach(id, html`<span>${kbd(keys(id))} does the same</span>`);
+    if (shortcuts.some(s => s.id == id && s.keys.length))
+      teach(id, html`<span>${kbd(keys(id))} does the same</span>`);
   });
 
-  emitter.on('edge', () => teach('tabs-switch', html`<span>${kbd(keys('tabs-switch'))} switches tabs, ${kbd(keys('tabs-keep'))} keeps them here</span>`));
+  emitter.on('edge', () =>
+    teach(
+      'tabs-switch',
+      html`<span>${kbd(keys('tabs-switch'))} switches tabs, ${kbd(keys('tabs-keep'))} keeps them here</span>`
+    )
+  );
 
   /*
     Once, for people who knew Cargo with its tabs on screen
@@ -82,22 +120,66 @@ module.exports = (emitter, state) => {
     store.set('moved', true);
     if (!old || !state.settings.tabsAway) return;
     const side = state.settings.sidebar ? 'left' : 'top';
-    tip(html`<div><b>Your tabs made room for the page</b>
+    tip(
+      html`<div><b>Your tabs made room for the page</b>
       <p>Point at the ${side} edge of the window to see them.</p>
       <p>${kbd(keys('tabs-switch'))} last tab, ${kbd(keys('address-focus'))} find one, ${kbd(keys('tabs-keep'))} keep them on screen</p></div>`,
-    { time: 0, actions: [['Keep on screen', () => state.set('tabsAway', false)], ['Got it', () => {}]] });
+      {
+        time: 0,
+        actions: [
+          ['Keep on screen', () => state.set('tabsAway', false)],
+          ['Got it', () => {}]
+        ]
+      }
+    );
   });
 
   /*
     All of them, while you hold the key
   */
   const SHEET = [
-    ['Go', ['address-focus', 'webview-back', 'webview-forward', 'webview-reload', 'find-open', 'url-copy', 'bookmark-toggle']],
-    ['Tabs', ['tabs-create', 'tabs-remove-current', 'tabs-reopen', 'tabs-switch', 'split-add', 'tabs-keep', 'sidebar-toggle']],
-    ['Cargo', ['chat-toggle', 'history-toggle', 'downloads-toggle', 'extensions-toggle', 'settings-toggle', 'focus-toggle', 'menu-toggle']]
+    [
+      'Go',
+      [
+        'address-focus',
+        'webview-back',
+        'webview-forward',
+        'webview-reload',
+        'find-open',
+        'url-copy',
+        'bookmark-toggle'
+      ]
+    ],
+    [
+      'Tabs',
+      [
+        'tabs-create',
+        'tabs-remove-current',
+        'tabs-reopen',
+        'tabs-switch',
+        'split-add',
+        'tabs-keep',
+        'sidebar-toggle'
+      ]
+    ],
+    [
+      'Cargo',
+      [
+        'chat-toggle',
+        'history-toggle',
+        'downloads-toggle',
+        'extensions-toggle',
+        'settings-toggle',
+        'focus-toggle',
+        'menu-toggle'
+      ]
+    ]
   ];
   let sheet = null;
-  const hide = () => { if (sheet) sheet.remove(); sheet = null; };
+  const hide = () => {
+    if (sheet) sheet.remove();
+    sheet = null;
+  };
   emitter.on('keys-hide', hide);
   window.addEventListener('mousedown', hide, true);
   emitter.on('keys-show', () => {

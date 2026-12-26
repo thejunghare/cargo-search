@@ -2,11 +2,29 @@
 // chat completions format that most of them, and most local apps, understand.
 const providers = {
   claude: { name: 'Claude', keys: 'https://platform.claude.com/settings/keys' },
-  openai: { name: 'OpenAI', base: 'https://api.openai.com/v1', keys: 'https://platform.openai.com/api-keys', pdf: true },
-  google: { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keys: 'https://aistudio.google.com/apikey' },
-  openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keys: 'https://openrouter.ai/keys', pdf: true },
+  openai: {
+    name: 'OpenAI',
+    base: 'https://api.openai.com/v1',
+    keys: 'https://platform.openai.com/api-keys',
+    pdf: true
+  },
+  google: {
+    name: 'Gemini',
+    base: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    keys: 'https://aistudio.google.com/apikey'
+  },
+  openrouter: {
+    name: 'OpenRouter',
+    base: 'https://openrouter.ai/api/v1',
+    keys: 'https://openrouter.ai/keys',
+    pdf: true
+  },
   groq: { name: 'Groq', base: 'https://api.groq.com/openai/v1', keys: 'https://console.groq.com/keys' },
-  mistral: { name: 'Mistral', base: 'https://api.mistral.ai/v1', keys: 'https://console.mistral.ai/api-keys' },
+  mistral: {
+    name: 'Mistral',
+    base: 'https://api.mistral.ai/v1',
+    keys: 'https://console.mistral.ai/api-keys'
+  },
   ollama: { name: 'Ollama', base: 'http://localhost:11434/v1', local: true },
   custom: { name: 'Custom', custom: true, local: true }
 };
@@ -15,7 +33,11 @@ const providers = {
 const address = (id, custom) => {
   const text = providers[id].custom ? String(custom || '').trim() : providers[id].base;
   let url;
-  try { url = new URL(text); } catch (err) { return null; }
+  try {
+    url = new URL(text);
+  } catch (err) {
+    return null;
+  }
   const here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname);
   return url.protocol == 'https:' || (url.protocol == 'http:' && here) ? url.href.replace(/\/+$/, '') : null;
 };
