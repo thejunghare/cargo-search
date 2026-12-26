@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, shell } = require('electron');
+const pdf = require('./local-pdf');
 
 const items = new Map();
 let next = 0;
@@ -21,7 +22,12 @@ module.exports = ses => {
     const id = ++next;
     const file = free(item.getFilename());
     const host = contents && (contents.hostWebContents || contents);
-    const entry = { item, file, state: 'progressing' };
+    const entry = {
+      item,
+      file,
+      state: 'progressing',
+      pdf: item.getMimeType() == 'application/pdf' || /\.pdf$/i.test(item.getFilename())
+    };
     items.set(id, entry);
     item.setSavePath(file);
 
@@ -35,7 +41,8 @@ module.exports = ses => {
           name: path.basename(file),
           state: entry.state,
           received: item.getReceivedBytes(),
-          total: item.getTotalBytes()
+          total: item.getTotalBytes(),
+          pdf: entry.pdf
         });
       }
     };
@@ -61,4 +68,8 @@ module.exports.cancel = id => {
 module.exports.show = id => {
   const e = items.get(id);
   if (e && e.state == 'completed') shell.showItemInFolder(e.file);
+};
+module.exports.pdf = id => {
+  const e = items.get(id);
+  return e && e.state == 'completed' && e.pdf ? pdf.copy(e.file) : null;
 };

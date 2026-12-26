@@ -88,6 +88,7 @@ module.exports = (emitter, state) => {
         entry('site-toggle'),
         entry('page-print'),
         { label: 'Save as PDF', run: () => emitter.emit('page-pdf') },
+        { label: 'Open PDF…', run: () => emitter.emit('pdf-open') },
         ...(mac ? [{ label: 'Open in Safari', run: () => emitter.emit('safari') }] : []),
         '-',
         entry('bookmark-toggle'),

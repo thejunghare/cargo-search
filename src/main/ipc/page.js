@@ -5,10 +5,14 @@ const { find, allowed, forget } = require('../guests');
 const privacy = require('../privacy');
 const engine = require('../engine');
 const icon = require('../icons');
+const pdf = require('../local-pdf');
+const { BrowserWindow } = require('electron');
 
 module.exports = bus => {
   bus.on('download-cancel', (ev, id) => downloads.cancel(id));
   bus.on('download-show', (ev, id) => downloads.show(id));
+  bus.handle('download-pdf', (ev, id) => downloads.pdf(id));
+  bus.handle('pdf-open', ev => pdf.choose(BrowserWindow.fromWebContents(ev.sender)));
 
   bus.handle('page-pdf', (ev, id, title) => {
     const contents = find(id, ev.sender);

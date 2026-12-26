@@ -36,6 +36,11 @@ const site = async () => {
         )
       );
     }
+    if (url.pathname == '/download.pdf') {
+      res.setHeader('content-type', 'application/pdf');
+      res.setHeader('content-disposition', 'attachment; filename="ticket.pdf"');
+      return res.end('%PDF-1.4\n%%EOF\n');
+    }
     res.setHeader('content-type', 'text/html; charset=utf-8');
     if (url.pathname == '/form') {
       return res.end(`<!doctype html><title>Tickets</title><body><h1>Tickets</h1><p>Where to?</p>

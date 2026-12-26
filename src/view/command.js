@@ -18,6 +18,7 @@ module.exports = (emitter, state) => {
       .map(s => ({ title: s.label, url: '', id: s.id, key: pretty(s.keys[0], mac) }))
       .concat(
         { title: 'Save as PDF', url: '', id: 'page-pdf' },
+        { title: 'Open PDF…', url: '', id: 'pdf-open' },
         { title: 'Export tabs as Markdown', url: '', id: 'tabs-export' }
       );
 

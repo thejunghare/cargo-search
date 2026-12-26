@@ -8,6 +8,7 @@ const extensions = require('./extensions');
 const develop = require('./develop');
 const privacy = require('./privacy');
 const passkey = require('./passkey');
+const { isLocalPDF } = require('./local-pdf');
 
 // Websites see Chromium's main version, and Cargo's name after it, where Edge and
 // Opera have theirs. Google shows a page from years ago to a browser that names
@@ -20,7 +21,7 @@ const plain = agent =>
 app.userAgentFallback = plain(app.userAgentFallback);
 
 const web = url => /^https?:/i.test(url);
-const allowed = url => web(url) || url == 'about:blank';
+const allowed = url => web(url) || isLocalPDF(url) || url == 'about:blank';
 
 const hostname = url => {
   try {

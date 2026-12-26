@@ -68,6 +68,17 @@ module.exports = (emitter, state, tabs) => {
     });
   };
 
+  const openPDF = ({ url, title }) => {
+    if (!/^file:/i.test(url)) return;
+    const at = state.current();
+    create(url, {
+      title: title || 'PDF document',
+      load: true,
+      after: at && !at.pinned ? at : null,
+      profile: at && at.profile
+    });
+  };
+
   const remove = (id, { quiet = false } = {}) => {
     const view = state.find(id);
     if (!view) return;
@@ -116,6 +127,15 @@ module.exports = (emitter, state, tabs) => {
     create(undefined, { after: state.current(), group: (state.current() || {}).group })
   );
   emitter.on('tabs-open', open);
+  emitter.on('tabs-open-pdf', openPDF);
+  emitter.on('pdf-open', async () => {
+    try {
+      const picked = await window.electronAPI.invoke('pdf-open');
+      if (picked) openPDF(picked);
+    } catch (err) {
+      emitter.emit('toast', { text: 'Could not open that PDF.' });
+    }
+  });
   emitter.on('webview-change', id => tabs.activate(id));
   emitter.on('webview-remove', id => remove(id));
 

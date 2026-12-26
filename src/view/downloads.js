@@ -34,6 +34,17 @@ module.exports = emitter => {
           row.appendChild(
             html`<button class="btn" onclick=${() => window.electronAPI.send('download-show', d.id)}>Show</button>`
           );
+        if (d.state == 'completed' && d.pdf)
+          row.appendChild(
+            html`<button class="btn" onclick=${async () => {
+              try {
+                const pdf = await window.electronAPI.invoke('download-pdf', d.id);
+                if (pdf) emitter.emit('tabs-open-pdf', pdf);
+              } catch (err) {
+                emitter.emit('toast', { text: 'Could not open this PDF.' });
+              }
+            }}>Open</button>`
+          );
         if (d.state == 'progressing') {
           row.appendChild(
             html`<button class="btn" onclick=${() => window.electronAPI.send('download-cancel', d.id)}>Cancel</button>`

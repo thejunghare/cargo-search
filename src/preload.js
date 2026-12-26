@@ -57,6 +57,8 @@ const validChannels = {
     'default-browser',
     'clear-data',
     'page-pdf',
+    'download-pdf',
+    'pdf-open',
     'export',
     'pick-files',
     'chat-list',
