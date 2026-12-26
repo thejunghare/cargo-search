@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { sleep } = require('../driver');
-const { start, mac, MOD } = require('./start');
+const { start, MOD } = require('./start');
 
 describe('browsing', { concurrency: 1, timeout: 300000 }, () => {
   describe('browsing', { concurrency: 1 }, () => {
@@ -50,75 +50,21 @@ describe('browsing', { concurrency: 1, timeout: 300000 }, () => {
       page.close();
     });
 
-    test('a passkey asks for your phone, and only for its own website', { skip: !mac }, async () => {
-      const old = await t.page('/one');
-      await old.eval(`location.href = 'http://localhost:${t.site.port}/one'; 1`);
-      old.close();
-      await t.ui.until(`document.querySelector('.urlbar .domain').textContent.includes('localhost')`);
+    test('websites see a plain Chromium, and the address opens in its own place', async () => {
       const page = await t.page('/one');
-      const shown = `document.querySelectorAll('.passkey').length`;
-      const ask = (more = '', o = '') =>
-        page.eval(
-          `window.out = null; navigator.credentials.get({ publicKey: { challenge: new Uint8Array(32)${o} }${more} }).then(() => { out = 'ok'; }, e => { out = e.name; }); 1`
-        );
-      assert.match(
-        await page.eval(`String(navigator.credentials.get)`),
-        /native code/,
-        'websites see nothing unusual'
+      const agent = await page.eval('navigator.userAgent');
+      assert.match(agent, /\(KHTML, like Gecko\) Chrome\/\d+\.0\.0\.0 Safari\/[\d.]+$/);
+      await t.ui.eval(`document.querySelector('.urlbar').click()`);
+      await t.ui.until(`document.querySelector('.command-layer .suggestions .title')`);
+      await sleep(250);
+      const [text, title, right, note, bar, box] = await t.ui.eval(
+        `['.command-input', '.suggestions .title', '.command-input', '.suggestions .note', '#titlebar .address', '.command-top'].map((s, i) => { const b = document.querySelector((i == 4 ? '' : '.command-layer ') + s).getBoundingClientRect(); return i == 0 || i == 1 ? b.left : i == 2 || i == 3 ? b.right : [b.left + b.width / 2, b.top + b.height / 2]; })`
       );
-      assert.equal(
-        await page.eval(`PublicKeyCredential.getClientCapabilities().then(c => c.hybridTransport)`),
-        true
-      );
-      await page.eval(`window.stop = new AbortController(); 1`);
-      await ask(`, mediation: 'conditional', signal: stop.signal`);
-      await sleep(150);
-      assert.equal(await t.ui.eval(shown), 0, 'quiet while a page only offers one');
-      await page.eval(`stop.abort(); 1`);
-
-      await ask();
-      await t.ui.until(`document.querySelector('.passkey .qr path')`);
-      assert.match(
-        await t.ui.eval(`document.querySelector('.passkey h1').textContent`),
-        /Sign in to localhost/
-      );
-      await t.ui.eval(`document.querySelector('.passkey [title=Close]').click()`);
-      await page.until(`window.out == 'NotAllowedError'`);
-      assert.equal(await t.ui.eval(shown), 0);
-
-      await page.eval(`window.stop = new AbortController(); 1`);
-      await ask(', signal: stop.signal');
-      await t.ui.until(`document.querySelector('.passkey')`);
-      await page.eval(`stop.abort(); 1`);
-      await page.until(`window.out == 'AbortError'`);
-      await t.ui.until(`!document.querySelector('.passkey')`);
-
-      await ask('', `, rpId: 'station.invalid'`);
-      await page.until(`window.out`, 'Chromium refuses it');
-      assert.equal(await page.eval(`out`), 'SecurityError');
-      assert.equal(await t.ui.eval(shown), 0, 'another website’s passkey is never asked for');
-      const belongs = (name, host) =>
-        t.app.inMain(
-          `process.getBuiltinModule('module').createRequire(electron.app.getAppPath() + '/x.js')('./src/main/passkey.js').belongs('${name}', '${host}')`
-        );
-      for (const [name, host, right] of [
-        ['google.com', 'accounts.google.com', true],
-        ['com', 'google.com', false],
-        ['co.uk', 'shop.co.uk', false],
-        ['github.io', 'me.github.io', false],
-        ['oogle.com', 'google.com', false],
-        ['google.com', 'google.com.evil.com', false],
-        ['0.0.1', '127.0.0.1', false]
-      ]) {
-        assert.equal(await belongs(name, host), right, `${name} for ${host}`);
-      }
-      assert.equal(
-        await t.ui.eval(
-          `electronAPI.invoke('safari', 'file:///etc/hosts').then(() => 'opened', () => 'refused')`
-        ),
-        'refused'
-      );
-      page.close();
+      assert.ok(Math.abs(text - title) < 1, `the text starts where the suggestions do: ${text}, ${title}`);
+      assert.ok(Math.abs(right - note) < 1, `and ends where they do: ${right}, ${note}`);
+      assert.ok(Math.hypot(bar[0] - box[0], bar[1] - box[1]) <= 12, `it lies on the address: ${bar}, ${box}`);
+      await t.key('Escape');
+      await t.ui.until(`!document.querySelector('.command-layer')`);
     });
 
     test('shortcuts work while a website has focus', async () => {

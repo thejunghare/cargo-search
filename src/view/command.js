@@ -120,7 +120,7 @@ module.exports = (emitter, state) => {
     const input = html`<input type="text" class="command-input" spellcheck="false" autocomplete="off" aria-label="Search, enter an address or ask" placeholder="Search, enter an address or ask">`;
     const list = html`<div class="suggestions" role="listbox"></div>`;
     const element = html`<div class="command">
-      <div class="command-top">${input}</div>${list}
+      <div class="command-top">${icon('search')}${input}</div>${list}
     </div>`;
 
     const mark = () =>
@@ -200,7 +200,23 @@ module.exports = (emitter, state) => {
       value: view && !view.page ? view.url : '',
       done: () => close({ focus: false })
     });
-    close = alert.layer(html`<div class="command-layer">${element}</div>`, { emitter });
+    // Right where the address is, and over the page when the toolbar is away.
+    const place = () => {
+      const stage = state.stage.getBoundingClientRect();
+      const bar = state.stage.querySelector('.address').getBoundingClientRect();
+      const width = Math.min(640, stage.width - 32);
+      Object.assign(element.style, {
+        width: `${width}px`,
+        left: `${stage.left + (stage.width - width) / 2}px`,
+        top: `${Math.max(8, stage.top + 8, bar.top + bar.height / 2 - 24)}px`
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    close = alert.layer(html`<div class="command-layer">${element}</div>`, {
+      emitter,
+      onClose: () => window.removeEventListener('resize', place)
+    });
     document.querySelector('.command-layer').addEventListener('mousedown', ev => {
       if (ev.target.className == 'command-layer') close();
     });

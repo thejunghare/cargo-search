@@ -36,6 +36,39 @@ module.exports = (emitter, state, kit) => {
     return box;
   };
 
+  // The ones Cargo keeps itself, see main/vault.js.
+  const passkeys = () => {
+    const box = html`<div></div>`;
+    const draw = async () => {
+      const all = await api.invoke('passkeys').catch(() => []);
+      if (!all.length) return box.replaceChildren();
+      box.replaceChildren(
+        html`<h2>Passkeys on this Mac</h2>`,
+        kit.card(
+          ...all.map(p => {
+            const button = kit.button(
+              'Delete',
+              async () => {
+                // Without it you may not get into your account, so ask once more.
+                if (button.textContent == 'Delete') return (button.textContent = 'Delete for good');
+                await api.invoke('passkeys', p.id);
+                draw();
+              },
+              `Delete the passkey for ${p.site}`
+            );
+            return kit.row(
+              p.site,
+              `${p.name || p.label}, since ${new Date(p.made).toLocaleDateString()}`,
+              button
+            );
+          })
+        )
+      );
+    };
+    draw();
+    return box;
+  };
+
   const privacySection = [
     'Privacy',
     'shield',
@@ -87,6 +120,7 @@ module.exports = (emitter, state, kit) => {
         kit.toggle('askGeolocation', 'Location', ''),
         kit.toggle('askNotifications', 'Notifications', '')
       ),
+      passkeys(),
       html`<h2>Clear when Cargo closes</h2>`,
       kit.card(
         kit.toggle('exitHistory', 'History', ''),

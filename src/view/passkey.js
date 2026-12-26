@@ -27,7 +27,7 @@ const WHY = {
 
 module.exports = (emitter, state) => {
   let shown = null;
-  const answer = what => window.electronAPI.send('passkey-answer', what);
+  const answer = (what, id) => window.electronAPI.send('passkey-answer', what, id);
 
   const show = ({ site, kind, tab }) => {
     const view =
@@ -46,9 +46,7 @@ module.exports = (emitter, state) => {
     const address = view && (view.outside || view.url);
     const safari = () => {
       answer('cancel');
-      window.electronAPI
-        .invoke('safari', address)
-        .catch(() => emitter.emit('toast', { text: 'Safari did not open.' }));
+      emitter.emit('safari');
     };
     const element = html`<div class="passkey" role="dialog" aria-label="Passkey">
       <button class="tool" title="Close" onclick=${() => answer('cancel')}>${icon('close')}</button>
@@ -56,7 +54,7 @@ module.exports = (emitter, state) => {
       ${code}${words}
       <footer>${again}<button class="btn" onclick=${() => answer('key')}>Use a security key</button>${address ? html`<button class="btn" onclick=${safari}>Open in Safari</button>` : ''}</footer>
     </div>`;
-    const mine = { code, words, again };
+    const mine = { code, words, again, kind };
     mine.close = alert.layer(element, {
       dim: true,
       emitter,
@@ -76,10 +74,28 @@ module.exports = (emitter, state) => {
       shown = null;
       return old && old.close();
     }
-    if (data.step == 'scan' && !shown) show(data);
+    if (['scan', 'mac'].includes(data.step) && !shown) show(data);
     if (!shown) return;
     const { code, words, again } = shown;
     again.hidden = data.step != 'failed';
+    if (data.step == 'mac') {
+      const make = shown.kind == 'create';
+      const own = make
+        ? [html`<button class="btn primary" onclick=${() => answer('mac')}>Save on this Mac</button>`]
+        : data.accounts.map(
+            a =>
+              html`<button class="btn primary" onclick=${() => answer('mac', a.id)}>${a.name || 'Sign in'}</button>`
+          );
+      code.replaceChildren(
+        html`<div class="here">${own}<button class="btn" onclick=${() => answer('again')}>Use your phone</button></div>`
+      );
+      own[0].focus();
+      words.textContent = data.failed
+        ? 'That did not work. Try again, or use your phone.'
+        : make
+          ? 'Cargo keeps it on this Mac, and asks for your fingerprint each time. It is not added to Apple’s Passwords app.'
+          : 'With the passkey on this Mac and your fingerprint.';
+    }
     if (data.step == 'scan') {
       code.replaceChildren(picture(data.code));
       words.textContent = WORDS.scan;

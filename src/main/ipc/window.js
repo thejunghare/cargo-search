@@ -8,6 +8,7 @@ const { app, nativeImage, dialog, nativeTheme, clipboard, screen, BrowserWindow 
 const window = require('../../window');
 const tray = require('../tray');
 const keys = require('../keys');
+const vault = require('../vault');
 const menu = require('../menu');
 const { customize } = require('../../utils/shortcuts');
 
@@ -59,6 +60,8 @@ module.exports = bus => {
       () => null
     );
   });
+
+  bus.handle('passkeys', (ev, gone) => (gone ? vault.remove(String(gone)) : vault.list()));
 
   // Apple lets Safari use the passkeys saved on a Mac, and not Cargo.
   bus.handle('safari', (ev, address) => {

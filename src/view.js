@@ -17,6 +17,7 @@ const parts = [
   require('./view/find'),
   require('./view/peek'),
   require('./view/passkey'),
+  require('./view/safari'),
   require('./view/switcher'),
   require('./view/command'),
   require('./view/menu'),

@@ -28,6 +28,7 @@ const validChannels = {
   invoke: [
     'pointer',
     'safari',
+    'passkeys',
     'account',
     'engine',
     'tab-picture',

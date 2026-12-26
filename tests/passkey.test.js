@@ -35,6 +35,8 @@ test(
       await ui.eval(
         `(() => { const i = document.querySelector('.pane.shown .command-input'); i.value = 'http://localhost:${web.port}/one'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()`
       );
+      // This Mac offers itself first when it can. Here it cannot.
+      await app.inMain(`electron.systemPreferences.canPromptTouchID = () => false; 1`);
       const page = await app.target(t => t.type == 'webview' && t.url.endsWith('/one'));
       await page.until(`document.readyState == 'complete'`);
 

@@ -23,9 +23,9 @@
 }
 .tabs-away.sidebar #tabs {
   inset: 0 auto 0 0;
-  width: 248px;
+  width: var(--side);
   height: auto;
-  transform: translateX(-248px);
+  transform: translateX(-100%);
 }
 .tabs-away.near-top:not(.sidebar) #tabs {
   visibility: visible;

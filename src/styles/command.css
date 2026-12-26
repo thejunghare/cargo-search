@@ -10,7 +10,12 @@
 .command-top {
   display: flex;
   align-items: center;
-  padding: 0 8px 0 16px;
+  gap: 12px;
+  padding: 0 20px; /* in line with the suggestions */
+}
+.command-top > .icon {
+  flex: none;
+  color: var(--soft);
 }
 .command-input {
   flex: 1;
@@ -74,16 +79,9 @@ textarea::placeholder {
 .command-layer {
   position: absolute;
   inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 14vh 24px 0;
 }
 .command-layer .command {
-  max-width: 600px;
+  position: absolute;
+  -webkit-app-region: no-drag;
   animation: rise 0.16s var(--ease);
-}
-/* Over the page, not over the window */
-body:has(#frame.sidebar:not(.tabs-away)) .command-layer {
-  padding-left: 272px;
 }

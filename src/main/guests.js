@@ -9,6 +9,12 @@ const develop = require('./develop');
 const privacy = require('./privacy');
 const passkey = require('./passkey');
 
+// Websites know Chromium, not Cargo or Electron. Google shows a page from years
+// ago to browsers it does not know. Like Chrome, it only tells the main version.
+const plain = agent =>
+  agent.replace(/(\(KHTML, like Gecko\)) .*?Chrome\/(\d+)[\d.]*.*? Safari/, '$1 Chrome/$2.0.0.0 Safari');
+app.userAgentFallback = plain(app.userAgentFallback);
+
 const web = url => /^https?:/i.test(url);
 const allowed = url => web(url) || url == 'about:blank';
 
@@ -138,7 +144,8 @@ const contextMenu = (contents, send) => (ev, p) => {
     line();
   }
   add('Inspect Element', () => send('inspect', contents.id, { x: p.x, y: p.y }));
-  Menu.buildFromTemplate(items).popup();
+  // With its frame, macOS adds AutoFill, which fills in from the Passwords app.
+  Menu.buildFromTemplate(items).popup(p.frame ? { frame: p.frame } : {});
 };
 
 const guest = contents => {

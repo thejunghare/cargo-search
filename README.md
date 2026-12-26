@@ -104,7 +104,7 @@ Claude starts `bridge/`, a small Rust program, which talks to Cargo over a socke
 - `src/main/extensions/`, `src/main/packages.js`: running extensions, and opening their packages
 - `src/main/claude/`, `src/main/reader.js`: the tools Claude has, and how it sees a page
 - `src/main/account.js`, `src/view/sync.js`, `src/utils/sync.js`: signing in, when to sync, and what changed where. `supabase/` is the backend
-- `src/main/passkey.js`, `src/main/phone.js`, `src/passkey.js`, `bridge/nearby.swift`: passkeys from a phone. `tests/phone` plays the phone
+- `src/main/passkey.js`, `src/main/ctap.js`, `src/main/vault.js`, `src/main/phone.js`, `src/passkey.js`, `bridge/nearby.swift`: passkeys, kept on this Mac or from a phone. `tests/phone` plays the phone
 - `src/main/privacy.js`, `src/utils/trackers.js`: what is blocked, and what counts as a tracker
 - `src/main/develop.js`, `src/main/overlays.js`: the inspector, device mode, and what is drawn on a page
 - `src/view/develop/`: the Develop menu and device mode in the interface
@@ -136,6 +136,12 @@ A folder with an `index.js` is one module in parts: the index runs them in order
 - **New look:** the page fills the window, the address is plain text until you point at it, and settings are lines instead of boxes.
 - **New icons:** the logo, the train and the icons are lit from above and have depth.
 - **Feat:** chat in a full tab, with `⌘J` or at `chat.cargo`. It is the same conversation as beside the page.
+- **Feat:** passkeys can stay on this Mac, behind Touch ID. Cargo keeps them itself, encrypted with a key from the keychain; the ones in Apple's Passwords app need a signed app that Apple approved. Settings → Privacy lists them.
+- **Feat:** right-click a field for the Mac's own AutoFill, which reads the Passwords app.
+- **Feat:** drag the edge of the sidebar to resize it, double-click it to reset.
+- **Feat:** Open in Safari, for films and series Cargo has no license to play.
+- **Fix:** Google and others show their current pages, because Cargo now says it is Chromium.
+- **Fix:** the address opens in its own place, in line with the suggestions.
 - **Feat:** chat can know who you are, what you do and what matters to you. Write it in Settings → Chat.
 - **Feat:** to-dos inside chat (`⌘⇧O`). Chat sees them and can write new ones, and each leads back to its conversation.
 - **Fix:** the buttons under a chat message no longer cover its last line.

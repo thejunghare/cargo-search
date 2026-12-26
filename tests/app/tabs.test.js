@@ -91,9 +91,13 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
       []
     );
 
-    // From the top edge to another tab, with only the pointer.
-    await move(500, 3);
-    await ui.until(at('.tab:not(.active)'));
+    // From the top edge to another tab, with only the pointer. A hand never holds
+    // it still, and on Linux the real pointer can interrupt.
+    for (let i = 0; i < 100 && !(await ui.eval(at('.tab:not(.active)'))); i++) {
+      await move(500 + (i % 2), 3);
+      await sleep(100);
+    }
+    assert.ok(await ui.eval(at('.tab:not(.active)')));
     await ui.until(
       tip(mac ? '⌃⇥ switches tabs, ⌘\\ keeps them here' : 'Ctrl+Tab switches tabs, Ctrl+\\ keeps them here')
     );

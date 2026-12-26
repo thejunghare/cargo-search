@@ -5,7 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 if (window == window.top && window.isSecureContext && /^https?:$/.test(location.protocol)) {
   contextBridge.executeInMainWorld({
-    func: (ask, stop) => {
+    func: (ask, stop, here) => {
       const {
         CredentialsContainer,
         PublicKeyCredential,
@@ -45,6 +45,8 @@ if (window == window.top && window.isSecureContext && /^https?:$/.test(location.
       };
 
       const credential = (kind, o, a) => {
+        const ways = a.here ? ['internal'] : ['hybrid', 'internal'];
+        const place = a.here ? 'platform' : 'cross-platform';
         const json = { clientDataJSON: a.client, authenticatorData: a.data };
         const extra =
           kind == 'create' && o.extensions && o.extensions.credProps ? { credProps: { rk: true } } : {};
@@ -60,14 +62,14 @@ if (window == window.top && window.isSecureContext && /^https?:$/.test(location.
         } else {
           Object.assign(
             json,
-            { attestationObject: a.object, transports: ['hybrid', 'internal'], publicKeyAlgorithm: a.kind },
+            { attestationObject: a.object, transports: ways, publicKeyAlgorithm: a.kind },
             a.key ? { publicKey: a.key } : {}
           );
           response = make(AuthenticatorAttestationResponse, {
             clientDataJSON: bytes(a.client),
             attestationObject: bytes(a.object),
             getAuthenticatorData: () => bytes(a.data),
-            getTransports: () => ['hybrid', 'internal'],
+            getTransports: () => [...ways],
             getPublicKey: () => (a.key ? bytes(a.key) : null),
             getPublicKeyAlgorithm: () => a.kind
           });
@@ -76,14 +78,14 @@ if (window == window.top && window.isSecureContext && /^https?:$/.test(location.
           id: a.id,
           rawId: bytes(a.id),
           type: 'public-key',
-          authenticatorAttachment: 'cross-platform',
+          authenticatorAttachment: place,
           response,
           getClientExtensionResults: () => ({ ...extra }),
           toJSON: () => ({
             id: a.id,
             rawId: a.id,
             type: 'public-key',
-            authenticatorAttachment: 'cross-platform',
+            authenticatorAttachment: place,
             clientExtensionResults: { ...extra },
             response: json
           })
@@ -133,10 +135,22 @@ if (window == window.top && window.isSecureContext && /^https?:$/.test(location.
       if (PublicKeyCredential.getClientCapabilities) {
         PublicKeyCredential.getClientCapabilities = new Proxy(PublicKeyCredential.getClientCapabilities, {
           apply: (target, self, args) =>
-            Reflect.apply(target, self, args).then(all => ({ ...all, hybridTransport: true }))
+            Promise.all([Reflect.apply(target, self, args), here()]).then(([all, yes]) => ({
+              ...all,
+              hybridTransport: true,
+              ...(yes ? { passkeyPlatformAuthenticator: true, userVerifyingPlatformAuthenticator: true } : {})
+            }))
         });
       }
+      const can = 'isUserVerifyingPlatformAuthenticatorAvailable';
+      PublicKeyCredential[can] = new Proxy(PublicKeyCredential[can], {
+        apply: (target, self, args) => Reflect.apply(target, self, args).then(yes => yes || here())
+      });
     },
-    args: [(kind, wish) => ipcRenderer.invoke('passkey', kind, wish), () => ipcRenderer.send('passkey-stop')]
+    args: [
+      (kind, wish) => ipcRenderer.invoke('passkey', kind, wish),
+      () => ipcRenderer.send('passkey-stop'),
+      () => ipcRenderer.invoke('passkey-here')
+    ]
   });
 }
