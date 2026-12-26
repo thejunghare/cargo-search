@@ -67,9 +67,6 @@
     "appId": "com.cargo",
     "productName": "cargo",
     "asar": true,
-    "electronLanguages": [
-      "en-US"
-    ],
     "protocols": [
       {
         "name": "Web address",
@@ -100,6 +97,9 @@
     },
     "mac": {
       "icon": "./src/static/icon.icns",
+      "electronLanguages": [
+        "en-US"
+      ],
       "entitlements": "./build/entitlements.mac.plist",
       "entitlementsInherit": "./build/entitlements.mac.plist",
       "extraResources": [
