@@ -3,6 +3,8 @@ const html = require('xou');
 const setup = require('../chat/setup');
 const { recorder } = require('../custom');
 const { shortcuts } = require('../../utils/shortcuts');
+const store = require('../utils/store');
+const { QUESTIONS, about } = require('../chat/you');
 const { mac } = require('./kit');
 
 module.exports = (emitter, state, kit) => {
@@ -52,6 +54,17 @@ module.exports = (emitter, state, kit) => {
     ];
   };
 
+  const you = () =>
+    QUESTIONS.map(([id, label, hint]) => {
+      const field = html`<textarea class="field" rows="2" placeholder="${hint}" aria-label="${label}"></textarea>`;
+      field.value = about()[id] || '';
+      field.addEventListener('input', () => {
+        store.set('about-you', { ...about(), [id]: field.value });
+        emitter.emit('about-changed');
+      });
+      return html`<div class="setting wide"><span>${label}</span>${field}</div>`;
+    });
+
   const chatSection = [
     'Chat',
     'chat',
@@ -68,6 +81,16 @@ module.exports = (emitter, state, kit) => {
           'Search the web',
           'Claude can look things up while answering. Others cannot.'
         )
+      ),
+      html`<h2>About you</h2>`,
+      kit.card(
+        ...you(),
+        kit.toggle(
+          'chatAbout',
+          'Add this to chats',
+          'Sent to whoever answers, with the first message of a chat. Kept on this computer otherwise.'
+        ),
+        kit.toggle('chatTodos', 'Add your to-dos', 'So chat knows what is on your list.')
       )
     ]
   ];

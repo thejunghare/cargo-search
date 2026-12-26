@@ -3,10 +3,12 @@ const parts = [
   require('./panel'),
   require('./message'),
   require('./threads'),
+  require('./you'),
   require('./attach'),
   require('./send'),
   require('./composer'),
-  require('./list')
+  require('./list'),
+  require('./todos')
 ];
 
 module.exports = (emitter, state) => {

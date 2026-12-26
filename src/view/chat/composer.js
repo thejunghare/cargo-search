@@ -22,8 +22,9 @@ module.exports = (emitter, state, ui) => {
     grow();
   };
 
+  const icons = { quote: 'reply', about: 'user', todos: 'todo' };
   const chip = (a, remove) =>
-    html`<span class="chip ${a.auto ? 'auto' : ''}" title="${a.url || a.title}">${a.view ? state.favicon(a.view) : icon(a.kind == 'quote' ? 'reply' : 'clip')}<span>${a.title}</span><button title="Remove" onclick=${remove}>${icon('close')}</button></span>`;
+    html`<span class="chip ${a.auto ? 'auto' : ''}" title="${a.url || a.text || a.title}">${a.view ? state.favicon(a.view) : icon(icons[a.kind] || 'clip')}<span>${a.title}</span><button title="Remove" onclick=${remove}>${icon('close')}</button></span>`;
 
   const grow = () => {
     ui.input.style.height = 'auto';
@@ -34,6 +35,12 @@ module.exports = (emitter, state, ui) => {
     if (!ui.isOpen()) return;
     const auto = ui.page();
     ui.chips.replaceChildren(
+      ...ui.context(ui.above()).map(a =>
+        chip({ ...a, auto: true }, () => {
+          ui.without.add(a.kind);
+          drawComposer();
+        })
+      ),
       ...(auto
         ? [
             chip(auto, () => {
@@ -198,5 +205,5 @@ module.exports = (emitter, state, ui) => {
   };
   const pickFiles = async () => addFiles(await api.invoke('pick-files'));
 
-  Object.assign(ui, { aim, reply, reask, drawComposer, insert, attachView, pickFiles });
+  Object.assign(ui, { icons, aim, reply, reask, drawComposer, insert, attachView, pickFiles });
 };

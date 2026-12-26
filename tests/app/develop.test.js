@@ -100,6 +100,8 @@ describe('develop', { concurrency: 1, timeout: 300000 }, () => {
       );
     };
     await t.ui.until(`document.querySelector('.develop-button').hidden`);
+    // Some computers ask for less motion themselves.
+    const calm = await page.eval(`matchMedia('(prefers-reduced-motion: reduce)').matches`);
     await simulate('Reduced motion');
     await page.until(`matchMedia('(prefers-reduced-motion: reduce)').matches`);
     await simulate('Offline');
@@ -107,7 +109,7 @@ describe('develop', { concurrency: 1, timeout: 300000 }, () => {
     await t.ui.until(`!document.querySelector('.develop-button').hidden`, 'you see that the page pretends');
     await simulate('Back to normal');
     await page.until(
-      `!matchMedia('(prefers-reduced-motion: reduce)').matches && fetch('/x').then(() => true, () => false)`
+      `matchMedia('(prefers-reduced-motion: reduce)').matches == ${calm} && fetch('/x').then(() => true, () => false)`
     );
 
     await run('dev-rulers');

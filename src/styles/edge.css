@@ -1,5 +1,5 @@
-/* The tabs are away until you point at the edge they left through, see
-   view/edge.js. In focus mode the toolbar is too. */
+/* The tabs are away until you point at the top edge, see view/edge.js. In focus
+   mode the toolbar is too. A sidebar waits for its key. */
 #frame.tabs-away {
   grid-template: 0 minmax(0, 1fr) / minmax(0, 1fr) auto;
 }
@@ -25,13 +25,9 @@
   inset: 0 auto 0 0;
   width: 248px;
   height: auto;
-  padding-top: calc(var(--bar) + 4px) !important;
-  border-radius: 0 14px 14px 0;
-  box-shadow: var(--float);
   transform: translateX(-248px);
 }
-.tabs-away.near-top:not(.sidebar) #tabs,
-.tabs-away.near-left #tabs {
+.tabs-away.near-top:not(.sidebar) #tabs {
   visibility: visible;
   transform: none;
   transition: transform 0.18s var(--ease);
@@ -91,16 +87,11 @@
   z-index: 32;
   -webkit-app-region: no-drag;
 }
-.tabs-away:not(.sidebar) .edge.top,
-.focus-mode .edge.top {
+.tabs-away:not(.sidebar) .edge,
+.focus-mode .edge {
   display: block;
   inset: 0 0 auto;
   height: 8px;
-}
-.tabs-away.sidebar .edge.left {
-  display: block;
-  inset: var(--bar) auto 0 0;
-  width: 8px;
 }
 
 /* There is nothing to reload on a new tab */

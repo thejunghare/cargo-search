@@ -76,7 +76,10 @@ const render = (source, { open = () => {}, copy = () => {} } = {}) => {
       }
       if (m[1].length > indent && node.lastChild) node.lastChild.append(list(m[1].length));
       else {
-        node.append(el('li', '', inline(m[3], open)));
+        const task = /^\[([ xX])\] (.*)$/.exec(m[3]);
+        node.append(
+          el('li', task ? `task ${task[1] == ' ' ? '' : 'done'}` : '', inline(task ? task[2] : m[3], open))
+        );
         i++;
       }
     }

@@ -88,17 +88,22 @@ module.exports = bus => {
       if (queue.length && !ev.sender.isDestroyed()) ev.sender.send('chat-event', id, queue);
       queue = [];
     };
-    const emit = event => {
-      const last = queue[queue.length - 1];
+    const put = (list, event) => {
+      const last = list[list.length - 1];
       if (last && last.type == event.type && event.type != 'status') last.text += event.text;
-      else queue.push(event);
+      else list.push({ ...event });
+    };
+    const all = [];
+    const emit = event => {
+      put(queue, event);
+      put(all, event);
       if (!timer) timer = setTimeout(flush, 16);
     };
 
     try {
       // Loaded on first use, so it costs nothing at startup.
       const answer = provider == 'claude' ? require('../../build/ai.js') : require('../completions');
-      return await answer({
+      const result = await answer({
         provider,
         model,
         base,
@@ -108,6 +113,8 @@ module.exports = bus => {
         signal: abort.signal,
         emit
       });
+      // The end can overtake the last pieces, so it brings everything again.
+      return { ...result, all };
     } finally {
       clearTimeout(timer);
       flush();

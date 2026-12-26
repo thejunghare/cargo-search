@@ -34,14 +34,31 @@ module.exports = (emitter, state) => {
   };
   apply();
   emitter.on('settings-changed', apply);
+  // Whoever asks for a sidebar wants to see it. The tabs on top go back to
+  // where they were afterwards.
+  let side = state.settings.sidebar;
+  let wasAway = false;
+  emitter.on('settings-changed', () => {
+    const { sidebar, tabsAway } = state.settings;
+    if (sidebar == side) return;
+    side = sidebar;
+    if (sidebar) {
+      wasAway = tabsAway;
+      if (tabsAway) state.set('tabsAway', false);
+    } else if (wasAway) state.set('tabsAway', true);
+  });
   emitter.on('sidebar-toggle', () => state.set('sidebar', !state.settings.sidebar));
-  emitter.on('tabs-keep', () => state.set('tabsAway', !state.settings.tabsAway));
+  emitter.on('tabs-keep', () => {
+    const { focus, tabsAway } = state.settings;
+    if (focus) state.set('focus', false);
+    state.set('tabsAway', !focus && !tabsAway);
+  });
   emitter.on('bookmarks-bar', () => state.set('bookmarksBar', !state.settings.bookmarksBar));
   emitter.on('focus-toggle', () => {
     state.set('focus', !state.settings.focus);
     if (state.settings.focus)
       emitter.emit('toast', {
-        text: `Point at the edges to see tabs and toolbar. ${mac ? '⌘S' : 'Ctrl+S'} brings them back.`
+        text: `Point at the top edge to see the toolbar. ${mac ? '⌘S' : 'Ctrl+S'} brings them back.`
       });
   });
 };

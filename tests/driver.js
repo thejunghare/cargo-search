@@ -79,7 +79,10 @@ class Target {
     for (;;) {
       const value = await this.eval(expression).catch(() => false);
       if (value) return value;
-      if (Date.now() > end) throw new Error(`Timed out waiting for: ${label}`);
+      if (Date.now() > end) {
+        const seen = await this.eval('document.body.innerText.slice(-600)').catch(err => err.message);
+        throw new Error(`Timed out waiting for: ${label}\nOn screen: ${seen}`);
+      }
       await sleep(25);
     }
   }

@@ -9,9 +9,9 @@ module.exports = (emitter, state, ui) => {
     All chats
   */
   const toggleList = async () => {
-    ui.listing = !ui.listing;
-    ui.element.classList.toggle('listing', ui.listing);
-    if (!ui.listing) return ui.draw();
+    ui.listing = ui.listing ? false : 'chats';
+    ui.element.classList.toggle('listing', Boolean(ui.listing));
+    if (!ui.listing) return show();
     ui.draw();
     const search = html`<input type="text" class="field" placeholder="Search chats" aria-label="Search chats">`;
     const list = html`<div class="chat-list"></div>`;
@@ -66,11 +66,14 @@ module.exports = (emitter, state, ui) => {
     ui.target = null;
     ui.attached = [];
     ui.dismissed = null;
+    ui.without.clear();
   };
   const openChat = async chatId => {
     const busy = [...ui.running.values()].find(r => r.chat.id == chatId);
     if (ui.chat.id != chatId) {
-      ui.chat = busy ? busy.chat : await api.invoke('chat-load', chatId);
+      const chat = busy ? busy.chat : await api.invoke('chat-load', chatId).catch(() => null);
+      if (!chat) return emitter.emit('toast', { text: 'This chat was deleted.' });
+      ui.chat = chat;
       if (!busy)
         for (const n of Object.values(ui.chat.nodes))
           if (n.status == 'writing' || n.status == 'queued') n.status = 'stopped';
@@ -132,5 +135,5 @@ module.exports = (emitter, state, ui) => {
     }
   });
 
-  Object.assign(ui, { toggleList });
+  Object.assign(ui, { toggleList, openChat, show });
 };

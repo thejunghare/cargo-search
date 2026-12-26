@@ -119,10 +119,9 @@ module.exports = (emitter, state) => {
     if (store.role != 'main' || store.get('moved', false)) return;
     store.set('moved', true);
     if (!old || !state.settings.tabsAway) return;
-    const side = state.settings.sidebar ? 'left' : 'top';
     tip(
       html`<div><b>Your tabs made room for the page</b>
-      <p>Point at the ${side} edge of the window to see them.</p>
+      <p>${state.settings.sidebar ? [kbd(keys('tabs-keep')), ' opens and closes the sidebar.'] : 'Point at the top edge of the window to see them.'}</p>
       <p>${kbd(keys('tabs-switch'))} last tab, ${kbd(keys('address-focus'))} find one, ${kbd(keys('tabs-keep'))} keep them on screen</p></div>`,
       {
         time: 0,

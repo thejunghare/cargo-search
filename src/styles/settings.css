@@ -196,3 +196,14 @@
 .settings-page nav [aria-current] .icon {
   background: linear-gradient(#dc3b51, #a81229);
 }
+
+.setting.wide {
+  display: block;
+}
+.setting.wide .field.field {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin-top: 8px;
+  resize: vertical;
+}

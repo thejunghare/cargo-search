@@ -4,6 +4,7 @@ const icon = require('../icons');
 const store = require('../utils/store');
 const tree = require('./tree');
 const { api } = require('./panel');
+const { about } = require('./you');
 
 module.exports = (emitter, state, ui) => {
   /*
@@ -61,12 +62,14 @@ module.exports = (emitter, state, ui) => {
     const stick = near();
     const top = ui.messages.scrollTop;
     ui.live.clear();
-    ui.title.firstChild.textContent = ui.listing ? 'All chats' : ui.chat.title || 'New chat';
+    ui.title.firstChild.textContent =
+      ui.listing == 'todos' ? 'To-dos' : ui.listing ? 'All chats' : ui.chat.title || 'New chat';
     if (ui.listing) return;
     if (!ui.chat.order.length) {
+      const texts = Object.values(about()).filter(text => text.trim());
       ui.messages
         .replaceChildren(html`<div class="chat-empty"><h2>${ui.page() ? 'Ask about this page' : 'Ask anything'}</h2>
-        <p>Type @ to add other tabs. Reply to any message to branch off onto a line of its own.</p></div>`);
+        <p>Type @ to add other tabs. Reply to any message to branch off onto a line of its own.</p>${texts.length ? '' : html`<button class="btn" onclick=${() => emitter.emit('settings-toggle', 'chat')}>Tell chat about you</button>`}</div>`);
       return;
     }
     ui.messages.replaceChildren(...line(null));

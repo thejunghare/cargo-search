@@ -55,7 +55,11 @@ module.exports = (emitter, state, kit) => {
     'tab',
     () => [
       kit.card(
-        kit.toggle('tabsAway', 'Hide tabs', 'Point at the edge of the window to see them.'),
+        kit.toggle(
+          'tabsAway',
+          'Hide tabs',
+          `${mac ? '⌘\\' : 'Ctrl+\\'} shows and hides them. Tabs on top also appear while you point at the top edge.`
+        ),
         kit.toggle('grouped', 'Keep links in their group', 'New tabs opened from a grouped tab join it.'),
         kit.toggle('tabCards', 'Preview tabs', 'Shows a small picture while you point at a tab.'),
         kit.toggle('autoPip', 'Pop out videos', 'A playing video stays on screen when you switch tabs.'),

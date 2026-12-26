@@ -8,10 +8,7 @@ module.exports = (emitter, state, ui) => {
   /*
     Sending
   */
-  api.receive('chat-event', (nodeId, events) => {
-    const found = running.get(nodeId);
-    if (!found) return;
-    const { node } = found;
+  const write = (node, events) => {
     for (const event of events) {
       if (event.type == 'text') {
         node.text += event.text;
@@ -24,7 +21,12 @@ module.exports = (emitter, state, ui) => {
         if (node.text && !node.text.endsWith('\n\n')) node.text += '\n\n';
       }
     }
-    ui.refresh(node);
+  };
+  api.receive('chat-event', (nodeId, events) => {
+    const found = running.get(nodeId);
+    if (!found) return;
+    write(found.node, events);
+    ui.refresh(found.node);
   });
 
   const running = new Map();
@@ -61,6 +63,10 @@ module.exports = (emitter, state, ui) => {
       result = { error: { code: 'app', message: err.message } };
     }
     running.delete(node.id);
+    if (result.all) {
+      Object.assign(node, { text: '', thinking: '' });
+      write(node, result.all);
+    }
     delete node.note;
     node.text = node.text.trim();
 
@@ -93,7 +99,8 @@ module.exports = (emitter, state, ui) => {
   const submit = async (value = ui.input.value) => {
     const said = value.trim();
     const auto = ui.page();
-    const list = auto ? [auto, ...ui.attached] : ui.attached;
+    const known = ui.context(ui.above());
+    const list = [...known, ...(auto ? [auto] : []), ...ui.attached];
     if (sending || (!said && !ui.attached.length)) {
       if (!said) stop();
       return;
@@ -134,11 +141,17 @@ module.exports = (emitter, state, ui) => {
         role: 'user',
         text,
         content,
+        ...(known.length ? { context: Object.fromEntries(known.map(k => [k.kind, k.is])) } : {}),
         skill: skill ? skill.skill.name : null,
         attachments: list.map(({ kind, title: name, url, cut }) => ({ kind, title: name, url, cut }))
       });
       if (!ui.chat.title)
-        ui.chat.title = (text || (skill && `/${skill.skill.name}`) || (list[0] && list[0].title) || 'Chat')
+        ui.chat.title = (
+          text ||
+          (skill && `/${skill.skill.name}`) ||
+          (list[known.length] && list[known.length].title) ||
+          'Chat'
+        )
           .replace(/\s+/g, ' ')
           .slice(0, 60);
       const waiting = parent && ['writing', 'queued'].includes(ui.chat.nodes[parent].status);

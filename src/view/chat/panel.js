@@ -13,7 +13,7 @@ module.exports = (emitter, state, ui) => {
   ui.target = null; // where the next message goes: null is the main line
   ui.attached = []; // { kind: 'tab' | 'file' | 'quote', title, url, view, file, text }
   ui.dismissed = null; // address of a page you removed from the message
-  ui.listing = false;
+  ui.listing = false; // or 'chats' or 'todos'
   const live = new Map(); // answers being written: node id -> element
 
   const messages = html`<div class="messages" role="log"></div>`;
@@ -27,6 +27,7 @@ module.exports = (emitter, state, ui) => {
   const element = html`<aside id="chat" aria-label="Chat">
     <div class="grip"></div>
     <header>${title}
+      <button class="tool" title="To-dos" onclick=${() => ui.toggleTodos()}>${icon('todo')}</button>
       <button class="tool" title="New chat" onclick=${() => emitter.emit('chat-new')}>${icon('plus')}</button>
       ${expand}
       <button class="tool" title="Close chat" onclick=${() => toggle(false)}>${icon('close')}</button>

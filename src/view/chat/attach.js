@@ -29,7 +29,8 @@ module.exports = (emitter, state, ui) => {
   const blocks = async list => {
     const out = [];
     for (const a of list) {
-      if (a.kind == 'tab') {
+      if (a.is !== undefined) out.push({ type: 'text', text: a.text });
+      else if (a.kind == 'tab') {
         const text = await extract(a.view);
         a.cut = text.length > LIMIT;
         out.push({
@@ -62,6 +63,12 @@ module.exports = (emitter, state, ui) => {
     return view && view.page == 'chat' ? state.find(view.from) : view;
   };
 
+  // The message the next one answers.
+  const above = () =>
+    ui.target && ui.target.parent !== undefined
+      ? ui.target.parent
+      : (tree.last(ui.chat, ui.target ? ui.target.thread : null) || {}).id;
+
   const page = () => {
     const view = beside();
     if (
@@ -75,14 +82,11 @@ module.exports = (emitter, state, ui) => {
       return null;
     if (ui.attached.some(a => a.view == view)) return null;
     // Once per branch is enough.
-    const from =
-      ui.target && ui.target.parent !== undefined
-        ? ui.target.parent
-        : (tree.last(ui.chat, ui.target ? ui.target.thread : null) || {}).id;
+    const from = above();
     if (from && tree.path(ui.chat, from).some(n => (n.attachments || []).some(a => a.url == view.url)))
       return null;
     return { kind: 'tab', title: view.title, url: view.url, view, auto: true };
   };
 
-  Object.assign(ui, { blocks, beside, page });
+  Object.assign(ui, { blocks, beside, above, page });
 };

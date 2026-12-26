@@ -7,7 +7,8 @@
   height: var(--bar);
   padding: 0 8px;
   transition: background 0.2s;
-  grid-template-columns: 1fr minmax(0, 640px) 1fr;
+  /* Leaves room for the window's buttons, on both sides, so the middle is the middle */
+  grid-template-columns: 1fr minmax(0, min(640px, 100% - 264px)) 1fr;
 }
 #titlebar .tool {
   height: 32px;

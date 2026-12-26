@@ -59,6 +59,8 @@ const DEFAULTS = {
   chatBase: '', // address of a custom provider
   chatPage: true, // attach the current page to a chat
   chatSearch: true, // let Claude search the web
+  chatAbout: true, // what you wrote about yourself goes along
+  chatTodos: true, // and so do your to-dos
   syncBookmarks: true,
   syncSettings: true,
   syncSkills: true, // kept in your account, once you have one

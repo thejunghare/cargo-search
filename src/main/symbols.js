@@ -48,6 +48,7 @@ const names = {
   'dev-cargo': 'tram',
   'chat-toggle': 'bubble.left',
   'chat-tab': 'macwindow',
+  'todos-toggle': 'checklist',
   'chat-new': 'square.and.pencil',
   'chat-focus': 'arrow.left.arrow.right',
   'tabs-switch': 'clock.arrow.circlepath',

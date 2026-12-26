@@ -27,7 +27,7 @@ The first start walks you through setup: bookmarks and history from another brow
 
 ### Almost no UI
 
-Your tabs are not on screen. Point at the top edge of the window to see them, or at the left edge if you keep them in a sidebar. `⌘\` keeps them there. The toolbar only has what warns you, tells you where you are, or cannot be reached another way. `⌘S` hides that too, except “Not secure”, the incognito sign and the sign that Claude is using Cargo.
+Your tabs are not on screen. `⌘\` shows and hides them, on top or in a sidebar. Tabs on top also appear while you point at the top edge of the window. The toolbar only has what warns you, tells you where you are, or cannot be reached another way. `⌘S` hides that too, except “Not secure”, the incognito sign and the sign that Claude is using Cargo.
 
 When you do something with the pointer that a key can do, a small card names the key. It stops after three times, or once you use the key. Hold `⌘` for a second to see the most useful ones. Settings → Shortcuts turns this off, and Settings → Look brings every button back.
 
@@ -85,6 +85,8 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 You can also paste an API key in Settings, where it is stored encrypted by your system. OpenAI, Gemini, OpenRouter, Groq, Mistral, Ollama and any other service that speaks the OpenAI format work too, each with its own key. Web search is only available with Claude. The text of the current page is sent along with your message unless you remove it. Chats are saved on your computer, never from incognito windows.
 
+In Settings → Chat you can write who you are, what you do and what matters to you. That and your to-dos (`⌘⇧O`) are sent with the first message of a chat, and again when they change. You see both above the message field and can remove them there, or turn them off in Settings. They are not synced.
+
 ### Extensions
 
 Open an extension in the Chrome Web Store or in Firefox Add-ons and choose **Add to Cargo** in the toolbar, or paste its address in Extensions (`⌘⇧X`). Cargo checks the signature or checksum, tells you what the extension can do, and asks first. Updates are looked for once a day.
@@ -134,8 +136,11 @@ A folder with an `index.js` is one module in parts: the index runs them in order
 - **New look:** the page fills the window, the address is plain text until you point at it, and settings are lines instead of boxes.
 - **New icons:** the logo, the train and the icons are lit from above and have depth.
 - **Feat:** chat in a full tab, with `⌘J` or at `chat.cargo`. It is the same conversation as beside the page.
+- **Feat:** chat can know who you are, what you do and what matters to you. Write it in Settings → Chat.
+- **Feat:** to-dos inside chat (`⌘⇧O`). Chat sees them and can write new ones, and each leads back to its conversation.
 - **Fix:** the buttons under a chat message no longer cover its last line.
 - **Fix:** a resting pointer no longer decides what Enter does in the address field.
+- **Change:** the sidebar opens and closes with `⌘\` only, no longer when you point at the edge.
 - **Change:** large files are split into folders of small ones, and a linter keeps it that way.
 
 # Daily Log: 25-12-26

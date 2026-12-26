@@ -104,14 +104,27 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
     await move(600, 400);
     await ui.until(away('#tabs'));
 
-    // The same for the sidebar, from the left.
+    // A sidebar is there once you ask for it, and then only listens to its key.
     await key('sidebar-toggle');
     await ui.until(`document.querySelector('#frame.sidebar')`);
+    await ui.until(at('.tab:not(.active)'));
+    await key('tabs-keep');
+    await ui.until(away('#tabs'));
     await move(3, 300);
+    await sleep(500);
+    assert.ok(await ui.eval(away('#tabs')), 'pointing at the edge does not open it');
+    await key('tabs-keep');
     await ui.until(at('.tab:not(.active)'));
     await click(...(await middle('.tab:not(.active)')));
     await ui.until(`document.querySelector('.tab.active .title').textContent == 'Station two'`);
     await move(600, 400);
+    await sleep(500);
+    assert.ok(await ui.eval(at('.tab.active')), 'it stays until the key is pressed again');
+    await key('focus-toggle');
+    await key('tabs-keep');
+    await ui.until(at('.tab.active'));
+    await ui.until(`!document.querySelector('#frame.focus-mode')`);
+    await key('tabs-keep');
     await ui.until(away('#tabs'));
 
     // Focus mode hides the toolbar too, but no warning.
@@ -287,6 +300,9 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
       app.inMain(
         `{ const win = electron.BrowserWindow.getAllWindows()[0]; new Promise(done => { win.once('${on ? 'enter' : 'leave'}-full-screen', () => done(1)); win.setFullScreen(${on}); }) }`
       );
+    // As narrow as on a small screen, where the window's buttons need their room.
+    await app.inMain(`electron.BrowserWindow.getAllWindows()[0].setContentSize(800, 560); 1`);
+    await ui.until('innerWidth == 800');
     await t.go(`${t.site.base}/one`, 'Station one');
     const before = await bar();
     const [, address] = JSON.parse(before);

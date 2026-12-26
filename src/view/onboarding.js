@@ -62,7 +62,7 @@ module.exports = (emitter, state) => {
         text:
           'Hold ' +
           (mac ? '⌘' : 'Ctrl') +
-          ' to see more. Your tabs wait behind the edge of the window: point at it to see them.',
+          ` to see more. ${mac ? '⌘\\' : 'Ctrl+\\'} shows and hides your tabs.`,
         next: 'Start browsing',
         body: () =>
           html`<ul>${key('mod+t', 'Search, open a website or ask')}${key('ctrl+tab', 'Go to your last tab')}${key('mod+e', 'Chat about the page')}${key('mod+s', 'Hide everything but the page')}${key('alt', 'Everything else')}</ul>`

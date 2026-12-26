@@ -34,7 +34,7 @@ module.exports = (emitter, state, ui) => {
       if (node.text || node.skill) box.appendChild(p);
       if (node.attachments && node.attachments.length) {
         box.appendChild(
-          html`<div class="attachments">${node.attachments.map(a => html`<span class="chip" title="${a.url || a.title}">${icon(a.kind == 'tab' ? 'globe' : a.kind == 'quote' ? 'reply' : 'clip')}<span>${a.title}${a.cut ? ' (start only)' : ''}</span></span>`)}</div>`
+          html`<div class="attachments">${node.attachments.map(a => html`<span class="chip" title="${a.url || a.title}">${icon(a.kind == 'tab' ? 'globe' : ui.icons[a.kind] || 'clip')}<span>${a.title}${a.cut ? ' (start only)' : ''}</span></span>`)}</div>`
         );
       }
       return box;
@@ -60,6 +60,7 @@ module.exports = (emitter, state, ui) => {
       box.appendChild(
         html`<div class="working">${node.status == 'queued' ? 'Waiting for the answer above' : node.note || 'Thinking'}</div>`
       );
+    if (node.status == 'done') box.append(ui.offer(node));
     if (node.status == 'stopped') box.appendChild(html`<div class="notice">Stopped</div>`);
     if (node.stop == 'refusal')
       box.appendChild(html`<div class="notice">${who(node)} declined to answer this.</div>`);

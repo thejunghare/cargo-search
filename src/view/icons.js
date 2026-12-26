@@ -40,6 +40,7 @@ const paths = {
   code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.500 5.500l-3 13"/>',
   rotate:
     '<rect x="8" y="8" width="11" height="11" rx="2.500"/><path d="M5 13a8 8 0 0 1 6-8M8.500 4L11 5 10 7.500"/>',
+  todo: '<path d="M4 7.500l1.500 1.500L8.500 6M4 16.500L5.500 18l3-3M12 7.500h8M12 16.500h8"/>',
   touch: '<circle cx="12" cy="12" r="2.500"/><circle cx="12" cy="12" r="7"/>',
   camera:
     '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M9 7l1-2h4l1 2"/><circle cx="12" cy="13" r="3"/>',

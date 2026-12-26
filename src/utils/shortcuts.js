@@ -29,7 +29,7 @@ const shortcuts = [
   { id: 'split-add', keys: ['ctrl+shift+='], label: 'Add split view', menu: 'View' },
   { id: 'focus-toggle', keys: ['mod+s'], label: 'Focus mode: hide all UI', menu: 'View' },
   { id: 'sidebar-toggle', keys: ['mod+shift+s'], label: 'Tabs in sidebar', menu: 'View' },
-  { id: 'tabs-keep', keys: ['mod+\\'], label: 'Keep tabs on screen', menu: 'View' },
+  { id: 'tabs-keep', keys: ['mod+\\'], label: 'Show or hide tabs', menu: 'View' },
   { id: 'bookmarks-bar', keys: ['mod+shift+b'], label: 'Show bookmarks bar', menu: 'View' },
   { id: 'theme-cycle', keys: ['mod+shift+l'], label: 'Switch light, dark, system', menu: 'View' },
   // The keys of Firefox Developer Edition, where they are free.
@@ -49,6 +49,7 @@ const shortcuts = [
   { id: 'dev-cargo', keys: [], label: 'Inspect Cargo itself', menu: 'Develop' },
   { id: 'chat-toggle', keys: ['mod+e'], label: 'Open chat', menu: 'Chat' },
   { id: 'chat-tab', keys: ['mod+j'], label: 'Chat in a full tab', menu: 'Chat' },
+  { id: 'todos-toggle', keys: ['mod+shift+o'], label: 'To-dos', menu: 'Chat' },
   { id: 'chat-new', keys: ['mod+shift+e'], label: 'New chat', menu: 'Chat' },
   { id: 'chat-focus', keys: ['ctrl+shift+e'], label: 'Move between page and chat', menu: 'Chat' },
   { id: 'tabs-switch', keys: ['ctrl+tab'], label: 'Recent tabs', menu: 'Tabs' },

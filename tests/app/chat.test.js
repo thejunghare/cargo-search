@@ -242,6 +242,75 @@ describe('chat', { concurrency: 1, timeout: 300000 }, () => {
     other.close();
   });
 
+  test('chat knows who you are and what you have to do, until you say otherwise', async () => {
+    const t = await start();
+    const blocks = () =>
+      t.ai.requests
+        .at(-1)
+        .body.messages.at(-1)
+        .content.map(b => b.text);
+    await t.settings('chat');
+    await t.type('.settings-page [aria-label="What you do"]', 'I drive <night> trains');
+    await t.key('Escape');
+    await t.click('.chat-button');
+
+    // The list
+    await t.click('#chat [title="To-dos"]');
+    for (const text of ['Buy a ticket', 'Pack']) {
+      await t.type('#chat [aria-label="Add a to-do"]', text);
+      await t.key('Enter');
+    }
+    await t.ui.until(`document.querySelectorAll('.todo').length == 2`);
+    await t.ui.eval(`document.querySelectorAll('.todo .check')[1].click()`);
+    await t.ui.until(`document.querySelector('.todo.done .todo-text').value == 'Pack'`);
+    await t.click('.chat-title');
+
+    // Both go along once, and again after a change.
+    await t.ui.until(`document.querySelectorAll('.composer .chip').length == 2`);
+    t.ai.state.reply = 'Two things:\n\n- [ ] Buy a ticket\n- [ ] Charge the phone';
+    await t.say('Plan my trip');
+    assert.deepEqual(blocks(), [
+      '<about_me>\nWhat you do: I drive &lt;night&gt; trains\n</about_me>',
+      '<todos>\n- [ ] Buy a ticket\n- [x] Pack\n</todos>',
+      'Plan my trip'
+    ]);
+    t.ai.state.reply = null;
+    await t.say('Again');
+    assert.deepEqual(blocks(), ['Again']);
+
+    // Only what is not on the list yet is offered.
+    assert.equal(
+      await t.ui.eval(`document.querySelectorAll('.answer').length`),
+      2,
+      'no answer is lost, however quick it is'
+    );
+    const offered = await t.ui.eval(
+      `(document.querySelector(".add-todos") || document.querySelector(".messages")).outerHTML`
+    );
+    assert.match(offered, /Add to to-dos/);
+    await t.click('.add-todos');
+    await t.say('Now');
+    assert.deepEqual(blocks(), [
+      '<todos>\n- [ ] Buy a ticket\n- [x] Pack\n- [ ] Charge the phone\n</todos>',
+      'Now'
+    ]);
+
+    // A to-do leads back to its chat.
+    await t.click('#chat [title="New chat"]');
+    await t.click('#chat [title="To-dos"]');
+    await t.click('.todo-chat');
+    await t.ui.until(`document.querySelectorAll('.message').length == 6`);
+
+    // Removed from a chat, it stays out of it.
+    await t.click('#chat [title="New chat"]');
+    await t.ui.until(`document.querySelectorAll('.composer .chip').length == 2`);
+    await t.click('.composer .chip button');
+    await t.say('Hi');
+    assert.equal(blocks().length, 2);
+    assert.match(blocks()[0], /^<todos>/);
+    await t.stop();
+  });
+
   test('without a key, chat asks for one', async () => {
     const t = await start({ noKey: true });
     await t.click('.chat-button');

@@ -1,5 +1,5 @@
-// The edges of the window. The tabs are away, and in focus mode the toolbar is
-// too. They slide in while you point at the edge they left through.
+// The top edge of the window. The tabs are away, and in focus mode the toolbar
+// is too. They slide in while you point at it. A sidebar only listens to its key.
 const html = require('xou');
 const alert = require('./alert');
 
@@ -8,23 +8,21 @@ const api = window.electronAPI;
 module.exports = (emitter, state) => {
   const { frame } = state;
   const q = s => frame.querySelector(s);
-  let shown = null; // 'top' or 'left'
+  let shown = false;
   let timer = null;
   let visit = 0; // each time something slides in
 
-  const parts = () =>
-    shown == 'left' ? [q('#tabs')] : state.settings.sidebar ? [q('#titlebar')] : [q('#tabs'), q('#titlebar')];
+  const parts = () => (state.settings.sidebar ? [q('#titlebar')] : [q('#tabs'), q('#titlebar')]);
   // The window's own buttons lie on top of the page, so they follow.
   let told = '';
   const draw = () => {
     const { focus, tabsAway } = state.settings;
     const away = focus || tabsAway;
-    if (!away) shown = null;
+    if (!away) shown = false;
     frame.classList.toggle('focus-mode', focus);
     frame.classList.toggle('tabs-away', away);
-    frame.classList.toggle('near-top', shown == 'top');
-    frame.classList.toggle('near-left', shown == 'left');
-    const buttons = { on: !focus || Boolean(shown), middle: state.settings.compact ? 18 : 22 };
+    frame.classList.toggle('near-top', shown);
+    const buttons = { on: !focus || shown, middle: state.settings.compact ? 18 : 22 };
     if (told == JSON.stringify(buttons)) return;
     told = JSON.stringify(buttons);
     api.send('window-buttons', buttons);
@@ -43,7 +41,7 @@ module.exports = (emitter, state) => {
     const at = await api.invoke('pointer').catch(() => null);
     if (!at || at.x < 0 || at.y < 0) return false;
     // Still at the edge, while they are on their way.
-    if (shown == 'left' ? at.x < 8 && at.y < innerHeight : at.y < 8 && at.x < innerWidth) return true;
+    if (at.y < 8 && at.x < innerWidth) return true;
     return parts().some(n => {
       const b = n.getBoundingClientRect();
       return at.x < b.right && at.x >= b.left - 8 && at.y < b.bottom && at.y >= b.top - 8;
@@ -54,28 +52,26 @@ module.exports = (emitter, state) => {
     const stay = await there();
     if (!shown || now != visit) return;
     if (!stay && missed) {
-      shown = null;
+      shown = false;
       return draw();
     }
     timer = setTimeout(watch, 200, !stay, now);
   };
 
-  for (const name of ['top', 'left']) {
-    const element = html`<div class="edge ${name}" aria-hidden="true"></div>`;
-    let waiting;
-    element.addEventListener('mouseenter', () => {
-      clearTimeout(waiting);
-      // Not when you are only passing by.
-      waiting = setTimeout(() => {
-        shown = name;
-        draw();
-        emitter.emit('edge', name);
-        watch(false, ++visit);
-      }, 70);
-    });
-    element.addEventListener('mouseleave', () => clearTimeout(waiting));
-    frame.appendChild(element);
-  }
+  const element = html`<div class="edge" aria-hidden="true"></div>`;
+  let waiting;
+  element.addEventListener('mouseenter', () => {
+    clearTimeout(waiting);
+    // Not when you are only passing by.
+    waiting = setTimeout(() => {
+      shown = true;
+      draw();
+      if (!state.settings.sidebar) emitter.emit('edge');
+      watch(false, ++visit);
+    }, 70);
+  });
+  element.addEventListener('mouseleave', () => clearTimeout(waiting));
+  frame.appendChild(element);
 
   api.receive('full-screen', full => frame.classList.toggle('full-screen', full));
   emitter.on('settings-changed', draw);
