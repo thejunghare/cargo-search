@@ -28,6 +28,14 @@ const site = async () => {
       res.setHeader('content-security-policy', "default-src 'none'");
       return res.end('{"name":"<b>not bold</b>","big":12345678901234567890,"list":[1,null,{"deep":true}]}');
     }
+    if (url.pathname == '/document.pdf') {
+      res.setHeader('content-type', 'application/pdf');
+      return res.end(
+        Buffer.from(
+          '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n'
+        )
+      );
+    }
     res.setHeader('content-type', 'text/html; charset=utf-8');
     if (url.pathname == '/form') {
       return res.end(`<!doctype html><title>Tickets</title><body><h1>Tickets</h1><p>Where to?</p>

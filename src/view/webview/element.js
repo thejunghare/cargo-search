@@ -56,6 +56,8 @@ module.exports = (emitter, state, tabs) => {
   const attach = (view, src = view.url) => {
     const webview = document.createElement('webview');
     webview.setAttribute('allowpopups', '');
+    // Enables Chromium's sandboxed built-in PDF viewer for PDF responses.
+    webview.setAttribute('plugins', '');
     if (store.incognito) webview.setAttribute('partition', partition);
     else if (view.profile != 'default') webview.setAttribute('partition', `persist:${view.profile}`);
     webview.setAttribute('src', src);
@@ -154,6 +156,15 @@ module.exports = (emitter, state, tabs) => {
     on('ipc-message', ev => {
       if (ev.channel == 'swipe') return emitter.emit('swipe', { ...ev.args[0], view });
       if (ev.channel == 'typed') view.typed = true;
+      if (ev.channel == 'link-drag') {
+        const link = ev.args[0] || {};
+        if (!link.url || !web(link.url)) return emitter.emit('link-drag');
+        return emitter.emit('link-drag', {
+          view,
+          url: link.url,
+          title: typeof link.title == 'string' ? link.title.slice(0, 500) : ''
+        });
+      }
       if (
         ev.channel == 'shortcut' &&
         ['webview-back', 'webview-forward', 'tabs-prev', 'tabs-next'].includes(ev.args[0])

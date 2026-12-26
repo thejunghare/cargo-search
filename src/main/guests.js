@@ -205,6 +205,9 @@ module.exports = () => {
       prefs.contextIsolation = true;
       prefs.sandbox = true;
       prefs.webSecurity = true;
+      // Chromium's built-in PDF reader is a plugin inside a guest webview.
+      // It stays sandboxed with the page and receives no Cargo privileges.
+      prefs.plugins = true;
       prefs.webviewTag = false;
       prefs.allowRunningInsecureContent = false;
     });

@@ -9,6 +9,44 @@ const typing = el => {
   return Boolean(el) && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName));
 };
 
+// A link lives inside an untrusted page, so identify it from the actual event
+// path and only report normal web addresses to the Cargo interface.
+const linkAt = ev => {
+  const anchor = ev
+    .composedPath()
+    .find(node => node && node.nodeType == 1 && node.tagName == 'A' && node.href);
+  return anchor && /^https?:/i.test(anchor.href) ? anchor : null;
+};
+
+// Shift-click is the quick way to look at a link without changing the tab.
+// Catch it here because a webview receives the click before Cargo's interface.
+window.addEventListener(
+  'click',
+  ev => {
+    if (!ev.isTrusted || ev.defaultPrevented || ev.button || !ev.shiftKey) return;
+    const link = linkAt(ev);
+    if (!link) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    ipcRenderer.sendToHost('peek', link.href);
+  },
+  { capture: true }
+);
+
+// Dragging a link across a webview boundary does not expose its data to Cargo's
+// renderer. Report the trusted drag here, then the sidebar can accept it.
+window.addEventListener(
+  'dragstart',
+  ev => {
+    if (!ev.isTrusted) return;
+    const link = linkAt(ev);
+    if (link)
+      ipcRenderer.sendToHost('link-drag', { url: link.href, title: link.textContent.trim() || link.href });
+  },
+  { capture: true }
+);
+window.addEventListener('dragend', () => ipcRenderer.sendToHost('link-drag'), { capture: true });
+
 window.addEventListener('keydown', ev => {
   if (!ev.isTrusted || ev.defaultPrevented || typing(document.activeElement)) return;
   if (!(mac ? ev.metaKey && !ev.ctrlKey : ev.ctrlKey && !ev.metaKey) || ev.altKey) return;

@@ -242,5 +242,16 @@ describe('browsing', { concurrency: 1, timeout: 300000 }, () => {
       await t.ui.until(`!document.querySelector('.peek')`);
       page.close();
     });
+
+    test('PDFs load in Chromium’s built-in reader', async () => {
+      await t.app.inMain(
+        `electron.BrowserWindow.getAllWindows()[0].webContents.send('open', { url: '${t.site.base}/document.pdf' }); 1`
+      );
+      await t.ui.until(`document.querySelector('.pane.shown webview').getURL().endsWith('/document.pdf')`);
+      assert.equal(
+        await t.ui.eval(`document.querySelector('.pane.shown webview').hasAttribute('plugins')`),
+        true
+      );
+    });
   });
 });
