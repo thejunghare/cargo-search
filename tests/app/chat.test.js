@@ -7,6 +7,7 @@ const path = require('path');
 const servers = require('../servers');
 const { sleep } = require('../driver');
 const { start } = require('./start');
+const chatPrompt = require('../../src/utils/chat-prompt');
 
 describe('chat', { concurrency: 1, timeout: 300000 }, () => {
   describe('chat', { concurrency: 1 }, () => {
@@ -32,6 +33,7 @@ describe('chat', { concurrency: 1, timeout: 300000 }, () => {
       const { body, headers } = t.ai.requests[0];
       assert.ok(headers['x-api-key'] == 'test-key' || headers.authorization == 'Bearer test-key');
       assert.equal(body.model, 'claude-opus-5-6');
+      assert.equal(body.system, chatPrompt({ search: true }));
       assert.match(body.messages[0].content[0].text, /leaves at 10:42 from platform 7/);
       assert.equal(await t.ui.eval(`document.querySelector('.answer strong').textContent`), 'When?');
       assert.equal(
@@ -226,6 +228,8 @@ describe('chat', { concurrency: 1, timeout: 300000 }, () => {
     const { body, headers } = other.requests.pop();
     assert.equal(headers.authorization, 'Bearer other-key');
     assert.equal(body.model, 'big-1');
+    assert.equal(body.messages[0].role, 'system');
+    assert.equal(body.messages[0].content, chatPrompt());
     assert.match(body.messages[1].content, /^<page[\s\S]*Hello$/);
     assert.equal(t.ai.requests.length, 0, 'nothing goes to Claude');
     const saved = fs.readFileSync(path.join(t.app.profile, 'chat-key-custom'));

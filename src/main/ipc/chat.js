@@ -101,20 +101,30 @@ module.exports = bus => {
     };
 
     try {
+      const key = await readKey(provider);
+      const compatibility = await require('../prompt-support')({
+        provider,
+        model,
+        base,
+        key,
+        messages,
+        search
+      });
+      if (compatibility.error) return { ...compatibility, all: [] };
       // Loaded on first use, so it costs nothing at startup.
       const answer = provider == 'claude' ? require('../../build/ai.js') : require('../completions');
       const result = await answer({
         provider,
         model,
         base,
-        key: await readKey(provider),
+        key,
         messages,
         search,
         signal: abort.signal,
         emit
       });
       // The end can overtake the last pieces, so it brings everything again.
-      return { ...result, all };
+      return { ...result, compatibility: compatibility.compatibility, all };
     } finally {
       clearTimeout(timer);
       flush();

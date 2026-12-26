@@ -22,7 +22,7 @@ module.exports = (emitter, state) => {
     frame.classList.toggle('focus-mode', focus);
     frame.classList.toggle('tabs-away', away);
     frame.classList.toggle('near-top', shown);
-    const buttons = { on: !focus || shown, middle: state.settings.compact ? 18 : 22 };
+    const buttons = { on: !focus || shown, middle: state.settings.compact ? 18 : 24 };
     if (told == JSON.stringify(buttons)) return;
     told = JSON.stringify(buttons);
     api.send('window-buttons', buttons);

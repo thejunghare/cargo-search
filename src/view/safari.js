@@ -8,9 +8,9 @@ const LOCKED =
 
 module.exports = (emitter, state) => {
   if (!mac) return;
-  emitter.on('safari', () => {
+  emitter.on('safari', address => {
     const view = state.current();
-    const address = view && (view.outside || (!view.page && view.url));
+    address = address || (view && (view.outside || (!view.page && view.url)));
     if (!address) return;
     window.electronAPI
       .invoke('safari', address)

@@ -9,10 +9,14 @@ const develop = require('./develop');
 const privacy = require('./privacy');
 const passkey = require('./passkey');
 
-// Websites know Chromium, not Cargo or Electron. Google shows a page from years
-// ago to browsers it does not know. Like Chrome, it only tells the main version.
+// Websites see Chromium's main version, and Cargo's name after it, where Edge and
+// Opera have theirs. Google shows a page from years ago to a browser that names
+// Electron, and refuses sign-in to one that claims to be Chrome and nothing else.
 const plain = agent =>
-  agent.replace(/(\(KHTML, like Gecko\)) .*?Chrome\/(\d+)[\d.]*.*? Safari/, '$1 Chrome/$2.0.0.0 Safari');
+  agent.replace(
+    /(\(KHTML, like Gecko\)) .*?Chrome\/(\d+)[\d.]*.*? (Safari\/[\d.]+).*/,
+    `$1 Chrome/$2.0.0.0 $3 Cargo/${require('../../package.json').version}`
+  );
 app.userAgentFallback = plain(app.userAgentFallback);
 
 const web = url => /^https?:/i.test(url);

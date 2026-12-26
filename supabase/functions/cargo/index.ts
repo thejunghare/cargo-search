@@ -163,8 +163,8 @@ const inside: Record<string, (v: Any, who: Who) => Promise<Any>> = {
     if (n > 20000 || size > 10 * 1024 * 1024) throw new No('full', 413);
     return null;
   }),
-  // Visits leave the account after two months.
-  tidy: (_, who) => as(who.id, tx => tx`delete from cargo.items where owner_id = ${who.id} and kind = 'visit' and changed_at < now() - interval '60 days'`).then(() => null),
+  // The sync client presents and retains history for the last 30 days.
+  tidy: (_, who) => as(who.id, tx => tx`delete from cargo.items where owner_id = ${who.id} and kind = 'visit' and changed_at < now() - interval '30 days'`).then(() => null),
   tabs: (v, who) => as(who.id, async tx => {
     await tx`insert into cargo.devices (owner_id, id, name, tabs) values (${who.id}, ${String(v.device)}, ${short(v.name, 80) || 'Computer'}, ${tx.json(v.tabs)})
       on conflict (owner_id, id) do update set name = excluded.name, tabs = excluded.tabs, changed_at = clock_timestamp()`;

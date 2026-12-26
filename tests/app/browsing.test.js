@@ -50,10 +50,11 @@ describe('browsing', { concurrency: 1, timeout: 300000 }, () => {
       page.close();
     });
 
-    test('websites see a plain Chromium, and the address opens in its own place', async () => {
+    test('websites see Chromium and Cargo but not Electron, and the address opens in its own place', async () => {
       const page = await t.page('/one');
       const agent = await page.eval('navigator.userAgent');
-      assert.match(agent, /\(KHTML, like Gecko\) Chrome\/\d+\.0\.0\.0 Safari\/[\d.]+$/);
+      // Google refuses sign-in to one that claims to be Chrome and nothing else.
+      assert.match(agent, /\(KHTML, like Gecko\) Chrome\/\d+\.0\.0\.0 Safari\/[\d.]+ Cargo\/[\w.-]+$/);
       await t.ui.eval(`document.querySelector('.urlbar').click()`);
       await t.ui.until(`document.querySelector('.command-layer .suggestions .title')`);
       await sleep(250);
@@ -121,7 +122,9 @@ describe('browsing', { concurrency: 1, timeout: 300000 }, () => {
     test('closed tabs come back', async () => {
       await t.ui.until(`document.querySelector('.tab.active .title').textContent == 'New Tab'`);
       const count = (await t.tabs()).length;
-      await t.ui.eval(`document.querySelectorAll('.tab')[0].querySelector('.close').click()`);
+      await t.ui.eval(
+        `([...document.querySelectorAll('.tab')].find(n => n.querySelector('.title').textContent == 'Station next')).querySelector('.close').click()`
+      );
       await t.ui.until(`document.querySelectorAll('.tab').length == ${count - 1}`);
       await t.menu('New tab');
       await t.type('.pane.shown .command-input', 'reopen closed');
@@ -160,7 +163,13 @@ describe('browsing', { concurrency: 1, timeout: 300000 }, () => {
       await t.tabMenu(i, 'Remove from group');
       await t.ui.until(`!document.querySelector('.tab-group')`);
       await t.tabMenu(i, 'Pin');
-      await t.ui.until(`document.querySelector('.pinned .tab')`);
+      await t.ui.until(
+        `document.querySelector('.pinned').hidden && !document.querySelector('.pinned .tab') && [...document.querySelectorAll('.tabs-bar .tab .title')].some(n => n.textContent == 'Station next')`
+      );
+      await t.menu('Tabs in sidebar');
+      await t.ui.until(`document.querySelector('.sidebar .pinned .tab')`);
+      await t.menu('Tabs in sidebar');
+      await t.ui.until(`document.querySelector('.pinned').hidden`);
       await t.click('#titlebar .star');
       await t.ui.until(`document.querySelector('#bookmarks button')`);
     });

@@ -8,9 +8,15 @@ module.exports = (emitter, state, tabs) => {
   */
   emitter.on('profile-switch', id => {
     if (id == state.profile || store.incognito) return;
-    const view = state.find(state.remembered[id]) || state.views.find(v => v.profile == id);
-    if (view) tabs.activate(view.id);
-    else tabs.create(undefined, { profile: id });
+    window.electronAPI
+      .invoke('extensions-ready', id)
+      .then(() => {
+        if (id == state.profile || store.incognito || !state.profiles().some(p => p.id == id)) return;
+        const view = state.find(state.remembered[id]) || state.views.find(v => v.profile == id);
+        if (view) tabs.activate(view.id);
+        else tabs.create(undefined, { profile: id });
+      })
+      .catch(() => emitter.emit('toast', { text: 'Could not open this profile.' }));
   });
   const cycle = by => () => {
     const list = state.profiles();

@@ -33,9 +33,10 @@ module.exports = (emitter, state, tabs) => {
       if (state.active != view.id) tabs.activate(view.id, { focus: false });
     });
 
-    // Links open right behind the tab they came from, new tabs at the end.
+    // Links open right behind their source; explicit new tabs start the list.
     const near = options.after || (options.split && at);
-    const index = near ? state.views.indexOf(near) + 1 : state.views.length;
+    const first = options.first ? state.views.findIndex(v => v.profile == view.profile && !v.pinned) : -1;
+    const index = near ? state.views.indexOf(near) + 1 : first >= 0 ? first : state.views.length;
     state.views.splice(index, 0, view);
     state.panes.appendChild(view.element);
     if (page) tabs.setPage(view, page.page, page);
@@ -110,7 +111,7 @@ module.exports = (emitter, state, tabs) => {
   /*
     Events
   */
-  emitter.on('tabs-create', src => create(typeof src == 'string' ? src : undefined));
+  emitter.on('tabs-create', src => create(typeof src == 'string' ? src : undefined, { first: true }));
   emitter.on('tabs-create-grouped', () =>
     create(undefined, { after: state.current(), group: (state.current() || {}).group })
   );
@@ -175,6 +176,11 @@ module.exports = (emitter, state, tabs) => {
   emitter.on('tabs-pin', id => {
     const view = state.find(id) || state.current();
     if (!view) return;
+    const limit = 8;
+    if (!view.pinned && state.shown().filter(tab => tab.pinned).length >= limit) {
+      emitter.emit('toast', { text: `You can pin up to ${limit} tabs in this profile.` });
+      return;
+    }
     view.pinned = !view.pinned;
     view.group = null;
     state.views.sort((a, b) => b.pinned - a.pinned);

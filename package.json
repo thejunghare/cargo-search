@@ -12,7 +12,7 @@
     "url": "http://tobihrbr.com"
   },
   "scripts": {
-    "test": "npm run lint && node --test tests/unit.test.js tests/tidy.test.js && npm run bundle && npm run test:app",
+    "test": "npm run lint && node --test tests/unit.test.js tests/tidy.test.js tests/agents.test.js && npm run bundle && npm run test:app",
     "test:app": "node -e \"require('electron')\" && node --test --test-force-exit --test-concurrency=${TEST_APPS:-4} tests/app/*.test.js",
     "lint": "eslint . && prettier --check --log-level warn .",
     "format": "prettier --write .",
@@ -97,6 +97,8 @@
     },
     "mac": {
       "icon": "./src/static/icon.icns",
+      "entitlements": "./build/entitlements.mac.plist",
+      "entitlementsInherit": "./build/entitlements.mac.plist",
       "extraResources": [
         {
           "from": "bridge/target/release/cargo-mcp",

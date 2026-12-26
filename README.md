@@ -95,7 +95,7 @@ Firefox extensions are translated while they are installed. Not everything works
 
 ### Claude, Codex and others in the browser
 
-Turn on **Let AI apps use Cargo** in Settings → AI apps and connect the one you use, once. It shows the command for Claude Code, Codex and OpenCode, what to enter in DeepSeek Harness, and the program for any other app that speaks MCP. They can then read and use your tabs, with your sign-ins, but never incognito windows. The toolbar shows who does, with a Stop button.
+Open Settings → AI apps, press **Connect** next to Claude Code, Codex, OpenCode or DeepSeek Harness, and turn on **Let AI apps use Cargo**. For any other app that speaks MCP, it shows the program to start. They can then read and use your tabs, with your sign-ins, but never incognito windows. The toolbar shows who does, with a Stop button.
 
 They start `bridge/`, a small Rust program, which talks to Cargo over a socket only your user can open. One call can hold many steps, and only what changed on the page is sent back. macOS and Linux only.
 
@@ -136,6 +136,9 @@ A folder with an `index.js` is one module in parts: the index runs them in order
 - **New look:** the page fills the window, the address is plain text until you point at it, and settings are lines instead of boxes.
 - **New icons:** the logo, the train and the icons are lit from above and have depth.
 - **Feat:** chat in a full tab, with `⌘J` or at `chat.cargo`. It is the same conversation as beside the page.
+- **Fix:** Google accepts Cargo for signing in again. Cargo says its own name to websites, after Chromium's.
+- **Fix:** the icons of websites no longer use the cookies and cache of your first profile.
+- **Feat:** connect Claude Code, Codex, OpenCode and DeepSeek Harness with one click in Settings.
 - **Feat:** Codex, OpenCode, DeepSeek Harness and other apps that speak MCP can use the browser, not only Claude. The toolbar says who is there.
 - **Feat:** answers look the same whichever model writes them: thoughts, lists and to-dos are put in one shape. When a model cannot do something, such as reading images, Cargo says so and offers one from the same provider that can.
 - **Feat:** clear words for what goes wrong with a provider: no credit, no such model, too much text, too many requests.

@@ -47,7 +47,7 @@ const site = async () => {
       );
     const name = url.pathname.slice(1) || 'index';
     res.end(`<!doctype html><title>${name == 'evil' ? '&lt;img src=x onerror=&quot;window.pwned=1&quot;&gt;' : `Station ${name}`}</title>
-      <meta name="theme-color" content="${name == 'dark' ? '#123456' : '#ffeedd'}">
+        <meta name="theme-color" content="${name == 'black' ? '#000000' : name == 'dark' ? '#123456' : '#ffeedd'}">
       <body style="font:16px sans-serif;padding:40px"><h1>Station ${name}</h1><p>The train to ${name} leaves at 10:42 from platform 7.</p>
       <a id="next" href="/next">next</a> <a id="blank" target="_blank" href="/blank">blank</a> <input id="field">
       <script>window.hasNode = typeof require != 'undefined' || typeof process != 'undefined' || typeof electronAPI != 'undefined'</script></body>`);

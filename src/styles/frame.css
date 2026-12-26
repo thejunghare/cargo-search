@@ -3,6 +3,12 @@
   display: grid;
   height: 100vh;
   grid-template: var(--bar) minmax(0, 1fr) / minmax(0, 1fr) auto;
+  --connection: var(--accent);
+  --page-surface: var(--card);
+}
+#frame.tinted {
+  --connection: var(--page);
+  --page-surface: var(--page);
 }
 #tabs {
   grid-area: 1 / 1 / 2 / 3;
@@ -26,6 +32,8 @@
 #frame.sidebar:not(.tabs-away) #stage {
   margin: 8px 8px 8px 0;
   border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--connection) 22%, var(--line));
+  border-left: 2px solid var(--connection);
 }
 #frame.sidebar #chat {
   grid-area: 1 / 3;
@@ -37,6 +45,10 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--card);
+}
+#frame:not(.sidebar) #stage {
+  border-top: 2px solid var(--connection);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--connection) 18%, transparent);
 }
 #panes {
   position: relative;

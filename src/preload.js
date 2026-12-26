@@ -71,9 +71,13 @@ const validChannels = {
     'extension-install',
     'extension-remove',
     'extension-toggle',
-    'claude-program'
+    'claude-program',
+    'agents',
+    'agent-connect',
+    'icon'
   ],
   receive: [
+    'profile-swipe',
     'full-screen',
     'passkey',
     'account',
@@ -98,6 +102,10 @@ const check = (kind, channel) => {
 };
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  nativePasskeys:
+    process.platform == 'darwin' &&
+    typeof process.versions.electron == 'string' &&
+    Number(process.versions.electron.split('.')[0]) >= 46,
   send: (channel, ...args) => {
     check('send', channel);
     ipcRenderer.send(channel, ...args);

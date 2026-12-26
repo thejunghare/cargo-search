@@ -69,7 +69,7 @@ const shortcuts = [
     menu: 'Tabs'
   },
   { id: 'tabs-last', keys: ['mod+0'], label: 'Go to last tab', menu: 'Tabs' },
-  { id: 'tabs-pin', keys: ['mod+alt+d'], label: 'Pin or unpin tab', menu: 'Tabs' },
+  { id: 'tabs-pin', keys: ['mod+shift+p'], label: 'Pin or unpin tab', menu: 'Tabs' },
   { id: 'tabs-group', keys: ['mod+alt+g'], label: 'Group this tab', menu: 'Tabs' },
   { id: 'profile-prev', keys: ['mod+alt+left'], label: 'Previous profile', menu: 'Tabs' },
   { id: 'profile-next', keys: ['mod+alt+right'], label: 'Next profile', menu: 'Tabs' },

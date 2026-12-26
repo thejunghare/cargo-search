@@ -41,6 +41,9 @@ const create = ({ incognito = false } = {}) => {
   win.role = role;
   if (role == 'main') main = win;
   windows.add(win);
+  // macOS delivers three-finger trackpad swipes as a native BrowserWindow event.
+  if (process.platform == 'darwin')
+    win.on('swipe', (ev, direction) => win.webContents.send('profile-swipe', direction));
 
   lights.watch(win);
   win.once('ready-to-show', () => win.show());

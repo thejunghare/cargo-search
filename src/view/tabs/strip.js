@@ -5,8 +5,8 @@ const store = require('../utils/store');
 
 module.exports = (emitter, state, strip) => {
   const element = html`<nav id="tabs" aria-label="Tabs">
-    <div class="pinned" role="tablist"></div>
-    <div class="tabs-bar" role="tablist"></div>
+    <div class="pinned" role="tablist" aria-label="Pinned tabs"></div>
+    <div class="tabs-bar" role="tablist" aria-label="Tabs"></div>
     <button class="tool new-tab" title="New tab" onclick=${() => emitter.emit('tabs-create')}>${icon('plus')}<span>New tab</span></button>
     <div class="drag"></div>
   </nav>`;
@@ -42,16 +42,68 @@ module.exports = (emitter, state, strip) => {
   element.addEventListener('mouseenter', () => emitter.emit('tabs-near'));
   strip.dragging = null;
 
-  element.addEventListener(
+  let swipe = 0;
+  let resetSwipe;
+  let lastProfileSwipe = 0;
+  let touch = null;
+  element.addEventListener('pointerdown', ev => {
+    if (state.settings.sidebar && ev.pointerType == 'touch' && !ev.target.closest('button'))
+      touch = { x: ev.clientX, y: ev.clientY };
+  });
+  element.addEventListener('pointerup', ev => {
+    if (!touch) return;
+    const dx = ev.clientX - touch.x;
+    const dy = ev.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3 && state.profiles().length > 1) {
+      emitter.emit(dx < 0 ? 'profile-next' : 'profile-prev');
+    }
+  });
+  element.addEventListener('pointercancel', () => (touch = null));
+  state.frame.addEventListener(
     'wheel',
     ev => {
-      if (!state.settings.sidebar && !ev.deltaX) bar.scrollLeft += ev.deltaY;
+      if (!state.settings.sidebar) {
+        if (!ev.deltaX) bar.scrollLeft += ev.deltaY;
+        return;
+      }
+      if (state.profiles().length < 2 || (!ev.shiftKey && Math.abs(ev.deltaX) <= Math.abs(ev.deltaY))) return;
+      swipe += ev.shiftKey ? ev.deltaY : ev.deltaX;
+      clearTimeout(resetSwipe);
+      resetSwipe = setTimeout(() => (swipe = 0), 180);
+      if (Math.abs(swipe) >= 35 && Date.now() - lastProfileSwipe > 700) {
+        emitter.emit(swipe > 0 ? 'profile-next' : 'profile-prev');
+        swipe = 0;
+        lastProfileSwipe = Date.now();
+      }
     },
-    { passive: true }
+    { passive: true, capture: true }
   );
+  window.electronAPI.receive('profile-swipe', direction => {
+    if (!state.settings.sidebar || state.profiles().length < 2) return;
+    if (direction == 'left') emitter.emit('profile-next');
+    else if (direction == 'right') emitter.emit('profile-prev');
+  });
   element.addEventListener('dblclick', ev => {
     if (ev.target == element || ev.target.className == 'drag') emitter.emit('tabs-create');
   });
+
+  // Never loaded from here, see main/icons.js.
+  const icons = new Map();
+  const picture = url => {
+    if (url.startsWith('data:')) return url;
+    if (!icons.has(url)) {
+      if (icons.size > 500) icons.clear();
+      icons.set(
+        url,
+        window.electronAPI.invoke('icon', url).then(data => {
+          icons.set(url, data);
+          return data;
+        })
+      );
+    }
+    return icons.get(url);
+  };
 
   const favicon = view => {
     const holder = html`<span class="favicon"></span>`;
@@ -59,11 +111,16 @@ module.exports = (emitter, state, strip) => {
     else {
       const img = document.createElement('img');
       img.alt = '';
-      img.onerror = () => {
-        holder.replaceChildren(icon('globe'));
+      const show = data => {
+        if (data) {
+          img.src = data;
+          holder.replaceChildren(img);
+        } else holder.replaceChildren(icon('globe'));
       };
-      img.src = view.favicon;
-      holder.appendChild(img);
+      img.onerror = () => show(null);
+      const now = picture(view.favicon);
+      if (now && now.then) now.then(show, () => show(null));
+      else show(now);
     }
     return holder;
   };
@@ -188,12 +245,16 @@ module.exports = (emitter, state, strip) => {
   emitter.on('render', () => {
     const views = state.shown();
     for (const id of nodes.keys()) if (!state.find(id)) nodes.delete(id);
-    strip.place(pinned, views.filter(v => v.pinned).map(draw));
+    const sidebar = state.settings.sidebar;
+    pinned.hidden = !sidebar;
+    strip.place(pinned, sidebar ? views.filter(v => v.pinned).map(draw) : []);
 
     const children = [];
     const drawn = new Set();
-    for (const view of views.filter(v => !v.pinned)) {
-      const group = state.groups.find(g => g.id == view.group);
+    // Horizontal tabs have no pinned-only tray. Keep pinned pages reachable as
+    // ordinary named tabs; the sidebar keeps its dedicated compact pin section.
+    for (const view of views.filter(v => !sidebar || !v.pinned)) {
+      const group = view.pinned ? null : state.groups.find(g => g.id == view.group);
       if (!group) {
         children.push(draw(view));
         continue;

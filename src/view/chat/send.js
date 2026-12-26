@@ -46,6 +46,7 @@ module.exports = (emitter, state, ui) => {
       thinking: '',
       error: null,
       warning: null,
+      compatibility: null,
       stop: null,
       note: 'Thinking',
       content: null
@@ -74,6 +75,7 @@ module.exports = (emitter, state, ui) => {
     }
     if (result.text !== undefined) node.text = result.text;
     node.warning = result.warning || null;
+    node.compatibility = result.compatibility || null;
     delete node.note;
     node.text = node.text.trim();
 

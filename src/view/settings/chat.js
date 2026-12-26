@@ -6,27 +6,61 @@ const { shortcuts } = require('../../utils/shortcuts');
 const { agents } = require('../../utils/agents');
 const store = require('../utils/store');
 const { QUESTIONS, about } = require('../chat/you');
-const { mac } = require('./kit');
+const { mac, api } = require('./kit');
 
 module.exports = (emitter, state, kit) => {
+  const toast = text => emitter.emit('toast', { text });
+  const HOW = {
+    ready: 'Cargo adds itself to its MCP servers.',
+    connected: 'It knows Cargo. Start it again if it was open.'
+  };
   const connect = () => {
     const box = html`<div></div>`;
-    window.electronAPI.invoke('claude-program').then(program => {
+    const draw = async () => {
+      const program = await api.invoke('claude-program');
       if (!program)
-        return box.appendChild(
+        return box.replaceChildren(
           html`<p class="hint">The program that connects them is not built yet. Run “npm run bridge” in Cargo’s folder.</p>`
         );
-      for (const { name, how, copy } of agents) {
-        const text = copy(program);
-        const button = html`<button class="btn" aria-label="Copy for ${name}" onclick=${() => {
-          window.electronAPI.send('copy', text);
-          emitter.emit('toast', { text: 'Copied' });
-        }}>Copy</button>`;
-        box.appendChild(
-          html`<div class="setting"><div><span>${name}</span><small>${how}</small><code class="to-copy">${text}</code></div>${button}</div>`
-        );
-      }
-    });
+      const now = await api.invoke('agents');
+      const line = ({ id, name, how, copy }) => {
+        const found = now[id];
+        const text = copy && (!id || found == 'missing') ? copy(program) : null;
+        const action = text
+          ? kit.button(
+              'Copy',
+              () => {
+                api.send('copy', text);
+                toast('Copied');
+              },
+              `Copy for ${name}`
+            )
+          : found == 'missing'
+            ? ''
+            : kit.button(
+                found == 'connected' ? 'Connected' : 'Connect',
+                async () => {
+                  action.disabled = true;
+                  try {
+                    await api.invoke('agent-connect', id);
+                    toast(
+                      state.settings.claude
+                        ? `${name} is connected`
+                        : `${name} is connected. Turn on “Let AI apps use Cargo” to let it in.`
+                    );
+                  } catch (err) {
+                    toast(`${name}: ${err.message.replace(/^.*?Error: /, '')}`);
+                  }
+                  draw();
+                },
+                `Connect ${name}`
+              );
+        if (found == 'connected') action.disabled = true;
+        return html`<div class="setting" data-agent="${id || 'other'}"><div><span>${name}</span><small>${HOW[found] || how}</small>${text ? html`<code class="to-copy">${text}</code>` : ''}</div>${action}</div>`;
+      };
+      box.replaceChildren(...agents.map(line));
+    };
+    draw();
     return box;
   };
 

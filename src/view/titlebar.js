@@ -75,6 +75,7 @@ module.exports = (emitter, state) => {
     state.frame.classList.toggle('tinted', Boolean(color));
     state.frame.classList.toggle('tinted-dark', Boolean(color) && Boolean(isDark(color)));
     if (color) state.frame.style.setProperty('--page', color);
+    element.style.backgroundColor = color || '';
     state.frame.classList.toggle('at-home', view.page == 'home');
 
     // Title first; hovering shows the full address.

@@ -51,6 +51,16 @@ module.exports = (emitter, state, ui) => {
       answer.appendChild(markdown(node.text, { open: openLink, copy }));
       box.appendChild(answer);
     }
+    if (node.compatibility) {
+      const check = node.compatibility;
+      box.appendChild(
+        html`<div class="compatibility ${check.status}" role="note">
+          <strong>${check.title}</strong><span>${check.detail}</span>
+          ${check.warnings.map(warning => html`<p class="diagnostic warning"><b>Warning</b>${warning}</p>`)}
+          ${check.suggestions.map(suggestion => html`<p class="diagnostic suggestion"><b>Suggestion</b>${suggestion}</p>`)}
+        </div>`
+      );
+    }
     const links = sources(node);
     if (links.length)
       box.appendChild(
@@ -66,17 +76,17 @@ module.exports = (emitter, state, ui) => {
       box.appendChild(html`<div class="notice">${who(node)} declined to answer this.</div>`);
     if (node.stop == 'max_tokens')
       box.appendChild(html`<div class="notice">The answer reached its maximum length.</div>`);
-    if (node.warning) box.appendChild(html`<div class="notice">${node.warning}</div>`);
+    if (node.warning) box.appendChild(html`<div class="notice"><b>Warning</b> ${node.warning}</div>`);
     if (node.error) box.appendChild(problem(node));
     return box;
   };
 
   const problem = node => {
-    const box = html`<div class="problem"><p>${node.error.message}</p></div>`;
+    const box = html`<div class="problem"><p><b>Error</b>${node.error.message}</p></div>`;
     const provider = node.by || 'claude';
     const { keys, custom } = providers[provider];
     const { help, link, models = [] } = node.error;
-    if (help) box.appendChild(html`<p class="hint">${help}</p>`);
+    if (help) box.appendChild(html`<p class="hint"><b>Suggestion</b>${help}</p>`);
     if (models.length)
       box.appendChild(
         html`<div class="others">${models.map(
@@ -128,6 +138,7 @@ module.exports = (emitter, state, ui) => {
     const actions = html`<div class="message-actions">
       <button onclick=${() => ui.reply(node)} title="Start a thread from here">${icon('reply')}Reply</button>
       ${node.role == 'user' ? html`<button onclick=${() => ui.reask(node)} title="Ask this differently, in a new thread">${icon('edit')}Edit</button>` : ''}
+      ${node.role == 'assistant' && node.text && ['done', 'stopped'].includes(node.status) ? html`<button onclick=${() => ui.run(node)} title="Retry this answer">${icon('reload')}Retry</button>` : ''}
       ${
         node.text
           ? html`<button onclick=${() => {

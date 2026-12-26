@@ -6,6 +6,7 @@ const packages = require('../packages');
 const catalog = require('./catalog');
 
 const sessions = new Map(); // session -> its host, or null while nothing is installed
+const readiness = new Map(); // session -> the extensions loaded into it
 const shown = new Map(); // session -> the tab you are looking at
 const waiting = []; // extensions waiting for the tab they asked for
 let begun = Promise.resolve(); // done once everything installed is running
@@ -132,14 +133,17 @@ const load = async (ses, entry) => {
 
 // A profile was opened.
 const attach = ses => {
-  if (sessions.has(ses)) return;
+  if (sessions.has(ses)) return readiness.get(ses) || Promise.resolve();
   sessions.set(ses, null);
   catalog.settle();
   const loading = catalog
     .all()
     .filter(e => e.on)
     .map(entry => load(ses, entry).catch(err => console.warn(`${entry.name}: ${err.message}`)));
-  begun = Promise.all([begun, ...loading]);
+  const ready = Promise.all(loading);
+  readiness.set(ses, ready);
+  begun = Promise.all([begun, ready]);
+  return ready;
 };
 
 // A tab was opened.
@@ -167,7 +171,10 @@ const unload = id =>
     if (ses.extensions.getExtension(id)) ses.extensions.removeExtension(id);
   });
 
-const ready = () => Promise.race([begun, new Promise(resolve => setTimeout(resolve, 1500))]).then(() => true);
+const ready = ses =>
+  ses
+    ? readiness.get(ses) || Promise.resolve()
+    : Promise.race([begun, new Promise(resolve => setTimeout(resolve, 1500))]).then(() => true);
 
 Object.assign(exports, {
   sessions,

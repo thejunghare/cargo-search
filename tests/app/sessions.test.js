@@ -33,7 +33,7 @@ describe('sessions', { concurrency: 1, timeout: 300000 }, () => {
     await sleep(500);
     assert.equal(site.hits.includes('/a'), false, 'the other tab stays asleep');
     await t.ui.eval(
-      `document.querySelectorAll('.tab')[0].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))`
+      `[...document.querySelectorAll('.tab')].find(n => n.querySelector('.title').textContent == 'Station a').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))`
     );
     await t.ui.until(`document.querySelector('webview[src$="/a"]')`);
     await t.stop();

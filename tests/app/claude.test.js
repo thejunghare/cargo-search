@@ -55,11 +55,13 @@ describe('claude', { concurrency: 1, timeout: 300000 }, () => {
 
       await t.settings('claude');
       await t.click('.settings-page [aria-label="Let AI apps use Cargo"]');
-      const ways = await t.ui.until(
-        `document.querySelectorAll('.settings-page .to-copy').length == 5 && [...document.querySelectorAll('.settings-page .to-copy')].map(c => c.textContent).join('\\n')`
+      await t.ui.until(`document.querySelectorAll('.settings-page [data-agent]').length == 5`);
+      assert.ok(
+        await t.ui.eval(
+          `[...document.querySelectorAll('.settings-page [data-agent]')].every(a => a.querySelector('button') || a.dataset.agent == 'harness')`
+        ),
+        'each can be connected, or its command copied'
       );
-      for (const way of ['claude mcp add', 'codex mcp add cargo -- "', 'opencode mcp add --global'])
-        assert.ok(ways.includes(way), way);
       if (process.env.CARGO_SHOT) await t.ui.shot(process.env.CARGO_SHOT);
       await t.key('Escape');
       const socket = path.join(t.app.profile, 'claude.sock');
@@ -95,7 +97,8 @@ describe('claude', { concurrency: 1, timeout: 300000 }, () => {
 
       await call('open', { url: `${t.site.base}/two`, new_tab: true });
       const list = (await call('tabs')).text;
-      assert.match(list, / {2}tab 1: Tickets[\s\S]*\* tab 2: Station two/);
+      assert.match(list, /^\* tab \d+: Station two/m);
+      assert.match(list, /^ {2}tab \d+: Tickets/m);
       assert.match((await call('read', { tab: 1 })).text, /^Tickets/);
       assert.match((await call('tabs')).text, /\* tab 2/, 'reading does not switch tabs');
       assert.equal(Buffer.from((await call('screenshot')).image, 'base64').readUInt16BE(0), 0xffd8);

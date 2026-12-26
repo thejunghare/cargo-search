@@ -45,8 +45,10 @@ module.exports = (emitter, state) => {
     const again = html`<button class="btn" hidden onclick=${() => answer('again')}>Try again</button>`;
     const address = view && (view.outside || view.url);
     const safari = () => {
+      // Native WebAuthn in Safari can use the Mac's iCloud Keychain and
+      // Passwords passkeys. Cargo's WebAuthn shim cannot access that store.
       answer('cancel');
-      emitter.emit('safari');
+      emitter.emit('safari', address);
     };
     const element = html`<div class="passkey" role="dialog" aria-label="Passkey">
       <button class="tool" title="Close" onclick=${() => answer('cancel')}>${icon('close')}</button>

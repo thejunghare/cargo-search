@@ -76,6 +76,9 @@ describe('models', { concurrency: 1, timeout: 300000 }, () => {
     const same = async how => {
       await ask(how);
       assert.equal(await t.ui.eval(`${last}.querySelector('.thinking p').textContent.trim()`), 'Hm.');
+      const check = await t.ui.eval(`${last}.querySelector('.compatibility').textContent`);
+      assert.match(check, /Prompt support: (Supported|Limited)/);
+      if (/Web search is unavailable/.test(check)) assert.match(check, /Warning[\s\S]*Suggestion/);
       assert.equal(await t.ui.eval(`${last}.querySelectorAll('.answer .task').length`), 2);
       assert.match(await t.ui.eval(`${last}.querySelector('.answer').textContent`), /^\s*Go\s*One\s*Two\s*$/);
     };
@@ -108,6 +111,8 @@ describe('models', { concurrency: 1, timeout: 300000 }, () => {
 
   test('what goes wrong is said plainly, with what to do', async () => {
     await ask(fail(402, 'Insufficient credits'));
+    assert.match(await problem(), /^Error/);
+    assert.match(await problem(), /Suggestion/);
     assert.match(await problem(), /no credit left[\s\S]*Add some/);
     await ask(fail(429, ''));
     assert.match(await problem(), /too many requests[\s\S]*in 7 seconds/);
@@ -131,6 +136,11 @@ describe('models', { concurrency: 1, timeout: 300000 }, () => {
     const before = asked.length;
     await ask(stream({ content: 'A train.' }));
     assert.match(await problem(), /plain-1 cannot look at images/);
+    assert.match(await problem(), /^Error[\s\S]*Suggestion/);
+    assert.match(
+      await t.ui.eval(`${last}.querySelector('.compatibility').textContent`),
+      /Prompt support: Unsupported/
+    );
     assert.equal(asked.length, before, 'the image stays here');
     assert.deepEqual(
       await t.ui.eval(`[...document.querySelectorAll('.others button')].map(b => b.textContent)`),

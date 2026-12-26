@@ -42,7 +42,9 @@ const SAID = {
   taken: 'That email address already has an account.',
   code: 'That email address and recovery code do not match.',
   slow: 'Too many tries. Wait a while.',
-  full: 'Your account is full. Turn off history to make room.'
+  full: 'Your account is full. Turn off history to make room.',
+  large: 'That request is too large. Try syncing fewer items at once.',
+  broken: 'Your account service had a problem. Try again shortly.'
 };
 const problem = (message, code) => Object.assign(new Error(message), { code });
 

@@ -3,7 +3,7 @@
 // whenever they were hidden, and when the window leaves full screen, so they
 // are placed again after every change.
 const X = 16;
-const MIDDLE = 22; // of the bar they sit on, see --bar in styles/base.css
+const MIDDLE = 24; // the 44px bar's center, including its 2px top inset
 const y = middle => middle - 7;
 const places = new WeakMap(); // window -> { on, middle }
 

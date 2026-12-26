@@ -13,6 +13,9 @@ if (window == window.top && window.isSecureContext && /^https?:$/.test(location.
         AuthenticatorAttestationResponse
       } = window;
       if (!CredentialsContainer || !PublicKeyCredential) return;
+      // Electron's native macOS provider talks to Apple Passwords and other
+      // system passkey providers. Keep those requests in Chromium when enabled.
+      if (window.electronAPI?.nativePasskeys) return;
       const text = data =>
         new Uint8Array(
           ArrayBuffer.isView(data)

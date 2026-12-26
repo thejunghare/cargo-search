@@ -32,6 +32,11 @@
 #tabs .tabs-bar::-webkit-scrollbar {
   display: none;
 }
+#tabs .pinned:not(:empty) + .tabs-bar:not(:empty) {
+  margin-left: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
 #tabs .new-tab span,
 #profile span {
   display: none;
@@ -64,9 +69,10 @@
   cursor: grabbing;
 }
 .tab.active {
-  background: var(--raised);
+  background: color-mix(in oklab, var(--accent) 12%, var(--raised));
   color: var(--ink);
   box-shadow: var(--shadow);
+  border-bottom: 2px solid var(--connection);
   min-width: 96px;
   font-weight: 500;
 }
@@ -76,6 +82,17 @@
 }
 .tinted-dark .tab.active {
   color: #fff;
+}
+.tinted .tab.active .favicon {
+  align-items: center;
+  justify-content: center;
+  color: #1b1b1f;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+}
+.tinted .tab.active .favicon img {
+  object-fit: contain;
+  background: #fff;
 }
 .tinted .tab.active button {
   color: inherit;
@@ -134,6 +151,15 @@
   min-width: 40px;
   padding: 0;
   justify-content: center;
+}
+.pinned {
+  min-width: 0;
+  max-width: min(40vw, 520px);
+  overflow: hidden;
+}
+.pinned .tab {
+  min-width: 32px;
+  width: clamp(32px, 3vw, 40px);
 }
 .pinned .title,
 .pinned .close,
@@ -234,6 +260,12 @@
   padding: calc(var(--bar) + 4px) 8px 12px !important;
   gap: 2px;
 }
+.sidebar #tabs {
+  padding-right: 0 !important;
+}
+.sidebar #tabs .tabs-bar {
+  padding-right: 0 !important;
+}
 .sidebar .tabs-bar {
   flex-direction: column;
   overflow: hidden auto !important;
@@ -252,8 +284,40 @@
   display: grid !important;
   grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
 }
+.sidebar .pinned {
+  max-width: none;
+  overflow: auto;
+  max-height: min(30vh, 240px);
+}
+.sidebar .pinned::before,
+.sidebar .tabs-bar::before {
+  color: var(--soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 20px;
+  padding: 0 8px;
+  text-transform: uppercase;
+}
+.sidebar .pinned::before {
+  content: 'Pinned';
+  grid-column: 1 / -1;
+}
+.sidebar .pinned:empty::before {
+  content: none;
+}
+.sidebar .tabs-bar::before {
+  content: 'Tabs';
+  flex: none;
+}
 .sidebar .pinned:not(:empty) {
-  padding: 0 0 8px;
+  padding: 0 0 10px;
+}
+.sidebar #tabs .pinned:not(:empty) + .tabs-bar:not(:empty) {
+  margin: 6px 0 0;
+  padding: 10px 1px 4px;
+  border-top: 2px solid var(--line);
+  border-left: 0;
 }
 .sidebar .pinned .tab {
   width: auto;
@@ -277,8 +341,14 @@
 .sidebar .pinned .tab:active {
   cursor: grabbing;
 }
+.sidebar .tab.active {
+  border-right: 2px solid var(--connection);
+  border-bottom: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
 .tab.active {
-  background: var(--raised);
+  background: color-mix(in oklab, var(--accent) 12%, var(--raised));
 }
 .sidebar .tab-group {
   flex-direction: column;

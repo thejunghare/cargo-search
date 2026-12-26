@@ -42,11 +42,11 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
     await t.ui.until(`document.querySelector('.sidebar .pinned .tab')`);
     await close('.pinned .tab');
     await t.ui.until(`document.querySelectorAll('.tab').length == 1`);
-    assert.deepEqual(await t.tabs(), ['Station two']);
+    assert.deepEqual(await t.tabs(), ['Station one']);
     await t.click('.new-tab');
     await close('.tabs-bar .tab');
     await t.ui.until(`document.querySelectorAll('.tab').length == 1`);
-    assert.deepEqual(await t.tabs(), ['New Tab']);
+    assert.deepEqual(await t.tabs(), ['Station one']);
     await t.stop();
   });
 
@@ -263,7 +263,9 @@ describe('tabs', { concurrency: 1, timeout: 300000 }, () => {
     for (let i = 0; i < 9; i++) await t.menu('New tab');
     // Other test windows take the focus now and then, which rightly hides it.
     for (let i = 0; i < 6 && !(await t.ui.eval(`Boolean(${card})`)); i++) {
-      await over('.tabs-bar .tab', 'mouseenter');
+      await t.ui.eval(
+        `([...document.querySelectorAll('.tabs-bar .tab')].find(n => n.querySelector('.title').textContent == 'Tickets') || document.querySelector('.tabs-bar .tab')).dispatchEvent(new MouseEvent('mouseenter'))`
+      );
       await sleep(550);
     }
     assert.ok(await t.ui.eval(`Boolean(${card})`), 'the card shows the page');

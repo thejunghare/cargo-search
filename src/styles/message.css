@@ -187,6 +187,44 @@
   color: var(--soft);
   font-size: 12px;
 }
+.notice b,
+.diagnostic b,
+.problem > p b {
+  margin-right: 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.compatibility {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--faint);
+  font-size: 12px;
+}
+.compatibility.limited,
+.compatibility.unknown,
+.compatibility.unsupported {
+  border-left-color: var(--soft);
+}
+.compatibility > strong {
+  color: var(--ink);
+}
+.diagnostic {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--soft);
+}
+.diagnostic b {
+  flex: none;
+}
+.problem > p {
+  display: flex;
+  gap: 4px;
+}
 .sources {
   display: flex;
   flex-wrap: wrap;

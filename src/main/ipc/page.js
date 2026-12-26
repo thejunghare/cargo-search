@@ -4,6 +4,7 @@ const downloads = require('../downloads');
 const { find, allowed, forget } = require('../guests');
 const privacy = require('../privacy');
 const engine = require('../engine');
+const icon = require('../icons');
 
 module.exports = bus => {
   bus.on('download-cancel', (ev, id) => downloads.cancel(id));
@@ -29,6 +30,7 @@ module.exports = bus => {
       return `data:image/jpeg;base64,${wide.resize({ width: 480 }).toJPEG(70).toString('base64')}`;
     })
   );
+  bus.handle('icon', (ev, url) => icon(String(url)));
   bus.handle('network-others', () => privacy.others());
   bus.handle(
     'site',

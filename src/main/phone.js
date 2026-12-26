@@ -108,7 +108,9 @@ const invite = (kind, now = Date.now()) => {
         [2, RELAYS.length],
         [3, Math.floor(now / 1000)],
         [4, false],
-        [5, kind == 'create' ? 'mc' : 'ga']
+        [5, kind == 'create' ? 'mc' : 'ga'],
+        // Advertise WebSocket transport only; Cargo does not implement BLE CoC.
+        [6, [0]]
       ])
     )
   )}`;

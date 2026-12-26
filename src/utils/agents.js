@@ -2,28 +2,31 @@
 // you connect it. All of them start the same small program, see bridge/.
 const agents = [
   {
+    id: 'claude',
     name: 'Claude Code',
     calls: /claude/i,
-    how: 'Run this once in a terminal.',
+    how: 'Not found on this computer. Where you have it, run this once in a terminal.',
     copy: program => `claude mcp add --scope user cargo -- "${program}"`
   },
   {
+    id: 'codex',
     name: 'Codex',
     calls: /codex/i,
-    how: 'Run this once in a terminal.',
+    how: 'Not found on this computer. Where you have it, run this once in a terminal.',
     copy: program => `codex mcp add cargo -- "${program}"`
   },
   {
+    id: 'opencode',
     name: 'OpenCode',
     calls: /opencode/i,
-    how: 'Run this once in a terminal.',
+    how: 'Not found on this computer. Where you have it, run this once in a terminal.',
     copy: program => `opencode mcp add --global cargo -- "${program}"`
   },
   {
+    id: 'harness',
     name: 'DeepSeek Harness',
     calls: /^dsh\b|deepseek/i,
-    how: 'Under Connectors choose Add MCP server, then Local command. Name it cargo, with this as the launch command.',
-    copy: program => program
+    how: 'Open its desktop app once, then connect it here.'
   },
   {
     name: 'Another app',

@@ -9,6 +9,11 @@ const menu = require('./main/menu');
 const extensions = require('./main/extensions');
 
 app.setName('Cargo');
+// Native platform WebAuthn lets macOS offer credentials from Apple Passwords
+// and other configured providers. Chromium handles these calls directly, so
+// the Cargo passkey preload must leave them alone when the native API exists.
+if (process.platform == 'darwin' && typeof app.configureWebAuthn == 'function')
+  app.configureWebAuthn({ platformPasskeys: true });
 // ✅ SECURITY: no page of any kind runs outside Chromium's sandbox.
 app.enableSandbox();
 
