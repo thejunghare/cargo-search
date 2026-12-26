@@ -67,6 +67,9 @@
     "appId": "com.cargo",
     "productName": "cargo",
     "asar": true,
+    "electronLanguages": [
+      "en-US"
+    ],
     "protocols": [
       {
         "name": "Web address",
