@@ -30,6 +30,7 @@ pub struct ChatApp {
     store: Store,
     runtime: Arc<Runtime>,
     selected_chat: Option<String>,
+    focus_composer: bool,
     input: String,
     pending_attachments: Vec<Attachment>,
     search: String,
@@ -73,7 +74,19 @@ impl ChatApp {
             .chats
             .iter()
             .max_by_key(|chat| chat.updated_at)
-            .map(|chat| chat.id.clone());
+            .map(|chat| chat.id.clone())
+            .or_else(|| {
+                let provider = data.default_provider;
+                let model = data
+                    .configs
+                    .get(&provider)
+                    .map(|config| config.model.clone())
+                    .unwrap_or_default();
+                let chat = Chat::new(provider, model);
+                let id = chat.id.clone();
+                data.chats.push(chat);
+                Some(id)
+            });
         let (tx, rx) = mpsc::channel();
         let settings_provider = data.default_provider;
         let settings = data
@@ -87,6 +100,7 @@ impl ChatApp {
             store,
             runtime,
             selected_chat,
+            focus_composer: true,
             input: String::new(),
             pending_attachments: Vec::new(),
             search: String::new(),
@@ -123,6 +137,7 @@ impl ChatApp {
         let chat = Chat::new(provider, model);
         self.selected_chat = Some(chat.id.clone());
         self.data.chats.push(chat);
+        self.focus_composer = true;
         self.persist();
     }
 
@@ -495,6 +510,7 @@ impl ChatApp {
                         {
                             self.pending_attachments.clear();
                             self.selected_chat = Some(id);
+                            self.focus_composer = true;
                         }
                     }
                 });
@@ -695,6 +711,10 @@ impl ChatApp {
                     .hint_text("Message Cargo Chat…   (⌘/Ctrl + Enter to send)")
                     .desired_rows(3),
             );
+            if self.focus_composer {
+                response.request_focus();
+                self.focus_composer = false;
+            }
             let shortcut = response.has_focus()
                 && ui.input(|input| input.modifiers.command && input.key_pressed(Key::Enter));
             let clicked = ui
