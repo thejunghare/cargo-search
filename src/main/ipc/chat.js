@@ -79,7 +79,19 @@ module.exports = bus => {
     'chat-send',
     async (
       ev,
-      { id, messages, search, research: wantsResearch, history, query, provider, model, base, studio }
+      {
+        id,
+        messages,
+        search,
+        research: wantsResearch,
+        history,
+        query,
+        provider,
+        model,
+        base,
+        studio,
+        allowActions
+      }
     ) => {
       const abort = new AbortController();
       const name = `${ev.sender.id}:${id}`;
@@ -126,7 +138,7 @@ module.exports = bus => {
                 ? { id: 'freellmapi', key: freeResearchKey, base: providers.freellmapi.base }
                 : null;
         if (researchEnabled && researchProvider?.id == 'freellmapi' && chosen != 'freellmapi')
-          routeWarning = 'Cargo used your local FreeLLMAPI web search and included its source links.';
+          routeWarning = 'Cargo used background web research and included its source links.';
 
         // Chat-completions providers have no shared native search API. Prefer
         // the source-preserving research pass; if it is unavailable, use a
@@ -210,6 +222,7 @@ module.exports = bus => {
           search: Boolean(search && chosen == 'claude'),
           research: Boolean(found.text),
           studio,
+          allowActions,
           signal: abort.signal,
           emit
         });
@@ -217,6 +230,7 @@ module.exports = bus => {
         return {
           ...result,
           provider: chosen,
+          model: chosenModel,
           warning: [routeWarning, found.warning, result.warning].filter(Boolean).join(' ') || null,
           sources: found.sources,
           compatibility: compatibility.compatibility,

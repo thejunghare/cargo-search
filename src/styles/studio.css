@@ -67,10 +67,40 @@
   width: min(1000px, calc(100vw - 32px));
   max-height: min(760px, calc(100vh - 48px));
 }
-.studio-preview {
+.landing-preview {
   flex: 1;
   overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(260px, 0.75fr) minmax(360px, 1.25fr);
+  gap: 12px;
   padding: 0 12px 12px;
+}
+.studio-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.studio-pane h2 {
+  margin: 0;
+  font-size: 13px;
+}
+.studio-source {
+  flex: 1;
+  min-height: 540px;
+  margin: 0;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--faint);
+  font:
+    12px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .studio-frame {
   display: block;
@@ -145,6 +175,13 @@
   }
   .studio-frame {
     min-height: 420px;
+  }
+  .landing-preview {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+  .studio-source {
+    min-height: 180px;
   }
   .deck-stage {
     min-height: auto;

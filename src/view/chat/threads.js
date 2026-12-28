@@ -64,6 +64,7 @@ module.exports = (emitter, state, ui) => {
     ui.live.clear();
     ui.title.firstChild.textContent =
       ui.listing == 'todos' ? 'To-dos' : ui.listing ? 'All chats' : ui.chat.title || 'New chat';
+    ui.configure();
     if (ui.listing) return;
     if (!ui.chat.order.length) {
       const texts = Object.values(about()).filter(text => text.trim());

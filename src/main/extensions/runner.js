@@ -1,5 +1,7 @@
 'use strict';
 // Running extensions, and opening the tabs they ask for.
+const fs = require('fs');
+const path = require('path');
 const { dialog, webContents, BrowserWindow } = require('electron');
 const window = require('../../window');
 const packages = require('../packages');
@@ -112,9 +114,19 @@ const host = ses => {
 };
 
 const load = async (ses, entry) => {
-  host(ses);
   if (ses.extensions.getExtension(entry.id)) return;
-  const { manifest, url } = await ses.extensions.loadExtension(catalog.folder(entry));
+  const folder = catalog.folder(entry);
+  const manifest = JSON.parse(fs.readFileSync(path.join(folder, 'manifest.json'), 'utf8'));
+  // Electron intentionally implements only part of Chrome's extension APIs.
+  // A newer Claude extension requests `sidePanel`, which Electron does not
+  // provide and which can crash Chromium while that extension starts. Keep it
+  // installed in Cargo, but do not load an extension that depends on it.
+  if ((manifest.permissions || []).includes('sidePanel')) {
+    console.warn(`${entry.name}: not loaded because Electron does not support the sidePanel permission.`);
+    return;
+  }
+  host(ses);
+  const { url } = await ses.extensions.loadExtension(folder);
   // Those installed before Cargo kept track of this.
   if (!entry.network && catalog.watches(manifest.permissions)) {
     entry.network = true;

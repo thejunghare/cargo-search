@@ -7,9 +7,10 @@ const { providers } = require('../../utils/providers');
 const { api } = require('./panel');
 const studio = require('../../utils/studio');
 const tabs = require('../../utils/tab-plan');
+const gmail = require('../../utils/gmail-action');
 
 module.exports = (emitter, state, ui) => {
-  const who = node => providers[node.by || 'claude'].name;
+  const who = node => `${providers[node.by || 'claude'].name}${node.model ? ` · ${node.model}` : ''}`;
   const openLink = (url, ev) =>
     emitter.emit('tabs-open', {
       url,
@@ -17,6 +18,52 @@ module.exports = (emitter, state, ui) => {
       split: Boolean(ev && ev.altKey)
     });
   const copy = text => api.send('copy', text);
+  const runAction = async (action, button, label, node) => {
+    const chat = ui.chat;
+    if (action.needsConfirmation && !action.confirmed) {
+      const range = action.range || 'the selected range';
+      if (
+        !window.confirm(
+          `Clear values and formulas from ${range} in the active sheet? This cannot be undone by Cargo.`
+        )
+      ) {
+        emitter.emit('toast', { text: 'No sheet data was changed.' });
+        return;
+      }
+      action.confirmed = true;
+    }
+    button.disabled = true;
+    button.textContent = 'Applying…';
+    const result = await new Promise(resolve => {
+      let timer;
+      const receive = (id, value) => {
+        if (id != action.id) return;
+        clearTimeout(timer);
+        emitter.off('browser-action-result', receive);
+        resolve(value);
+      };
+      emitter.on('browser-action-result', receive);
+      emitter.emit('browser-action', action);
+      timer = setTimeout(() => {
+        emitter.off('browser-action-result', receive);
+        resolve({ ok: false, message: 'The page action timed out.' });
+      }, 15000);
+    });
+    emitter.emit('toast', {
+      text: result.ok ? result.message : `Could not complete action: ${result.message}`
+    });
+    if (node) {
+      const saved = (node.actions || []).find(item => item.id == action.id);
+      if (saved) Object.assign(saved, { status: result.ok ? 'done' : 'failed', outcome: result.message });
+      else node.actionResult = result.message;
+      if (!result.ok && action.needsConfirmation) action.confirmed = false;
+      ui.save();
+      ui.refresh(node);
+      await ui.actionFinal(node, result, chat);
+    }
+    button.textContent = result.ok ? 'Done' : label;
+    button.disabled = Boolean(result.ok);
+  };
 
   const artifacts = node => {
     if (node.role != 'assistant' || !node.text) return null;
@@ -38,6 +85,32 @@ module.exports = (emitter, state, ui) => {
         'tabs-ai-apply',
         plan
       )}>Apply ${count} tab suggestion${count == 1 ? '' : 's'}</button></div>`;
+  };
+
+  const openSuggestion = node => {
+    const action = node.role == 'assistant' && tabs.open(node.text);
+    if (!action) return null;
+    return html`<div class="artifacts"><button class="btn primary" onclick=${() =>
+      emitter.emit('tabs-open', { url: action.url })}>Open ${action.title} in new tab</button></div>`;
+  };
+  const gmailSuggestion = node => {
+    if (node.role != 'assistant' || !node.text) return null;
+    if (node.actions?.some(action => action.type == 'gmail-draft')) return null;
+    const question = ui.chat.nodes[node.parent];
+    if (!/\b(reply|draft)\b/i.test(question?.text || '')) return null;
+    const source = question?.sourceTabId ? state.find(question.sourceTabId) : state.current();
+    if (!source?.webview || !/^https:\/\/mail\.google\.com\//.test(source.url || '')) return null;
+    const structured = gmail.draft(node.text);
+    const action = {
+      id: `${node.id}-gmail`,
+      type: 'gmail-draft',
+      tabId: source.id,
+      body: structured?.body || node.text.replace(/```cargo-gmail-draft[\s\S]*?```/i, '').trim()
+    };
+    if (!action.body) return null;
+    return action.body
+      ? html`<div class="artifacts"><button class="btn primary" onclick=${ev => runAction(action, ev.currentTarget, 'Draft reply in Gmail', node)}>Draft reply in Gmail</button></div>`
+      : null;
   };
 
   const sources = node => {
@@ -108,10 +181,35 @@ module.exports = (emitter, state, ui) => {
         <summary><b>Warning</b><span class="status-summary">${node.warning}</span><span class="status-action"></span></summary>
         <p>${node.warning}</p>
       </details>`);
+    if (node.actionResult) box.appendChild(html`<p class="notice">${node.actionResult}</p>`);
     const created = artifacts(node);
     if (created) box.appendChild(created);
     const planned = tabSuggestions(node);
     if (planned) box.appendChild(planned);
+    const opening = openSuggestion(node);
+    if (opening) box.appendChild(opening);
+    const email = gmailSuggestion(node);
+    if (email) box.appendChild(email);
+    if (node.actions?.length)
+      box.appendChild(
+        html`<div class="artifacts browser-actions">${node.actions.map(action => {
+          const label =
+            action.type == 'gmail-draft'
+              ? 'Draft reply in Gmail'
+              : action.type == 'message-draft'
+                ? 'Draft message in conversation'
+                : action.type == 'docs-format'
+                  ? `Apply ${action.format} in Docs`
+                  : action.type == 'sheets-formula'
+                    ? `Set ${action.cell} formula in Sheets`
+                    : action.type == 'sheets-clear'
+                      ? `Clear ${action.range} in Sheets`
+                      : `Freeze ${action.rows} rows, ${action.columns} columns`;
+          return html`<button class="btn primary" disabled=${action.status == 'done'} onclick=${async ev => {
+            await runAction(action, ev.currentTarget, label, node);
+          }}>${action.status == 'done' ? 'Done' : label}</button>`;
+        })}</div>`
+      );
     if (node.error) box.appendChild(problem(node));
     return box;
   };
@@ -120,7 +218,7 @@ module.exports = (emitter, state, ui) => {
     // Keep the failure visible, but leave recovery controls out of the way until
     // they are needed. This keeps a transient provider error from overwhelming
     // the conversation while preserving a single, obvious place to fix it.
-    const box = html`<details class="problem">
+    const box = html`<details class="problem" open>
       <summary><b>Error</b><span class="status-summary">${node.error.message}</span><span class="status-action"></span></summary>
       <div class="problem-body"></div>
     </details>`;
@@ -128,18 +226,41 @@ module.exports = (emitter, state, ui) => {
     const provider = node.by || 'claude';
     const { keys, custom } = providers[provider];
     const { help, link, models = [] } = node.error;
+    const retryWith = id => {
+      ui.chat.provider = provider;
+      ui.chat.model = id;
+      state.set('chatModels', { ...state.settings.chatModels, [provider]: id });
+      ui.save();
+      ui.configure();
+      ui.run(node);
+    };
     if (help) body.appendChild(html`<p class="hint"><b>Suggestion</b>${help}</p>`);
     if (models.length)
       body.appendChild(
         html`<div class="others">${models.map(
           id =>
-            html`<button class="btn" title="Use ${id} and try again" onclick=${() => {
-              state.settings.provider = provider;
-              state.set('chatModels', { ...state.settings.chatModels, [provider]: id });
-              ui.run(node);
-            }}>${id}</button>`
+            html`<button class="btn" title="Use ${id} and try again" onclick=${() => retryWith(id)}>${id}</button>`
         )}</div>`
       );
+    if (provider != 'claude') {
+      const current = state.settings.chatModels[provider] || '';
+      const choose = html`<select class="field" aria-label="Retry with model"><option value="">Choose another model…</option>${current ? html`<option value="${current}">${current}</option>` : ''}</select>`;
+      choose.addEventListener('change', () => choose.value && retryWith(choose.value));
+      body.appendChild(
+        html`<div class="key"><span class="hint">Retry with a different model</span>${choose}</div>`
+      );
+      api
+        .invoke('chat-models', provider, state.settings.chatBase)
+        .then(all => {
+          const selected = choose.value || current;
+          choose.replaceChildren(
+            html`<option value="">Choose another model…</option>`,
+            ...all.map(model => html`<option value="${model.id}">${model.id}</option>`)
+          );
+          choose.value = selected;
+        })
+        .catch(() => {});
+    }
     if (link)
       body.appendChild(html`<button class="btn" onclick=${() => openLink(link)}>Open ${host(link)}</button>`);
     if (node.error.code == 'auth') {

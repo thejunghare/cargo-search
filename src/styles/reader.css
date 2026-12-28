@@ -1,0 +1,226 @@
+.reader-page {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  background: var(--card);
+}
+.reader-sidebar {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--faint);
+}
+.reader-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.reader-brand svg {
+  width: 18px;
+}
+.reader-new,
+.reader-control {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+  color: var(--ink);
+  background: var(--raised);
+}
+.reader-new:hover,
+.reader-control:hover {
+  background: var(--hover);
+}
+.reader-library {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  overflow: auto;
+}
+.reader-library button {
+  display: grid;
+  gap: 3px;
+  padding: 9px 7px;
+  border-radius: 8px;
+  text-align: left;
+}
+.reader-library button:hover,
+.reader-library button.on {
+  background: var(--hover);
+}
+.reader-library strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+.reader-library span,
+.reader-status {
+  color: var(--soft);
+  font-size: 11px;
+}
+.reader-main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+}
+.reader-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 32px clamp(28px, 7vw, 100px) 20px;
+  border-bottom: 1px solid var(--line);
+}
+.reader-head > div:first-child {
+  max-width: 720px;
+}
+.reader-kicker {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+.reader-head h1 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1.12;
+  font-weight: 600;
+}
+.reader-controls {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.reader-progress {
+  width: 100%;
+  max-width: 440px;
+  height: 3px;
+  margin: 18px 0 7px;
+  border-radius: 4px;
+  background: var(--faint);
+  overflow: hidden;
+}
+.reader-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.reader-layout {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(250px, 320px);
+  min-height: 0;
+}
+.reader-article {
+  overflow: auto;
+  padding: 40px clamp(28px, 7vw, 100px) 90px;
+  color: var(--ink);
+  user-select: text;
+  font-family: Georgia, 'Iowan Old Style', serif;
+  font-size: 19px;
+  line-height: 1.72;
+}
+.reader-article.relaxed {
+  font-size: 21px;
+  line-height: 1.9;
+}
+.reader-article p {
+  max-width: 700px;
+  margin: 0 auto 1.25em;
+}
+.reader-article .reader-subhead {
+  margin-top: 2.2em;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.95em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.reader-insight {
+  overflow: auto;
+  padding: 32px 20px;
+  border-left: 1px solid var(--line);
+  background: color-mix(in srgb, var(--faint) 65%, transparent);
+}
+.reader-insight section {
+  margin-bottom: 25px;
+}
+.reader-insight h2 {
+  margin: 0 0 7px;
+  font-size: 16px;
+}
+.reader-insight p:not(.reader-kicker) {
+  margin: 0 0 12px;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.reader-recall textarea,
+.reader-notes textarea {
+  width: 100%;
+  min-height: 86px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.reader-saved > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.reader-saved > div button,
+.reader-notes section > button {
+  color: var(--accent);
+  font-size: 11px;
+}
+.reader-notes {
+  display: grid;
+  gap: 12px;
+}
+.reader-notes section {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+}
+.reader-notes blockquote {
+  margin: 0 0 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--accent);
+  font-family: Georgia, serif;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.reader-notes textarea {
+  min-height: 54px;
+  margin-bottom: 3px;
+}
+@media (max-width: 800px) {
+  .reader-page {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+  .reader-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reader-insight {
+    display: none;
+  }
+  .reader-head {
+    padding: 22px 24px 16px;
+  }
+  .reader-article {
+    padding: 30px 24px 60px;
+    font-size: 18px;
+  }
+}

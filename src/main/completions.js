@@ -7,6 +7,145 @@ const chatPrompt = require('../utils/chat-prompt');
 const { request, headers, list } = require('./models');
 const { explain, refused, blind } = require('./trouble');
 
+const BROWSER_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'gmail_draft_reply',
+      description: 'Prepare an unsent reply draft in the currently attached Gmail thread.',
+      parameters: {
+        type: 'object',
+        properties: { body: { type: 'string', description: 'Complete reply text' } },
+        required: ['body'],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'messaging_draft_message',
+      description:
+        'Write an unsent message in the open WhatsApp, LinkedIn, Slack, Messenger, or Teams conversation composer.',
+      parameters: {
+        type: 'object',
+        properties: { body: { type: 'string', description: 'Complete message text' } },
+        required: ['body'],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'docs_format_selection',
+      description: 'Format the current selection in the attached Google Docs document.',
+      parameters: {
+        type: 'object',
+        properties: {
+          format: { type: 'string', enum: ['bold', 'italic', 'underline', 'heading1', 'heading2', 'normal'] }
+        },
+        required: ['format'],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'sheets_set_formula',
+      description: 'Set a formula in a specific cell in the attached Google Sheets document.',
+      parameters: {
+        type: 'object',
+        properties: {
+          cell: { type: 'string', pattern: '^[A-Z]{1,3}[1-9][0-9]{0,6}$' },
+          formula: { type: 'string', pattern: '^=' }
+        },
+        required: ['cell', 'formula'],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'sheets_freeze',
+      description: 'Freeze rows or columns in the attached Google Sheets document.',
+      parameters: {
+        type: 'object',
+        properties: {
+          rows: { type: 'integer', minimum: 0, maximum: 100 },
+          columns: { type: 'integer', minimum: 0, maximum: 26 }
+        },
+        required: ['rows', 'columns'],
+        additionalProperties: false
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'sheets_clear_range',
+      description:
+        'Clear cell values and formulas from a range in the attached Google Sheet. This is destructive and requires user confirmation.',
+      parameters: {
+        type: 'object',
+        properties: {
+          range: {
+            type: 'string',
+            pattern: '^[A-Z]{1,3}(?:[1-9][0-9]{0,6})?(?::[A-Z]{1,3}(?:[1-9][0-9]{0,6})?)?$'
+          }
+        },
+        required: ['range'],
+        additionalProperties: false
+      }
+    }
+  }
+];
+
+const actionFromCall = call => {
+  const name = call?.function?.name;
+  let args;
+  try {
+    args = JSON.parse(call.function.arguments || '{}');
+  } catch {
+    return null;
+  }
+  if (name == 'gmail_draft_reply' && typeof args.body == 'string' && args.body.trim())
+    return { type: 'gmail-draft', body: args.body.trim().slice(0, 12000) };
+  if (name == 'messaging_draft_message' && typeof args.body == 'string' && args.body.trim())
+    return { type: 'message-draft', body: args.body.trim().slice(0, 12000) };
+  if (
+    name == 'docs_format_selection' &&
+    ['bold', 'italic', 'underline', 'heading1', 'heading2', 'normal'].includes(args.format)
+  )
+    return { type: 'docs-format', format: args.format };
+  if (
+    name == 'sheets_set_formula' &&
+    /^[A-Z]{1,3}[1-9][0-9]{0,6}$/.test(args.cell) &&
+    typeof args.formula == 'string' &&
+    args.formula.startsWith('=')
+  )
+    return { type: 'sheets-formula', cell: args.cell, formula: args.formula.slice(0, 2000) };
+  if (
+    name == 'sheets_freeze' &&
+    Number.isInteger(args.rows) &&
+    args.rows >= 0 &&
+    args.rows <= 100 &&
+    Number.isInteger(args.columns) &&
+    args.columns >= 0 &&
+    args.columns <= 26
+  )
+    return { type: 'sheets-freeze', rows: args.rows, columns: args.columns };
+  if (
+    name == 'sheets_clear_range' &&
+    typeof args.range == 'string' &&
+    /^[A-Z]{1,3}(?:[1-9][0-9]{0,6})?(?::[A-Z]{1,3}(?:[1-9][0-9]{0,6})?)?$/.test(args.range)
+  )
+    return { type: 'sheets-clear', range: args.range, needsConfirmation: true };
+  return null;
+};
+
 const convert = (messages, { pdf, name }) =>
   messages
     .map(({ role, content }) => {
@@ -78,7 +217,18 @@ const squeezed = async (base, model, messages) => {
   return null;
 };
 
-module.exports = async ({ provider, base: custom, model, key, messages, research, studio, signal, emit }) => {
+module.exports = async ({
+  provider,
+  base: custom,
+  model,
+  key,
+  messages,
+  research,
+  studio,
+  signal,
+  emit,
+  allowActions = true
+}) => {
   const about = providers[provider];
   const base = address(provider, custom);
   if (!base)
@@ -98,6 +248,7 @@ module.exports = async ({ provider, base: custom, model, key, messages, research
   let thought = '';
   let reason = null;
   let tools = false;
+  const proposed = new Map();
   const say = event => {
     if (event.type == 'rethink') {
       thought += text;
@@ -114,35 +265,79 @@ module.exports = async ({ provider, base: custom, model, key, messages, research
     if (typeof mind == 'string' && mind) say({ type: 'thinking', text: mind });
     for (const p of pieces(part.content)) p.type == 'text' ? split.add(p.text) : say(p);
     if (part.tool_calls && part.tool_calls.length) tools = true;
+    for (const incoming of part.tool_calls || []) {
+      const index = incoming.index ?? proposed.size;
+      const call = proposed.get(index) || {
+        id: incoming.id,
+        type: incoming.type,
+        function: { name: '', arguments: '' }
+      };
+      if (incoming.id) call.id = incoming.id;
+      if (incoming.function?.name) call.function.name += incoming.function.name;
+      if (incoming.function?.arguments) call.function.arguments += incoming.function.arguments;
+      proposed.set(index, call);
+    }
     if (choice.finish_reason) reason = choice.finish_reason;
   };
 
   let images;
   let sent;
   try {
-    sent = [{ role: 'system', content: chatPrompt({ research, studio }) }, ...convert(messages, about)];
+    sent = [
+      { role: 'system', content: chatPrompt({ research, studio, actions: allowActions }) },
+      ...convert(messages, about)
+    ];
+    if (provider == 'ollama') {
+      const context = await squeezed(base, model, sent);
+      if (context)
+        return {
+          error: {
+            code: 'room',
+            message: `${model} does not have enough context for this page and conversation.`,
+            help: 'Cargo kept the full thread. Increase Ollama’s context length or choose a larger-context model before retrying.'
+          }
+        };
+    }
     images = sent.some(m => Array.isArray(m.content) && m.content.some(p => p.type == 'image_url'));
     if (images) {
       const it = (await list(where).catch(() => [])).find(m => m.id == model);
       if (it && it.sees === false) return { error: await blind(where, model) };
     }
+    let browserTools = true;
     const post = () =>
       request(`${base}/chat/completions`, {
         method: 'POST',
         headers: headers(key),
         signal,
-        body: JSON.stringify({ model, stream: true, messages: sent })
+        body: JSON.stringify({
+          model,
+          stream: true,
+          messages: sent,
+          ...(browserTools && allowActions ? { tools: BROWSER_TOOLS, tool_choice: 'auto' } : {})
+        })
       });
     const more = { where, model, images };
     let answer = await post();
     if (answer.status == 400) {
       const words = await answer.clone().text();
+      if (
+        /tools?.{0,30}(not supported|unsupported|not allowed)|tool_choice|function.{0,30}(not supported|unsupported)|unknown (field|parameter).*tools|unrecognized.*tools/i.test(
+          words
+        )
+      ) {
+        browserTools = false;
+        sent[0] = { role: 'system', content: chatPrompt({ research, studio, actions: false }) };
+        answer = await post();
+      }
       // Some know no instructions besides the question.
-      if (/(system|developer).{0,30}(role|instruction|message|not)/i.test(words)) {
+      else if (/(system|developer).{0,30}(role|instruction|message|not)/i.test(words)) {
         const [, first, ...rest] = sent;
         const parts =
           typeof first.content == 'string' ? [{ type: 'text', text: first.content }] : first.content;
-        const all = [{ type: 'text', text: chatPrompt({ research, studio }) }, ...parts];
+        const all = [
+          { type: 'text', text: chatPrompt({ research, studio, actions: browserTools && allowActions }) },
+          ...parts
+        ];
         sent = [
           {
             role: 'user',
@@ -206,7 +401,15 @@ module.exports = async ({ provider, base: custom, model, key, messages, research
   }
 
   text = tidy(text);
-  if (!text && reason != 'content_filter')
+  const actions = [...proposed.values()].map(actionFromCall).filter(Boolean);
+  // Some local models print a tool invocation as text. Cargo offers no direct
+  // tools, so keep the raw payload out of the chat and give the person a clear
+  // recovery path instead.
+  if (/<tool_call>[\s\S]*?<\/tool_call>/i.test(text)) {
+    text = '';
+    tools = true;
+  }
+  if (!text && !actions.length && reason != 'content_filter')
     return {
       error: tools
         ? {
@@ -229,8 +432,9 @@ module.exports = async ({ provider, base: custom, model, key, messages, research
             }
     };
   return {
-    content: [{ type: 'text', text }],
-    text,
+    content: text ? [{ type: 'text', text }] : [],
+    text: text || 'I prepared a browser action for your review.',
+    actions,
     // A connection that ends early is not a whole answer.
     warning: reason
       ? provider == 'ollama'

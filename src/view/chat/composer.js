@@ -95,7 +95,7 @@ module.exports = (emitter, state, ui) => {
   const pick = () => {
     const before = ui.input.value.slice(0, ui.input.selectionStart);
     const mention = /(?:^|\s)@([^\s@]*)$/.exec(before);
-    const slash = /^\/([\w-]*)$/.exec(before);
+    const slash = /(?:^|\s)\/([\w-]*)$/.exec(before);
     options = [];
     if (mention) {
       const q = mention[1].toLowerCase();
@@ -139,7 +139,8 @@ module.exports = (emitter, state, ui) => {
           title: `/${s.name}`,
           note: s.about || '',
           run: () => {
-            ui.input.value = `/${s.name} `;
+            const start = ui.input.selectionStart - slash[1].length - 1;
+            ui.input.setRangeText(`/${s.name} `, start, ui.input.selectionStart, 'end');
           }
         }));
     }

@@ -30,8 +30,8 @@ const providers = {
   ollama: { name: 'Ollama', base: 'http://localhost:11434/v1', local: true },
   freellmapi: {
     name: 'FreeLLMAPI',
-    base: 'http://localhost:3001/v1',
-    keys: 'http://localhost:3001',
+    base: 'http://127.0.0.1:31415/v1',
+    keys: 'http://127.0.0.1:31415',
     local: true,
     requiredKey: true,
     search: true

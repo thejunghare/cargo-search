@@ -54,6 +54,58 @@
 .chat-title .icon {
   color: var(--soft);
 }
+.chat-model {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 155px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--soft);
+  font-size: 11px;
+}
+.chat-model:hover {
+  color: var(--ink);
+  background: var(--faint);
+}
+.chat-model span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-model .icon {
+  flex: none;
+  width: 12px;
+}
+.model-picker {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--bar) - 2px);
+  right: 40px;
+  display: grid;
+  gap: 8px;
+  width: min(300px, calc(100% - 56px));
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--float);
+}
+.model-picker label {
+  display: grid;
+  gap: 4px;
+  color: var(--soft);
+  font-size: 11px;
+}
+.model-picker .field {
+  width: 100%;
+  height: 32px;
+  padding-inline: 8px;
+}
 .messages {
   position: relative;
   flex: 1;

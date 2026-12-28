@@ -127,6 +127,19 @@ module.exports = (emitter, state, tabs) => {
     create(undefined, { after: state.current(), group: (state.current() || {}).group })
   );
   emitter.on('tabs-open', open);
+  emitter.on('tabs-close-site', ({ host: name }) => {
+    const match = view => {
+      try {
+        const host = new URL(view.url).hostname;
+        return host == name || host.endsWith(`.${name}`);
+      } catch (err) {
+        return false;
+      }
+    };
+    const view = state.shown().find(view => view.id == state.active && match(view)) || state.shown().findLast(match);
+    if (!view) return emitter.emit('toast', { text: `No ${name} tab is open.` });
+    remove(view.id);
+  });
   emitter.on('tabs-open-pdf', openPDF);
   emitter.on('pdf-open', async () => {
     try {

@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Cargo Chat · System Map</title>
+<style>
+:root{--bg:#080d14;--panel:#0e1622;--panel2:#121e2d;--line:#243448;--ink:#e7eef7;--muted:#a1b1c4;--subtle:#6f8399;--cyan:#68d8eb;--blue:#8aa8ff;--violet:#b8a1ff;--green:#79dfb2;--amber:#f3c46c;--red:#ff858b;--shadow:0 16px 48px #0005;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background-image:radial-gradient(#1c2c3c 1px,transparent 1px);background-size:23px 23px}
+button,input{font:inherit}button{color:inherit}.top{position:sticky;top:0;z-index:20;height:64px;display:flex;align-items:center;gap:14px;padding:0 24px;background:#080d14e8;border-bottom:1px solid var(--line);backdrop-filter:blur(16px)}.brand{display:flex;align-items:center;gap:10px;font-weight:730;letter-spacing:.01em}.mark{width:30px;height:30px;border-radius:10px;background:linear-gradient(145deg,#6bd8eb,#4d83e6);display:grid;place-items:center;color:#08121c;font-size:17px}.badge{padding:4px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.top-spacer{flex:1}.top a{color:var(--muted);text-decoration:none;font-size:13px}.top a:hover{color:var(--cyan)}.top button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer}.layout{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1600px;margin:auto}.side{position:sticky;top:64px;align-self:start;height:calc(100vh - 64px);overflow:auto;padding:24px 16px 28px;border-right:1px solid var(--line);background:#080d14d9}.side-label{font-size:10px;color:var(--subtle);text-transform:uppercase;letter-spacing:.13em;padding:0 10px;margin:18px 0 8px}.nav{display:flex;flex-direction:column;gap:3px}.nav a{padding:8px 10px;color:var(--muted);font-size:13px;text-decoration:none;border-radius:9px;border:1px solid transparent}.nav a:hover,.nav a.active{color:var(--ink);background:var(--panel2);border-color:#293c50}.nav a.active:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cyan);margin:0 9px 1px 0}.side-note{font-size:11px;color:var(--subtle);line-height:1.5;padding:15px 10px}.main{min-width:0;padding:32px clamp(20px,4vw,62px) 90px}.hero{position:relative;padding:34px 36px 32px;border:1px solid #2a4058;border-radius:24px;background:linear-gradient(125deg,#112235,#0d1723 55%,#17162a);box-shadow:var(--shadow);overflow:hidden}.hero:after{content:"";position:absolute;width:300px;height:300px;right:-115px;top:-145px;border-radius:50%;background:radial-gradient(circle,#52cfe622,transparent 68%)}.eyebrow{color:var(--cyan);font-size:11px;text-transform:uppercase;letter-spacing:.15em;font-weight:700}.hero h1{font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-.04em;margin:12px 0}.hero p{max-width:850px;color:#c1cedb;font-size:16px;margin:0}.hero code,.inline-code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--cyan);background:#0b111b;border:1px solid #25384b;padding:2px 5px;border-radius:5px}.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.pill{border:1px solid #294259;color:#c4d4e4;background:#0e1a27;padding:6px 10px;border-radius:99px;font-size:12px}.pill b{color:var(--green);font-weight:650}.section{scroll-margin-top:84px;margin-top:34px}.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px}.section-head h2{margin:0;font-size:24px;letter-spacing:-.025em}.section-head p{margin:4px 0 0;color:var(--muted);font-size:13px}.eyebrow-sm{color:var(--subtle);font-size:10px;text-transform:uppercase;letter-spacing:.12em}.grid{display:grid;gap:13px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.card{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,#111b29,#0c141e);padding:17px 18px;min-width:0}.card h3{margin:0 0 7px;font-size:15px}.card p{margin:0;color:var(--muted);font-size:13px}.card .path{display:inline-block;color:var(--cyan);font:11px ui-monospace,monospace;overflow-wrap:anywhere;margin-top:10px}.card.warn{border-color:#70552a;background:linear-gradient(160deg,#221b11,#11161d)}.card.good{border-color:#255342}.iconbox{width:34px;height:34px;border:1px solid var(--line);border-radius:11px;display:grid;place-items:center;margin-bottom:11px;font-weight:700}.c-cyan{color:var(--cyan)}.c-blue{color:var(--blue)}.c-violet{color:var(--violet)}.c-green{color:var(--green)}.c-amber{color:var(--amber)}.c-red{color:var(--red)}.mind-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(230px,.6fr);gap:14px}.diagram{border:1px solid var(--line);border-radius:var(--radius);background:#0b121b;padding:12px;overflow:auto}.diagram svg{display:block;width:100%;height:auto;min-width:570px}.mind-node rect{fill:#111d2b;stroke:#30445a;stroke-width:1.4;rx:13}.mind-node text{fill:var(--ink);font-size:13px;font-weight:600;pointer-events:none}.mind-node .sub{fill:var(--muted);font-size:10px;font-weight:400}.mind-node{cursor:pointer;transition:filter .15s}.mind-node:hover rect,.mind-node.selected rect{stroke:var(--cyan);stroke-width:2;filter:drop-shadow(0 0 9px #68d8eb33)}.mind-link{stroke:#3a526a;stroke-width:1.6;fill:none}.detail{min-height:230px}.detail h3{font-size:18px;margin:8px 0}.detail ul{color:var(--muted);padding-left:18px;font-size:13px}.detail li{margin:5px 0}.tag{display:inline-block;border-radius:7px;padding:3px 7px;background:#15283a;color:var(--cyan);font:10px ui-monospace,monospace}.arch{position:relative}.arch svg{min-width:840px}.arch text{font-size:11px;fill:var(--ink)}.arch .label{font-size:9px;fill:var(--muted)}.arch .small{font-size:8px;fill:#a6b6c8}.arch .box{stroke-width:1.4;rx:12}.arch .renderer{fill:#122536;stroke:#5799ac}.arch .mainbox{fill:#211d37;stroke:#927ae0}.arch .provider{fill:#122b24;stroke:#56b991}.arch .external{fill:#2b2516;stroke:#d2a84d}.arch .store{fill:#202a35;stroke:#718ba1}.arch .action{fill:#321e25;stroke:#df7180}.arch .arrow{stroke:#7893a9;stroke-width:1.7;fill:none;marker-end:url(#arr)}.arch .dashed{stroke-dasharray:5 5}.arch .boundary{fill:#0c1520;stroke:#405770;stroke-dasharray:6 5;rx:18}.legend{display:flex;flex-wrap:wrap;gap:12px;margin:10px 4px;color:var(--muted);font-size:11px}.legend span{display:flex;align-items:center;gap:5px}.swatch{width:9px;height:9px;border-radius:3px}.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.step{position:relative;padding:14px;border:1px solid var(--line);border-radius:13px;background:#0e1722;min-height:108px}.step.active{border-color:var(--cyan);box-shadow:0 0 0 1px #68d8eb38,inset 0 0 24px #68d8eb0b}.step .num{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:8px;background:#183044;color:var(--cyan);font-size:11px;font-weight:700;margin-bottom:9px}.step strong{display:block;font-size:13px}.step small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.step-controls{display:flex;align-items:center;gap:8px;margin:12px 0}.step-controls button,.small-btn{border:1px solid var(--line);background:#121e2b;border-radius:9px;padding:6px 10px;cursor:pointer;font-size:12px}.step-controls button:hover,.small-btn:hover{border-color:var(--cyan)}.progress{height:3px;background:#1e2d3e;border-radius:9px;flex:1;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--cyan);transition:width .25s}.explain{color:var(--muted);font-size:13px;min-height:22px}.flow-stack{display:flex;align-items:stretch;gap:8px;overflow:auto;padding:5px 2px 12px}.flow-node{flex:1;min-width:135px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#101a26}.flow-node b{font-size:12px;display:block}.flow-node small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.arrow-right{align-self:center;color:var(--subtle);font-size:18px}.flow-node .kind{font:9px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}.kind.ui{color:var(--cyan)}.kind.local{color:var(--violet)}.kind.net{color:var(--green)}.kind.act{color:var(--amber)}.branch{display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:center;margin:9px 0}.decision{padding:12px;border:1px solid #84682e;background:#221b10;border-radius:12px;font-size:12px}.branch-lines{display:grid;gap:8px}.branch-row{display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:center}.route-label{color:var(--amber);font:10px ui-monospace,monospace}.route{border-left:2px solid #496174;padding:8px 11px;background:#101a25;border-radius:0 10px 10px 0;font-size:12px;color:#c7d4e0}.route b{color:var(--ink)}.route.error{border-color:var(--red)}.route.ok{border-color:var(--green)}.route.warn{border-color:var(--amber)}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tabs button{border:1px solid var(--line);background:#0e1721;color:var(--muted);border-radius:9px;padding:7px 11px;cursor:pointer;font-size:12px}.tabs button.active{color:var(--ink);border-color:#428da0;background:#112637}.tab-panel[hidden]{display:none}.sequence{display:grid;gap:8px}.seq-row{display:grid;grid-template-columns:130px 1fr 85px;gap:10px;align-items:center;padding:9px 11px;border:1px solid #203142;background:#0e1721;border-radius:10px;font-size:12px}.seq-actor{font-weight:700}.seq-msg{color:#c1cfdd}.seq-time{color:var(--subtle);font:10px ui-monospace,monospace;text-align:right}.seq-arrow{color:var(--cyan);font-weight:700}.tree{font:12px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;color:#bfd0df;overflow:auto}.tree details{margin-left:15px}.tree summary{cursor:pointer;color:#d7e4f1}.tree .file{padding-left:22px;color:#9cb3c7}.tree .file b{color:#67d6e6;font-weight:500}.tree-filter{width:min(100%,420px);border:1px solid var(--line);border-radius:10px;background:#0b131c;color:var(--ink);padding:9px 11px;outline:none}.tree-filter:focus{border-color:var(--cyan)}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}.table{border-collapse:collapse;width:100%;min-width:680px;background:#0d1620;font-size:12px}.table th,.table td{text-align:left;padding:11px 13px;border-bottom:1px solid #1e2b39;vertical-align:top}.table th{color:var(--cyan);font-size:10px;text-transform:uppercase;letter-spacing:.08em;background:#101b28}.table td{color:#bdcbd8}.table tr:last-child td{border-bottom:0}.table td:first-child{color:var(--ink);font-weight:600}.callout{padding:14px 16px;border:1px solid #345366;border-radius:13px;background:#102131;color:#c5d6e4;font-size:13px;margin-top:12px}.callout b{color:var(--cyan)}.callout.red{border-color:#70424a;background:#21161d}.callout.red b{color:var(--red)}.callout.green{border-color:#285844;background:#101f1a}.callout.green b{color:var(--green)}.source{border-bottom:1px dotted #608da0;cursor:pointer}.source:hover{color:var(--cyan)}.small-muted{font-size:11px;color:var(--subtle)}.footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--subtle);font-size:11px}.footer a{color:var(--cyan)}.toast{position:fixed;right:20px;bottom:20px;z-index:50;background:#162536;border:1px solid #3b6c7f;color:var(--ink);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}.mono{font-family:ui-monospace,monospace;color:#a9c4d8;font-size:11px}.compact-list{display:grid;gap:8px}.compact-list div{padding:10px 12px;border:1px solid #203143;background:#0e1721;border-radius:10px;color:var(--muted);font-size:12px}.compact-list b{color:var(--ink)}.statebar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.statebar div{padding:12px;border:1px solid var(--line);border-radius:12px;background:#0d1721}.statebar b{display:block;font-size:12px}.statebar span{color:var(--muted);font-size:11px}.badge-red{color:var(--red)}.badge-green{color:var(--green)}.badge-blue{color:var(--cyan)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:sticky;z-index:15;top:64px;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px;overflow:auto}.side-label,.side-note{display:none}.nav{flex-direction:row;width:max-content}.nav a{white-space:nowrap}.main{padding-top:20px}.grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}.mind-layout{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.top{padding:0 12px}.badge{display:none}.top a{display:none}.hero{padding:24px 20px}.grid.two,.grid.three{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.branch{grid-template-columns:1fr}.branch-row{grid-template-columns:95px 1fr}.statebar{grid-template-columns:1fr 1fr}.main{padding-left:14px;padding-right:14px}.section-head{display:block}.section-head .small-btn{margin-top:8px}}
+@media print{.top,.side,.step-controls,.tabs{display:none!important}.layout{display:block}.main{padding:0}.hero,.card,.diagram,.table-wrap{break-inside:avoid}.section{margin-top:18px}body{background:#fff;color:#111}.card,.diagram,.step,.flow-node,.route,.table{background:#fff;color:#111;border-color:#999}.card p,.section-head p,.detail ul,.small-muted{color:#333}}
+
+/* Unslop pass: warm paper, quiet ink, one muted teal, same content. */
+:root{--bg:#fff;--panel:#fff;--panel2:#f7f7f5;--line:#e8e7e3;--ink:#252522;--muted:#62625d;--subtle:#777771;--cyan:#47776d;--blue:#47776d;--violet:#47776d;--green:#47776d;--amber:#806d45;--red:#9a5555;--shadow:0 1px 2px #00000008;--radius:12px}
+body{background:#fff;background-image:none;color:var(--ink);line-height:1.55}
+.top{height:56px;padding:0 24px;background:#fffffff2;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.mark{background:#47776d;color:#fff;border-radius:7px}
+.badge{border-radius:6px;background:#f7f7f5;border-color:var(--line);color:var(--muted);letter-spacing:0;text-transform:none}
+.top button,.small-btn,.step-controls button{border-radius:8px;background:#fff;border-color:var(--line)}
+.layout{grid-template-columns:240px minmax(0,1fr);max-width:1600px}
+.side{background:#fff;border-right:1px solid var(--line);padding:24px 16px}
+.side-label,.eyebrow,.eyebrow-sm,.kind,.table th{letter-spacing:0;text-transform:none}
+.side-label{font-size:12px;color:var(--muted);margin:12px 0 8px}
+.nav{gap:2px}
+.nav a{min-height:32px;padding:6px 10px;border-radius:6px;color:var(--muted)}
+.nav a:hover,.nav a.active{background:#f4f5f2;border-color:transparent;color:var(--ink)}
+.nav a.active:before{width:5px;height:5px;margin-right:8px}
+.side-note{padding:14px 10px}
+.main{padding:32px clamp(20px,4vw,56px) 80px}
+.hero{padding:28px 32px;background:#f7f7f5;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.hero:after{display:none}
+.eyebrow{font-size:12px;font-weight:500;color:var(--muted)}
+.hero h1{font-size:36px;line-height:1.15;letter-spacing:0;font-weight:600;margin:8px 0}
+.hero p{font-size:15px;line-height:1.55;color:var(--muted);max-width:760px}
+.hero .hero-meta{margin:14px 0 0;font-size:12px;color:var(--muted)}
+.pills{gap:6px;margin-top:16px}
+.pill{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--muted);font-size:12px}
+.pill b{color:var(--ink);font-weight:500}
+.section{margin-top:32px}
+.section-head{margin-bottom:12px}
+.section-head h2{font-size:21px;line-height:1.3;letter-spacing:0;font-weight:600}
+.section-head p{color:var(--muted)}
+.eyebrow-sm{font-size:12px;color:var(--subtle)}
+.grid{gap:12px}
+.card{padding:16px;background:#fff;border-color:var(--line);border-radius:12px;box-shadow:none}
+.card h3{font-size:14px;font-weight:600}
+.card p{font-size:13px;color:var(--muted)}
+.card.warn,.card.good{background:#fff;border-color:var(--line)}
+.iconbox{width:28px;height:28px;border-radius:7px;margin-bottom:8px;background:#f7f7f5;color:var(--muted)}
+.c-cyan,.c-blue,.c-violet,.c-green,.c-amber,.c-red{color:var(--muted)}
+.tag{border-radius:5px;background:#f0f3f1;color:var(--cyan)}
+.diagram{padding:12px;background:#fff;border-color:var(--line);border-radius:12px}
+.mind-node rect{fill:#fff;stroke:#d8d8d2;stroke-width:1.2}
+.mind-node:hover rect,.mind-node.selected rect{stroke:var(--cyan);stroke-width:1.8;filter:none}
+.mind-link{stroke:#d2d2cc}
+.detail{min-height:0}
+.detail h3{font-size:17px;font-weight:600}
+.arch .boundary{fill:#fff;stroke:#d8d8d2;stroke-dasharray:5 5}
+.arch .renderer,.arch .mainbox,.arch .provider,.arch .external,.arch .store,.arch .action{fill:#f8f8f6;stroke:#cfcfc8;stroke-width:1.2}
+.arch .arrow{stroke:#7e8b84;stroke-width:1.4}
+.arch .small,.arch .label{fill:#62625d}
+.arch text{font-size:14px}
+.arch .label{font-size:12px}
+.arch .small{font-size:10px}
+.arch-node{cursor:pointer}
+.arch-node .box{transition:stroke .14s ease,stroke-width .14s ease}
+.arch-node:hover .box,.arch-node.selected .box,.arch-node:focus-visible .box{stroke:var(--cyan);stroke-width:2}
+.arch-node:focus-visible{outline:none}
+.legend .swatch{background:#c8cbc5!important}
+.legend{gap:10px;color:var(--muted)}
+.steps{gap:8px}
+.step{padding:12px;border-radius:10px;background:#fff;border-color:var(--line);min-height:96px}
+.step.active{border-color:var(--cyan);box-shadow:inset 2px 0 0 var(--cyan)}
+.step .num{width:22px;height:22px;margin-bottom:8px;border-radius:6px;background:#f0f3f1;color:var(--cyan)}
+.step strong{font-size:13px;font-weight:600}
+.step small{color:var(--muted)}
+.progress{height:2px;background:#e8e7e3;border-radius:2px}
+.progress i{background:var(--cyan);transition:none}
+.flow-stack{gap:6px}
+.flow-node{min-width:125px;padding:12px;border-color:var(--line);border-radius:10px;background:#fff}
+.flow-node .kind{color:var(--muted);font-size:10px}
+.flow-node .kind.ui,.flow-node .kind.local,.flow-node .kind.net,.flow-node .kind.act{color:var(--muted)}
+.flow-node b{font-weight:600}
+.flow-node small{color:var(--muted)}
+.arrow-right{color:#8c8c86}
+.decision{border-color:#ded7c7;background:#faf9f6;border-radius:10px}
+.route{border-color:#d9d9d3;background:#f8f8f6;border-radius:0 8px 8px 0;color:var(--muted)}
+.route b{color:var(--ink)}
+.route.ok,.route.warn,.route.error{border-color:#9ba9a2}
+.route-label{color:var(--muted)}
+.tabs button{border-radius:7px;background:#fff;border-color:var(--line)}
+.tabs button.active{color:var(--ink);border-color:#9eafa7;background:#f2f5f2}
+.seq-row{border-color:var(--line);background:#fff;border-radius:8px}
+.seq-actor{font-weight:600}
+.seq-msg{color:var(--muted)}
+.seq-arrow{color:var(--cyan)}
+.seq-time{color:var(--subtle)}
+.tree{color:var(--muted)}
+.tree summary{color:var(--ink)}
+.tree .file{color:var(--muted)}
+.tree .file b{color:var(--ink)}
+.tree-filter{border-color:var(--line);background:#fff;border-radius:8px;color:var(--ink)}
+.table-wrap{border-color:var(--line);border-radius:10px}
+.table{background:#fff}
+.table th,.table td{border-color:var(--line)}
+.table th{background:#f7f7f5;color:var(--muted);font-weight:500}
+.table td{color:var(--muted)}
+.table td:first-child{color:var(--ink)}
+.callout{border-color:#dfe5e1;background:#f7f9f7;color:var(--muted);border-radius:10px}
+.callout b{color:var(--cyan)}
+.callout.red{border-color:#eadfdf;background:#fbf7f6}
+.callout.red b{color:#8d5555}
+.callout.green{border-color:#dfe5e1;background:#f7f9f7}
+.callout.green b{color:var(--cyan)}
+.source{border-color:#9eafa7}
+.footer{color:var(--muted);border-color:var(--line)}
+.footer a{color:var(--cyan)}
+.toast{background:#fff;border-color:#cfd8d2;color:var(--ink);border-radius:9px;box-shadow:0 4px 16px #00000012}
+button:focus-visible,a:focus-visible,input:focus-visible,.mind-node:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+@media(max-width:900px){.side{background:#fff}.nav{gap:2px}.nav a{min-height:32px}}
+@media(max-width:600px){.top{padding:0 12px}.hero{padding:20px}.hero h1{font-size:30px}.main{padding:20px 14px 56px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">C</span><span>Cargo Chat</span></div>
+  <span class="badge">System map · code traced</span>
+  <span class="top-spacer"></span>
+  <a href="https://github.com/proyecto26/system-design-skills" target="_blank" rel="noreferrer">Design method ↗</a>
+  <button id="print" type="button" title="Print or save as PDF">Print / PDF</button>
+</header>
+<div class="layout">
+<aside class="side" aria-label="Page sections">
+  <div class="side-label">Explore the system</div>
+  <nav class="nav">
+    <a href="#overview" class="active">Overview</a>
+    <a href="#mindmap">Mind map</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#lifecycle">Request lifecycle</a>
+    <a href="#context">Context & threads</a>
+    <a href="#reader">Read & Learn</a>
+    <a href="#providers">Models & research</a>
+    <a href="#actions">Browser actions</a>
+    <a href="#state">State & privacy</a>
+    <a href="#failures">Failure paths</a>
+    <a href="#files">File map</a>
+    <a href="#tradeoffs">Trade-offs</a>
+  </nav>
+  <p class="side-note">This map follows the current repository implementation. Click diagram nodes, step through a request, or filter the file tree.</p>
+</aside>
+<main class="main">
+<section class="hero" id="overview">
+  <div class="eyebrow">Architecture reference</div>
+  <h1>How Cargo Chat works</h1>
+  <p>Follow one message from the composer through context assembly, provider routing, optional research, and page actions. This map traces the implementation in the current workspace.</p>
+  <p class="hero-meta">Renderer · main-process routing · optional research · page actions · local chat history</p>
+</section>
+
+<section class="section" aria-label="Scope and assumptions">
+  <div class="section-head"><div><div class="eyebrow-sm">Design frame</div><h2>What this map covers</h2><p>Scope first: explain the implemented desktop chat flow, not redesign it as a cloud service.</p></div></div>
+  <div class="grid three">
+    <article class="card"><div class="iconbox c-cyan">01</div><h3>Core request</h3><p>Compose, attach context, select provider/model, stream an answer, retry or branch the conversation.</p></article>
+    <article class="card"><div class="iconbox c-violet">02</div><h3>Side routes</h3><p>Optional web research and supported actions in Gmail, messaging apps, Google Docs, and Sheets.</p></article>
+    <article class="card"><div class="iconbox c-green">03</div><h3>Runtime shape</h3><p>Single-user Electron app. The renderer and main process communicate over a whitelisted IPC bridge; provider calls go directly to configured endpoints.</p></article>
+  </div>
+  <div class="callout"><b>Explicit assumption:</b> this describes the repository currently in the workspace. It does not assume a server-side account service, model orchestrator, durable cloud queue, or cross-device chat sync for chat history.</div>
+</section>
+
+<section class="section" id="mindmap">
+  <div class="section-head"><div><div class="eyebrow-sm">Explore by concern</div><h2>Interactive mind map</h2><p>Select a branch to see its responsibilities and the files that own it.</p></div><span class="tag">click a node · keyboard: Enter</span></div>
+  <div class="mind-layout">
+    <div class="diagram">
+      <svg viewBox="0 0 760 510" role="img" aria-label="Mind map of Cargo chat">
+        <path class="mind-link" d="M380 252 L190 92 M380 252 L570 92 M380 252 L170 250 M380 252 L590 250 M380 252 L190 415 M380 252 L570 415"/>
+        <g class="mind-node selected" data-mind="core" tabindex="0" role="button" aria-label="Chat core" transform="translate(300 216)">
+          <rect width="160" height="72"/><text x="80" y="30" text-anchor="middle">Cargo Chat</text><text class="sub" x="80" y="49" text-anchor="middle">request + response</text>
+        </g>
+        <g class="mind-node" data-mind="ui" tabindex="0" role="button" aria-label="User interface" transform="translate(90 50)">
+          <rect width="200" height="82"/><text x="100" y="31" text-anchor="middle">UI &amp; conversation</text><text class="sub" x="100" y="51" text-anchor="middle">model picker · threads · retry</text><text class="sub" x="100" y="67" text-anchor="middle">attachments · chat list</text>
+        </g>
+        <g class="mind-node" data-mind="context" tabindex="0" role="button" aria-label="Context assembly" transform="translate(470 50)">
+          <rect width="200" height="82"/><text x="100" y="31" text-anchor="middle">Context assembly</text><text class="sub" x="100" y="51" text-anchor="middle">thread path · page · files</text><text class="sub" x="100" y="67" text-anchor="middle">history · user context</text>
+        </g>
+        <g class="mind-node" data-mind="ipc" tabindex="0" role="button" aria-label="IPC and orchestration" transform="translate(48 208)">
+          <rect width="204" height="82"/><text x="102" y="31" text-anchor="middle">IPC + orchestration</text><text class="sub" x="102" y="51" text-anchor="middle">preflight · route · stream</text><text class="sub" x="102" y="67" text-anchor="middle">abort · normalize errors</text>
+        </g>
+        <g class="mind-node" data-mind="providers" tabindex="0" role="button" aria-label="Provider and research routes" transform="translate(508 208)">
+          <rect width="204" height="82"/><text x="102" y="31" text-anchor="middle">Provider routes</text><text class="sub" x="102" y="51" text-anchor="middle">Claude / compatible API</text><text class="sub" x="102" y="67" text-anchor="middle">separate web research pass</text>
+        </g>
+        <g class="mind-node" data-mind="state" tabindex="0" role="button" aria-label="Persistence and secrets" transform="translate(90 374)">
+          <rect width="200" height="82"/><text x="100" y="31" text-anchor="middle">State + privacy</text><text class="sub" x="100" y="51" text-anchor="middle">chat JSON · settings</text><text class="sub" x="100" y="67" text-anchor="middle">encrypted provider keys</text>
+        </g>
+        <g class="mind-node" data-mind="actions" tabindex="0" role="button" aria-label="Browser action execution" transform="translate(470 374)">
+          <rect width="200" height="82"/><text x="100" y="31" text-anchor="middle">Page actions</text><text class="sub" x="100" y="51" text-anchor="middle">draft · format · formula</text><text class="sub" x="100" y="67" text-anchor="middle">clear range · CAPTCHA handoff</text>
+        </g>
+      </svg>
+    </div>
+    <aside class="card detail" id="mind-detail" aria-live="polite"></aside>
+  </div>
+</section>
+
+<section class="section" id="architecture">
+  <div class="section-head"><div><div class="eyebrow-sm">Component boundaries</div><h2>System architecture</h2><p>Solid arrows are request/response paths. Dashed arrows are optional or asynchronous paths.</p></div></div>
+  <div class="diagram arch">
+    <svg viewBox="0 0 1120 480" role="group" aria-label="Interactive Cargo chat architecture">
+      <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="#7893a9"/></marker></defs>
+      <rect class="boundary" x="18" y="24" width="1080" height="412"/>
+      <text class="label" x="38" y="45">Cargo desktop · Electron boundary</text>
+      <g class="arch-node selected" data-arch="renderer" tabindex="0" role="button" aria-label="Renderer chat interface">
+      <rect class="box renderer" x="44" y="100" width="208" height="104"/>
+      <text x="148" y="126" text-anchor="middle">Renderer · chat UI</text><text class="label" x="148" y="149" text-anchor="middle">panel · composer · threads</text><text class="label" x="148" y="167" text-anchor="middle">attachments · message states</text><text class="small" x="148" y="187" text-anchor="middle">view/chat/send.js</text>
+      </g>
+      <g class="arch-node" data-arch="action" tabindex="0" role="button" aria-label="Page action runner">
+      <rect class="box renderer" x="44" y="270" width="208" height="92"/>
+      <text x="148" y="296" text-anchor="middle">Page action runner</text><text class="label" x="148" y="317" text-anchor="middle">current attached WebView</text><text class="label" x="148" y="336" text-anchor="middle">verify · report · CAPTCHA stop</text><text class="small" x="148" y="351" text-anchor="middle">view/browser-actions.js</text>
+      </g>
+      <g class="arch-node" data-arch="bridge" tabindex="0" role="button" aria-label="Preload and IPC bridge">
+      <rect class="box mainbox" x="330" y="91" width="225" height="120"/>
+      <text x="442" y="119" text-anchor="middle">Preload + IPC bridge</text><text class="label" x="442" y="143" text-anchor="middle">channel allow-list</text><text class="label" x="442" y="162" text-anchor="middle">chat-send / chat-event</text><text class="small" x="442" y="190" text-anchor="middle">preload.js · main/ipc/chat.js</text>
+      </g>
+      <g class="arch-node" data-arch="orchestrator" tabindex="0" role="button" aria-label="Request orchestrator">
+      <rect class="box mainbox" x="620" y="91" width="205" height="120"/>
+      <text x="722" y="119" text-anchor="middle">Request orchestrator</text><text class="label" x="722" y="143" text-anchor="middle">provider/key selection</text><text class="label" x="722" y="162" text-anchor="middle">preflight · research · errors</text><text class="small" x="722" y="190" text-anchor="middle">main/ipc/chat.js</text>
+      </g>
+      <g class="arch-node" data-arch="adapter" tabindex="0" role="button" aria-label="Answer provider adapter">
+      <rect class="box provider" x="890" y="77" width="176" height="88"/>
+      <text x="978" y="104" text-anchor="middle">Answer adapter</text><text class="label" x="978" y="124" text-anchor="middle">Claude SDK</text><text class="label" x="978" y="142" text-anchor="middle">OpenAI-compatible stream</text>
+      </g>
+      <g class="arch-node" data-arch="model" tabindex="0" role="button" aria-label="Configured answer model">
+      <rect class="box external" x="890" y="195" width="176" height="78"/>
+      <text x="978" y="221" text-anchor="middle">Configured model</text><text class="label" x="978" y="242" text-anchor="middle">Claude · Ollama · APIs</text><text class="small" x="978" y="260" text-anchor="middle">network / localhost</text>
+      </g>
+      <g class="arch-node" data-arch="research" tabindex="0" role="button" aria-label="Research sidecar">
+      <rect class="box provider" x="620" y="274" width="205" height="88"/>
+      <text x="722" y="300" text-anchor="middle">Research sidecar</text><text class="label" x="722" y="320" text-anchor="middle">OpenAI web search or</text><text class="label" x="722" y="338" text-anchor="middle">FreeLLMAPI /search</text><text class="small" x="722" y="354" text-anchor="middle">main/research.js</text>
+      </g>
+      <g class="arch-node" data-arch="search" tabindex="0" role="button" aria-label="Web search endpoint">
+      <rect class="box external" x="890" y="303" width="176" height="58"/>
+      <text x="978" y="328" text-anchor="middle">Web search endpoint</text><text class="label" x="978" y="347" text-anchor="middle">source snippets + URLs</text>
+      </g>
+      <g class="arch-node" data-arch="state" tabindex="0" role="button" aria-label="Local state and credentials">
+      <rect class="box store" x="330" y="274" width="225" height="88"/>
+      <text x="442" y="300" text-anchor="middle">Local state</text><text class="label" x="442" y="320" text-anchor="middle">chat JSON · settings</text><text class="label" x="442" y="338" text-anchor="middle">encrypted API keys</text><text class="small" x="442" y="354" text-anchor="middle">main/chats.js · safeStorage</text>
+      </g>
+      <path class="arrow" d="M252 140 L322 140"/><text class="small" x="287" y="128" text-anchor="middle">invoke</text>
+      <path class="arrow" d="M555 140 L612 140"/><text class="small" x="583" y="128" text-anchor="middle">request</text>
+      <path class="arrow" d="M825 124 L882 124"/><text class="small" x="852" y="111" text-anchor="middle">answer</text>
+      <path class="arrow" d="M978 166 L978 187"/>
+      <path class="arrow dashed" d="M722 211 L722 265"/><text class="small" x="738" y="244">optional</text>
+      <path class="arrow" d="M825 320 L882 330"/>
+      <path class="arrow dashed" d="M620 179 C585 225 550 247 500 267"/><text class="small" x="558" y="228">load/save</text>
+      <path class="arrow dashed" d="M330 313 C287 310 272 310 260 310"/><text class="small" x="294" y="298">action intent</text>
+      <path class="arrow dashed" d="M252 320 C300 361 414 403 620 164"/><text class="small" x="373" y="397">verified action result</text>
+      <path class="arrow dashed" d="M620 154 C504 227 393 236 252 164"/><text class="small" x="430" y="221">stream events + final result</text>
+    </svg>
+  </div>
+  <div class="legend">
+    <span><i class="swatch" style="background:#5799ac"></i>Renderer / UI</span><span><i class="swatch" style="background:#927ae0"></i>IPC / orchestration</span><span><i class="swatch" style="background:#56b991"></i>Adapters</span><span><i class="swatch" style="background:#d2a84d"></i>External endpoint</span><span><i class="swatch" style="background:#718ba1"></i>Local state</span>
+  </div>
+  <div class="grid two" style="margin-top:12px">
+    <aside class="card detail" id="arch-detail" aria-live="polite"></aside>
+    <div class="card"><h3>Explore the map</h3><p>Select a component to see what it owns, what it connects to, and where its code lives. Use Tab and Enter to explore without a mouse.</p><span class="path">Click any box · focus a box and press Enter or Space</span></div>
+  </div>
+  <div class="callout"><b>Boundary to remember:</b> model calls are made by the main process. Browser actions are carried out by Cargo’s renderer against the selected page’s WebView. The model asks for an allow-listed action; the model does not directly control the browser.</div>
+</section>
+
+<section class="section" id="lifecycle">
+  <div class="section-head"><div><div class="eyebrow-sm">One message from keystroke to answer</div><h2>Request lifecycle</h2><p>Use the controls to highlight the stages. The whole trace is represented in the file map below.</p></div></div>
+  <div class="steps" id="steps">
+    <div class="step active" data-step="0"><span class="num">1</span><strong>Compose</strong><small>Input, current tab, files, skill, thread branch.</small></div>
+    <div class="step" data-step="1"><span class="num">2</span><strong>Assemble context</strong><small>Resolve ancestors and convert attachments.</small></div>
+    <div class="step" data-step="2"><span class="num">3</span><strong>Choose route</strong><small>Per-chat provider/model with settings fallback.</small></div>
+    <div class="step" data-step="3"><span class="num">4</span><strong>Preflight</strong><small>Validate key, model capability, images, context.</small></div>
+    <div class="step" data-step="4"><span class="num">5</span><strong>Research (optional)</strong><small>Retrieve sources separately, attach them to prompt.</small></div>
+    <div class="step" data-step="5"><span class="num">6</span><strong>Generate</strong><small>Stream answer or structured browser tool call.</small></div>
+    <div class="step" data-step="6"><span class="num">7</span><strong>Render + persist</strong><small>Normalize, show sources/state, save chat JSON.</small></div>
+    <div class="step" data-step="7"><span class="num">8</span><strong>Execute action</strong><small>If requested, target page, verify, return outcome.</small></div>
+  </div>
+  <div class="step-controls"><button id="prev-step" type="button">← Back</button><button id="next-step" type="button">Next →</button><div class="progress"><i id="step-progress"></i></div><span id="step-count" class="mono">1 / 8</span></div>
+  <p class="explain" id="step-explain" aria-live="polite"></p>
+  <div class="flow-stack" aria-label="Main request path">
+    <div class="flow-node"><span class="kind ui">Renderer</span><b>panel + composer</b><small>Creates user message node and target tab reference.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind ui">Renderer</span><b>send.js</b><small>Reads branch path; submits provider, model, history, options.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind local">IPC</span><b>preload allow-list</b><small>invoke chat-send; main replies with chat-event batches.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind local">Main</span><b>chat orchestrator</b><small>Key lookup, preflight, research routing, provider dispatch.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind net">Provider</span><b>answer stream</b><small>Text, thinking, tool calls, stop/error state.</small></div>
+  </div>
+  <div class="sequence" style="margin-top:10px">
+    <div class="seq-row"><span class="seq-actor">UI · send.js</span><span class="seq-msg"><span class="seq-arrow">→</span> Calls chat-send with the ancestor message path and selected model.</span><span class="seq-time">request</span></div>
+    <div class="seq-row"><span class="seq-actor">Main · chat.js</span><span class="seq-msg"><span class="seq-arrow">→</span> Performs provider/key routing, prompt support, research, then adapter call.</span><span class="seq-time">orchestrate</span></div>
+    <div class="seq-row"><span class="seq-actor">Adapter</span><span class="seq-msg"><span class="seq-arrow">⇢</span> Emits text chunks/status; main batches chunks and sends chat-event.</span><span class="seq-time">stream</span></div>
+    <div class="seq-row"><span class="seq-actor">UI · message.js</span><span class="seq-msg"><span class="seq-arrow">→</span> Shows answer, citations, compatibility notes, errors, or action cards.</span><span class="seq-time">render</span></div>
+  </div>
+</section>
+
+<section class="section" id="context">
+  <div class="section-head"><div><div class="eyebrow-sm">What the selected branch actually sends</div><h2>Context, threads, and long pages</h2><p>Conversation ancestry and attached page text become provider messages; visual thread layout is not the same thing as request context.</p></div></div>
+  <div class="grid two">
+    <article class="card">
+      <h3>Conversation tree</h3>
+      <p>Each message stores a <span class="mono">parent</span>. When sending, Cargo follows that path back to the root, so a side thread carries its ancestors and does not mix with sibling branches. Unfinished responses are excluded from the next request.</p>
+      <div class="path">src/view/chat/tree.js → path() → messages()</div>
+      <svg viewBox="0 0 440 170" style="width:100%;margin-top:10px" role="img" aria-label="Conversation branches">
+        <path d="M75 32 V136 M75 55 H185 V32 M75 82 H185 V82 M75 108 H185 V132" stroke="#39516a" fill="none" stroke-width="2"/>
+        <rect x="14" y="16" width="120" height="30" rx="8" fill="#142536" stroke="#55879b"/><text x="74" y="36" fill="#e7eef7" text-anchor="middle" font-size="11">User asks A</text>
+        <rect x="170" y="16" width="120" height="30" rx="8" fill="#12251d" stroke="#388063"/><text x="230" y="36" fill="#e7eef7" text-anchor="middle" font-size="11">Answer A</text>
+        <rect x="170" y="67" width="120" height="30" rx="8" fill="#142536" stroke="#55879b"/><text x="230" y="87" fill="#e7eef7" text-anchor="middle" font-size="11">Follow-up A1</text>
+        <rect x="314" y="67" width="112" height="30" rx="8" fill="#12251d" stroke="#388063"/><text x="370" y="87" fill="#e7eef7" text-anchor="middle" font-size="11">Answer A1</text>
+        <rect x="170" y="117" width="120" height="30" rx="8" fill="#142536" stroke="#55879b"/><text x="230" y="137" fill="#e7eef7" text-anchor="middle" font-size="11">Reask A</text>
+        <text x="312" y="137" fill="#8ea4b8" font-size="10">separate branch</text>
+      </svg>
+    </article>
+    <article class="card">
+      <h3>Attachment extraction</h3>
+      <p>At send time, page context is read from the active/attached tab. Gmail gets subject + sender/date/body per message and Cargo tries to expand collapsed messages. WhatsApp, LinkedIn, and Slack have page-specific text selectors; other pages fall back to body text.</p>
+      <div class="path">src/view/chat/attach.js → blocks()</div>
+      <div class="compact-list" style="margin-top:12px">
+        <div><b>Normal page cap:</b> 100,000 characters.</div>
+        <div><b>Gmail cap:</b> 300,000 characters; oversized pages keep the beginning and mark the attachment as cut.</div>
+        <div><b>Images/PDFs:</b> files are converted into image/document payloads; provider/model must support them.</div>
+      </div>
+    </article>
+  </div>
+  <div class="callout warn"><b>Long-thread limit:</b> preserving a full thread in Cargo does not guarantee a model can read all of it. Ollama context is prechecked; other providers may reject, truncate, or stop early. The UI can therefore hold the source while the provider has a smaller context window.</div>
+</section>
+
+<section class="section" id="reader">
+  <div class="section-head"><div><div class="eyebrow-sm">Adjacent reading subsystem</div><h2>Read &amp; Learn boundary</h2><p>Read &amp; Learn saves a local reading copy. It is separate from the chat transcript and is not automatically sent as chat context.</p></div></div>
+  <div class="flow-stack">
+    <div class="flow-node"><span class="kind ui">Current tab</span><b>Capture current page</b><small>Read the current article/main/body text and remove common page clutter.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind local">Reader</span><b>Normalize article</b><small>Keep title, URL, text blocks, selection, and reading position.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind local">Local library</span><b>Reading shelf</b><small>Store article, progress, highlights, notes, and recall text locally.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind ui">Reader page</span><b>Read and annotate</b><small>Change text density, save passages, write recall and notes.</small></div>
+  </div>
+  <div class="grid two" style="margin-top:12px">
+    <article class="card"><h3>Implementation</h3><p>The capture flow reads article-like headings and paragraphs from the current page, makes a local copy, then opens the reader page. The reader persists in Cargo’s shared local store under the reading-library key.</p><div class="path">src/view/reader.js</div></article>
+    <article class="card warn"><h3>Chat connection</h3><p>The reader page is not a browser WebView, so the normal auto-attach-current-page path skips it. To ask chat about the source, attach the original browser tab or select/copy the passage into chat. Reader notes and recall text are not automatically included.</p><div class="path">src/view/reader.js · src/view/chat/attach.js</div></article>
+  </div>
+  <div class="callout"><b>Why show this boundary:</b> “saved for reading” and “included in the next model request” are different states. The reading shelf is local learning state; chat context is assembled when a message is sent.</div>
+</section>
+
+<section class="section" id="providers">
+  <div class="section-head"><div><div class="eyebrow-sm">Provider routing is a pipeline, not one provider label</div><h2>Models, keys, and research</h2><p>Answer generation and web research have distinct provider decisions.</p></div></div>
+  <div class="tabs" role="tablist" aria-label="Provider routes">
+    <button class="active" role="tab" aria-selected="true" data-tab="model-route">Answer model</button>
+    <button role="tab" aria-selected="false" data-tab="research-route">Web research</button>
+    <button role="tab" aria-selected="false" data-tab="key-route">Keys & model discovery</button>
+  </div>
+  <div class="tab-panel" id="model-route">
+    <div class="flow-stack">
+      <div class="flow-node"><span class="kind ui">Per chat</span><b>chat.provider / chat.model</b><small>Each chat can override current global defaults.</small></div><span class="arrow-right">→</span>
+      <div class="flow-node"><span class="kind local">Dispatch</span><b>Claude?</b><small>Claude uses the Anthropic adapter.</small></div><span class="arrow-right">→</span>
+      <div class="flow-node"><span class="kind net">Claude</span><b>main/ai.js</b><small>Anthropic SDK stream + tools.</small></div>
+    </div>
+    <div class="callout"><b>Compatible route:</b> OpenAI, Gemini, OpenRouter, Groq, Mistral, Ollama, FreeLLMAPI, and Custom go through <span class="mono">main/completions.js</span>. Ollama models are discovered from <span class="mono">/api/tags</span>; compatible providers use <span class="mono">/models</span>. The request is OpenAI chat-completions format.</div>
+  </div>
+  <div class="tab-panel" id="research-route" hidden>
+    <div class="branch">
+      <div class="decision"><b>Does this request want current web research?</b><br>Explicit research setting, or an eligible “search/current/latest…” request when search is enabled.</div>
+      <div class="branch-lines">
+        <div class="branch-row"><span class="route-label">No</span><div class="route"><b>Skip research.</b> Send the original context to the selected answer model.</div></div>
+        <div class="branch-row"><span class="route-label">Yes + key</span><div class="route ok"><b>Run separate search.</b> Prefer FreeLLMAPI search when it is the selected provider with a key; otherwise use saved OpenAI research key, then saved FreeLLMAPI key. Add sourced text to the final user message, then ask the selected answer model.</div></div>
+        <div class="branch-row"><span class="route-label">Yes + no search key</span><div class="route warn"><b>Claude fallback if Claude key exists.</b> The answer route can switch to Claude’s native web search; Cargo adds a route warning.</div></div>
+        <div class="branch-row"><span class="route-label">No usable route</span><div class="route error"><b>Stop before model call.</b> Show a web-capable-provider error and suggest saving a search key or disabling research.</div></div>
+      </div>
+    </div>
+    <div class="callout"><b>Why FreeLLMAPI can appear while Ollama answers:</b> Cargo can use FreeLLMAPI’s <span class="mono">/search</span> endpoint to gather source snippets, then pass those sources to the Ollama model. Research source and answer model are separate. Route selection lives in <span class="mono">src/main/ipc/chat.js</span>; source construction lives in <span class="mono">src/main/research.js</span>.</div>
+  </div>
+  <div class="tab-panel" id="key-route" hidden>
+    <div class="grid three">
+      <article class="card"><h3>Model choice</h3><p>Chat header picker is per-chat. If a chat has no override, it uses provider/model defaults in app settings.</p><div class="path">view/chat/panel.js · view/state.js</div></article>
+      <article class="card"><h3>Model catalog</h3><p>Cargo queries provider model lists, caches them for ten minutes, and reads context/vision flags when advertised.</p><div class="path">main/models.js</div></article>
+      <article class="card"><h3>API keys</h3><p>Keys are encrypted with Electron safeStorage and read only by the main process. Local endpoints include Ollama and FreeLLMAPI.</p><div class="path">main/ipc/chat.js · utils/providers.js</div></article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="actions">
+  <div class="section-head"><div><div class="eyebrow-sm">A model request is not yet a browser action</div><h2>Browser action flow</h2><p>Only actions described by Cargo’s tool schemas can run through this pipeline.</p></div></div>
+  <div class="flow-stack">
+    <div class="flow-node"><span class="kind net">Model</span><b>Tool request</b><small>Gmail draft, message draft, Docs format, Sheets formula/freeze/clear.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind local">Adapter</span><b>Validate schema</b><small>Parse tool name and arguments; discard invalid or unsupported calls.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind ui">Renderer</span><b>Bind target tab</b><small>Action carries the originating sourceTabId.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind act">Runner</span><b>Check + operate</b><small>Find page composer/cell; type/click; inspect visible result.</small></div><span class="arrow-right">→</span>
+    <div class="flow-node"><span class="kind ui">UI</span><b>Report result</b><small>Save action status and show success/failure to user.</small></div>
+  </div>
+  <div class="grid two" style="margin-top:12px">
+    <article class="card good"><h3>Automatic after a valid tool call</h3><p>Email and messaging drafts are written into the open composer and checked for matching text. Cargo does not press Send. Docs format, formulas, and freeze actions also go through page-specific verification.</p></article>
+    <article class="card warn"><h3>Confirmation or handoff gates</h3><p>Clearing Sheets values/formulas requires a confirmation. A CAPTCHA or human check is detected and left for the person. A failed selector or timeout returns a failure instead of claiming completion.</p></article>
+  </div>
+  <div class="callout red"><b>Important boundary:</b> this is not general-purpose arbitrary browser control. A model may fail to use tools, a provider may reject tool definitions, or a website may change its DOM. Those paths must surface as “not completed,” with an action-specific recovery step.</div>
+</section>
+
+<section class="section" id="state">
+  <div class="section-head"><div><div class="eyebrow-sm">Where information lives</div><h2>State, concurrency, and privacy</h2><p>Three different kinds of state should not be confused with each other.</p></div></div>
+  <div class="statebar">
+    <div><b>Conversation state</b><span>In-memory message tree per open chat; each node records provider/model and status.</span></div>
+    <div><b>Durable history</b><span>One JSON file per chat under Electron userData/chats; atomic temp-write then rename.</span></div>
+    <div><b>Settings</b><span>Global defaults and toggles; a chat can override provider/model for its own requests.</span></div>
+    <div><b>Credentials</b><span>Encrypted provider key files read by main process; never sent to page scripts.</span></div>
+  </div>
+  <div class="grid two" style="margin-top:12px">
+    <article class="card"><h3>Concurrent requests</h3><p>Main process tracks active chat-send calls by webContents + message ID and aborts on stop or renderer destruction. The UI keeps a running map, and a completed response can save to its original chat after you switch to another conversation.</p><div class="path">main/ipc/chat.js · view/chat/send.js</div></article>
+    <article class="card"><h3>Context boundaries</h3><p>Provider calls use a dedicated Electron session with cookies omitted. User’s page text is included only when the current page is attached or history/context settings are enabled. Research material is marked untrusted source content in the prompt.</p><div class="path">main/models.js · main/research.js · view/chat/attach.js</div></article>
+  </div>
+  <div class="callout"><b>Not the same data:</b> provider/model selection is a route choice; chat history is saved conversation state; page text is request context; API keys are credentials. A UI label should identify each separately.</div>
+</section>
+
+<section class="section" id="failures">
+  <div class="section-head"><div><div class="eyebrow-sm">Stress test the design</div><h2>Failure paths and recovery</h2><p>These are the branches that matter when provider calls, context, or pages fail.</p></div></div>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Failure</th><th>Where detected</th><th>Current behavior</th><th>Recovery surface</th></tr></thead>
+    <tbody>
+      <tr><td>Provider offline / localhost not listening</td><td>Completion adapter fetch</td><td>Returns offline error with provider-specific help.</td><td>Retry; start local service; switch model/provider.</td></tr>
+      <tr><td>Invalid key / unsupported model</td><td>Adapter response + trouble mapping</td><td>Maps status/message to auth, model, ability, quota, or API code.</td><td>In-chat key entry or settings; alternate model suggestions.</td></tr>
+      <tr><td>Research unavailable</td><td>Research sidecar</td><td>Can add a warning; if research is required and no route exists, hold the answer.</td><td>Save a research key, turn off research, or use Claude search when configured.</td></tr>
+      <tr><td>Prompt too large</td><td>Prompt support / Ollama context probe</td><td>Prevents silent loss in known context-limit cases; provider can still stop early.</td><td>Use larger context model or reduce attached material.</td></tr>
+      <tr><td>Model prints fake tool syntax</td><td>Completion adapter result parser</td><td>Suppresses raw tool-call text; returns a clear tool-capability error.</td><td>Choose a tool-capable model or perform the step manually.</td></tr>
+      <tr><td>Page action target missing / changed</td><td>Browser action executor</td><td>Fails with specific “could not find” or verification error; does not claim success.</td><td>Check correct tab and current page; retry after updating/readying page.</td></tr>
+      <tr><td>Human verification / CAPTCHA</td><td>Before action</td><td>Leaves challenge untouched and returns a human-attention message.</td><td>Person completes it; then retry the action.</td></tr>
+      <tr><td>Destructive Sheets clear</td><td>Action confirmation gate</td><td>Action waits for user confirmation before clearing.</td><td>Review sheet/range, confirm, then check completion message.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout"><b>Observability that exists:</b> streaming status events, typed provider errors, action outcome messages, and source links. <b>What is not a distributed-system concern here:</b> there is no multi-region failover, shared server queue, or server-side replica to diagram in this feature’s current architecture.</div>
+</section>
+
+<section class="section" id="files">
+  <div class="section-head"><div><div class="eyebrow-sm">Trace from UI to implementation</div><h2>File structure map</h2><p>Filter by “research”, “action”, “model”, or a filename. Expand the groups for ownership details.</p></div><input class="tree-filter" id="file-search" placeholder="Filter files and responsibilities" aria-label="Filter file map"></div>
+  <div class="card tree" id="file-tree">
+    <details open data-group><summary>src/view/chat/ — conversation UI and renderer orchestration</summary>
+      <div class="file"><b>panel.js</b> — header, chat model/provider picker, composer frame, chat placement.</div>
+      <div class="file"><b>composer.js</b> — input, @ tab attachment, / skill picker, attached context chips.</div>
+      <div class="file"><b>send.js</b> — submit request, running map, stream events, final result, action trigger.</div>
+      <div class="file"><b>tree.js</b> — conversation nodes, parent paths, branches, provider message serialization.</div>
+      <div class="file"><b>attach.js</b> — page/Gmail/chat extraction, file blocks, context limits.</div>
+      <div class="file"><b>message.js</b> — answer rendering, source links, compatibility/error/action cards, retry.</div>
+      <div class="file"><b>threads.js</b> — branch display and thread navigation.</div>
+      <div class="file"><b>list.js</b> — chat search, load/new/delete/undo.</div>
+      <div class="file"><b>setup.js</b> — provider settings, API key and default model setup.</div>
+    </details>
+    <details open data-group><summary>src/main/ — privileged app services</summary>
+      <div class="file"><b>ipc/chat.js</b> — chat-send entry, provider/research routing, stream events, abort map, keys.</div>
+      <div class="file"><b>completions.js</b> — OpenAI-compatible models, streaming, tool calls, provider errors.</div>
+      <div class="file"><b>ai.js</b> — Claude SDK calls, browser tool definitions, tool call parsing.</div>
+      <div class="file"><b>prompt-support.js</b> — capability/context preflight and explanation.</div>
+      <div class="file"><b>models.js</b> — model list, context/vision metadata, short-lived model cache.</div>
+      <div class="file"><b>research.js</b> — optional web search, source extraction, visited-page matching.</div>
+      <div class="file"><b>chats.js</b> — JSON chat persistence under userData/chats.</div>
+      <div class="file"><b>trouble.js</b> — provider error classification and alternative model suggestions.</div>
+    </details>
+    <details open data-group><summary>src/view/ + src/utils/ — secure bridge, action execution, shared contracts</summary>
+      <div class="file"><b>preload.js</b> — context bridge and IPC channel allow-list.</div>
+      <div class="file"><b>browser-actions.js</b> — page-specific actions, CAPTCHA guard, verification.</div>
+      <div class="file"><b>chat-prompt.js</b> — model instructions and action constraints.</div>
+      <div class="file"><b>providers.js</b> — provider names, API endpoints, local endpoint rules.</div>
+      <div class="file"><b>chat-actions.js</b> — narrow deterministic ChatGPT-new-tab command parser.</div>
+      <div class="file"><b>tidy.js</b> — normalize provider output and split stream text.</div>
+      <div class="file"><b>state.js</b> — renderer settings defaults and saved settings.</div>
+    </details>
+    <details data-group><summary>Adjacent feature · Read &amp; Learn</summary>
+      <div class="file"><b>src/view/reader.js</b> — capture article, local reading shelf, progress, highlights, recall notes.</div>
+      <div class="file"><b>src/main/reader.js</b> — supporting read/learn main-process integration.</div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="tradeoffs">
+  <div class="section-head"><div><div class="eyebrow-sm">Why this shape</div><h2>Trade-offs and current limits</h2><p>Use the design forces, not a memorized “best architecture.”</p></div></div>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Choice</th><th>It helps with</th><th>It costs / constrains</th><th>Revisit if</th></tr></thead>
+    <tbody>
+      <tr><td>Electron main + renderer in one desktop app</td><td>Direct access to open tabs, native key storage, low deployment complexity.</td><td>UI and action lifecycle share one app; UI process failures can interrupt work.</td><td>Chat must run headlessly, across devices, or survive app exit.</td></tr>
+      <tr><td>Provider adapters, not one universal model wrapper</td><td>Claude SDK features plus broad OpenAI-compatible coverage, including local models.</td><td>Tool support, context metadata, streaming errors, and capability fields differ.</td><td>Provider-specific behavior creates repeated branching or reliability gaps.</td></tr>
+      <tr><td>Separate research sidecar</td><td>Search sources can be passed to models without native web tools.</td><td>Provider attribution becomes less obvious; research and answer can use different credentials/services.</td><td>Users need strict provider isolation or consistent per-chat research routing.</td></tr>
+      <tr><td>Local DOM actions against the attached tab</td><td>Draft in the actual thread/page; verify visible result; keep send under user control.</td><td>Site selectors change; unsupported pages and CAPTCHA require a handoff.</td><td>Supported actions grow or app APIs replace DOM-driven actions.</td></tr>
+      <tr><td>Per-chat JSON files</td><td>Simple, inspectable, no chat-history server.</td><td>No server-side search/indexing or cross-device sync; concurrent write semantics stay local.</td><td>History volume, shared devices, or sync requirements increase.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="grid three" style="margin-top:12px">
+    <article class="card"><h3>What scales up locally</h3><p>Provider rate limits and context capacity dominate. UI streaming is batched at roughly frame cadence; app data is local to one user profile.</p></article>
+    <article class="card"><h3>What must stay explicit</h3><p>Answer model, research source, attached page, and action target are four different facts. Showing them separately prevents misleading provenance.</p></article>
+    <article class="card"><h3>What needs user control</h3><p>Sending, destructive changes, auth prompts, and human verification remain behind explicit user action or handoff.</p></article>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>Created from the current Cargo source tree in this workspace. Design method: <a href="https://github.com/proyecto26/system-design-skills" target="_blank" rel="noreferrer">proyecto26/system-design-skills</a>. Interface polish follows <a href="https://github.com/heydamir/unslop" target="_blank" rel="noreferrer">Unslop by Damir Sokolovsky</a> (CC BY 4.0).</p>
+  <p>Design method: <a href="https://github.com/proyecto26/system-design-skills" target="_blank" rel="noreferrer">proyecto26/system-design-skills</a> · This page is self-contained HTML + inline SVG; it needs no CDN or build step.</p>
+</footer>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  var detailData={
+    core:{title:'Cargo chat',tag:'feature boundary',text:'The chat feature combines a renderer conversation UI, a main-process request orchestrator, provider adapters, optional research, local persistence, and a narrow browser action runner.',items:['Each answer node records the provider/model used.','A chat has one main line plus side branches.','A request can finish as text, an error, or a supported action.'],files:'src/view/chat/index.js · src/view/chat/send.js'},
+    ui:{title:'UI & conversation',tag:'renderer',text:'The renderer owns the chat panel and full-tab view, message tree presentation, provider/model picker, composer, retries, and message actions.',items:['The selected provider/model can be overridden per chat.','The plus button starts a fresh chat; the list opens saved chats.','Keyboard mentions attach tabs; slash opens skill choices.'],files:'src/view/chat/panel.js · composer.js · list.js · threads.js'},
+    context:{title:'Context assembly',tag:'request input',text:'Cargo serializes only the current message’s parent chain, then adds the current page, chosen tabs/files, optional visit history, and enabled user context.',items:['Gmail extraction builds a sender/date/body transcript.','Long page content has character caps.','Provider context limits remain a separate constraint.'],files:'src/view/chat/tree.js · attach.js · send.js'},
+    ipc:{title:'IPC & orchestration',tag:'main process',text:'The preload bridge only exposes approved channels. The main chat handler reads keys, applies provider/research routing, runs preflight, invokes an adapter, and streams events back.',items:['Requests can be aborted by message ID.','The response carries provider/model, sources, compatibility, warnings, and actions.','No separate cloud chat backend is required.'],files:'src/preload.js · src/main/ipc/chat.js'},
+    providers:{title:'Provider routes',tag:'answer + search',text:'Claude uses its SDK path. Other providers use the OpenAI-compatible adapter. Web research is a separate route that can use OpenAI or FreeLLMAPI before the selected answer model.',items:['Ollama uses its local API endpoint.','Research may explain a FreeLLMAPI label even if Ollama writes the answer.','If no search route exists, Claude can be a configured fallback.'],files:'src/main/ai.js · completions.js · research.js'},
+    state:{title:'State & privacy',tag:'local data',text:'Conversation history, app settings, and credentials are separate stores. Chat JSON is local; API keys use Electron safeStorage in the main process.',items:['One persisted JSON file per chat.','Settings hold defaults; chats may carry overrides.','Provider fetches omit cookies.'],files:'src/main/chats.js · src/main/ipc/chat.js · src/view/state.js'},
+    actions:{title:'Page actions',tag:'narrow executor',text:'The model can request a tool from Cargo’s fixed action set. Cargo validates it, binds the action to the originating tab, operates on that page, and checks the visible outcome.',items:['Drafts remain unsent.','Sheets clear requires confirmation.','CAPTCHA is a manual handoff.'],files:'src/main/ai.js · completions.js · src/view/browser-actions.js'}
+  };
+  var detail=document.getElementById('mind-detail');
+  function showMind(key){
+    var d=detailData[key]; if(!d)return;
+    detail.innerHTML='<span class="tag">'+d.tag+'</span><h3>'+d.title+'</h3><p>'+d.text+'</p><ul>'+d.items.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul><span class="path">'+d.files+'</span>';
+    document.querySelectorAll('.mind-node').forEach(function(n){n.classList.toggle('selected',n.dataset.mind===key)});
+  }
+  document.querySelectorAll('.mind-node').forEach(function(node){
+    node.addEventListener('click',function(){showMind(node.dataset.mind)});
+    node.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showMind(node.dataset.mind)}});
+  });
+  showMind('core');
+
+  var archData={
+    renderer:{title:'Renderer · chat UI',tag:'user interface',text:'Owns the chat panel, composer, branch display, message rendering, per-chat provider/model picker, and retries.',connects:'Sends chat-send through the preload bridge. Receives stream events and final results.',files:'src/view/chat/panel.js · composer.js · send.js · message.js'},
+    action:{title:'Page action runner',tag:'browser interaction',text:'Runs only supported actions against the source tab: draft replies/messages, format Docs selections, and update Sheets.',connects:'Receives validated action objects from chat flow and returns a verified result to the message.',files:'src/view/browser-actions.js · src/utils/browser-action.js'},
+    bridge:{title:'Preload + IPC bridge',tag:'process boundary',text:'Exposes a small allow-list of methods to the renderer instead of exposing unrestricted Electron APIs.',connects:'Carries chat-send to the main process and chat-event batches back to the UI.',files:'src/preload.js · src/main/ipc/chat.js'},
+    orchestrator:{title:'Request orchestrator',tag:'main process',text:'Reads provider credentials, determines the answer route, checks request support, runs optional research, and dispatches to an answer adapter.',connects:'Calls model discovery, prompt preflight, research, and the Claude or compatible completion adapter.',files:'src/main/ipc/chat.js · src/main/prompt-support.js'},
+    adapter:{title:'Answer adapter',tag:'provider protocol',text:'Claude uses the Anthropic SDK. Other providers use an OpenAI-compatible completion adapter with streaming and optional tool calls.',connects:'Converts Cargo messages into provider requests, then normalizes answer chunks and errors.',files:'src/main/ai.js · src/main/completions.js · src/utils/tidy.js'},
+    model:{title:'Configured answer model',tag:'external or local',text:'The selected model receives the prompt after context and optional research are assembled. It may answer with text or request a supported tool.',connects:'Reached through the provider endpoint; Ollama and FreeLLMAPI can run on localhost.',files:'src/utils/providers.js · src/main/models.js'},
+    research:{title:'Research sidecar',tag:'optional route',text:'When enabled or auto-detected, Cargo gathers cited web snippets before sending the enriched prompt to the answer model.',connects:'Uses the configured OpenAI or FreeLLMAPI search route; its provider can differ from the answer model.',files:'src/main/research.js · src/main/ipc/chat.js'},
+    search:{title:'Web search endpoint',tag:'external service',text:'Returns source snippets and URLs. Cargo adds them as reference material and stores the source links with the answer.',connects:'Called by the research sidecar. It does not open a Cargo browser tab.',files:'src/main/research.js'},
+    state:{title:'Local state',tag:'persistence',text:'Chat history is stored as one JSON file per chat. Settings hold defaults and provider credentials are encrypted by Electron safeStorage.',connects:'The renderer saves completed message trees through IPC; the main process reads encrypted provider keys.',files:'src/main/chats.js · src/main/ipc/chat.js · src/view/state.js'}
+  };
+  var archDetail=document.getElementById('arch-detail');
+  function showArch(key){
+    var d=archData[key]; if(!d)return;
+    archDetail.innerHTML='<span class="tag">'+d.tag+'</span><h3>'+d.title+'</h3><p>'+d.text+'</p><p><b>Connects:</b> '+d.connects+'</p><span class="path">'+d.files+'</span>';
+    document.querySelectorAll('.arch-node').forEach(function(n){n.classList.toggle('selected',n.dataset.arch===key)});
+  }
+  document.querySelectorAll('.arch-node').forEach(function(node){
+    node.addEventListener('click',function(){showArch(node.dataset.arch)});
+    node.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showArch(node.dataset.arch)}});
+  });
+  showArch('renderer');
+
+  var steps=[
+    'The composer creates a user message node. The prompt can include an attached tab, a quote, a file, a skill, or the page Cargo attached automatically.',
+    'The chat tree returns only ancestors for the current branch. Page text and file payloads are converted into provider-specific message blocks.',
+    'Use the chat’s provider/model override when present; otherwise use the selected defaults from Chat settings.',
+    'Check model listing, API key, image support, and context window when Cargo can determine them. A preflight error can stop the request before it reaches a model.',
+    'If research is requested or auto-detected, Cargo chooses a research route independently. Sources are appended to the last user message before answer generation.',
+    'Claude goes through the Anthropic SDK. Other providers use the OpenAI-compatible completion path. Text/status chunks stream over IPC; supported tool calls are parsed into action objects.',
+    'The UI normalizes the final node, renders sources and diagnostics, labels provider/model, and saves the chat. A response can be stored after you switch chats.',
+    'If an action was returned, Cargo targets the source tab and verifies the visible result. Destructive clear asks first; human verification stops for you.'
+  ];
+  var current=0, cards=Array.from(document.querySelectorAll('.step')), explain=document.getElementById('step-explain');
+  function setStep(n){current=Math.max(0,Math.min(steps.length-1,n));cards.forEach(function(c,i){c.classList.toggle('active',i===current)});document.getElementById('step-count').textContent=(current+1)+' / '+steps.length;document.getElementById('step-progress').style.width=((current+1)/steps.length*100)+'%';explain.textContent=steps[current]}
+  document.getElementById('prev-step').addEventListener('click',function(){setStep(current-1)});
+  document.getElementById('next-step').addEventListener('click',function(){setStep(current+1)});
+  cards.forEach(function(c){c.addEventListener('click',function(){setStep(Number(c.dataset.step))})});setStep(0);
+
+  document.querySelectorAll('[data-tab]').forEach(function(button){
+    button.addEventListener('click',function(){
+      document.querySelectorAll('[data-tab]').forEach(function(b){var active=b===button;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});
+      document.querySelectorAll('.tab-panel').forEach(function(p){p.hidden=p.id!==button.dataset.tab});
+    });
+  });
+  var filter=document.getElementById('file-search');
+  filter.addEventListener('input',function(){
+    var q=filter.value.toLowerCase().trim();
+    document.querySelectorAll('#file-tree .file').forEach(function(row){row.hidden=!!q&&!row.textContent.toLowerCase().includes(q)});
+    document.querySelectorAll('#file-tree [data-group]').forEach(function(group){
+      var matches=Array.from(group.querySelectorAll('.file')).some(function(row){return !row.hidden});
+      group.hidden=!!q&&!matches;if(q&&matches)group.open=true;
+    });
+  });
+  document.querySelectorAll('.nav a').forEach(function(a){a.addEventListener('click',function(){document.querySelectorAll('.nav a').forEach(function(n){n.classList.remove('active')});a.classList.add('active')})});
+  document.getElementById('print').addEventListener('click',function(){window.print()});
+  var toastTimer;
+  document.querySelectorAll('.path').forEach(function(el){el.title='Click to copy file paths';el.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(el.textContent).catch(function(){});var t=document.getElementById('toast');t.textContent='Copied: '+el.textContent;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},1700)})});
+})();
+</script>
+</body>
+</html>

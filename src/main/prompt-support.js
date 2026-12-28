@@ -130,16 +130,35 @@ module.exports = async ({
       warnings.push(
         `The prompt is about ${estimate.toLocaleString()} tokens, near or above ${selected}’s ${room.toLocaleString()} token context window.`
       );
-      suggestions.push(
-        'Remove pages or files, start a new chat, or choose a model with a larger context window.'
+      const alternatives = await models.instead(where, selected, item => item.room > estimate * 1.2);
+      const compatibility = result(
+        'limited',
+        `Cargo kept the full attached conversation, but this prompt is too large for ${selected}. It was held back so the model cannot silently drop earlier context.`,
+        warnings,
+        [
+          alternatives.length
+            ? 'Choose a larger-context model below to keep the entire thread in the request.'
+            : 'Choose a model with a larger context window or attach only the messages you need.'
+        ]
       );
+      return {
+        compatibility,
+        error: {
+          code: 'room',
+          message: `Cargo held this prompt because ${selected} may lose part of the conversation.`,
+          help: alternatives.length
+            ? 'Choose a larger-context model to keep the entire thread:'
+            : 'Choose a model with a larger context window or attach only the messages you need.',
+          models: alternatives
+        }
+      };
     }
   }
 
   const status = warnings.length ? 'limited' : info ? 'supported' : 'unknown';
   const detail =
     status == 'supported'
-      ? `Cargo confirmed ${selected} supports the request format and detected features.${research && researchKey ? ` Cargo will use ${researchProvider == 'freellmapi' ? 'FreeLLMAPI’s local web search' : 'OpenAI’s gpt-6.3-astra'} for read-only web research, then send its sources to this model.` : ''}${studio && studio != 'image' ? ' Cargo can turn this model’s structured text into the requested preview or export.' : ''} This check does not guarantee answer quality.`
+      ? `Cargo confirmed ${selected} supports the request format and detected features.${research && researchKey ? ' Cargo will add sourced background web research before sending this to the selected model.' : ''}${studio && studio != 'image' ? ' Cargo can turn this model’s structured text into the requested preview or export.' : ''} This check does not guarantee answer quality.`
       : status == 'unknown'
         ? `Cargo could not verify ${selected}’s capabilities before sending. The provider will confirm whether it accepts the prompt.`
         : 'Cargo found limitations that may affect this prompt.';

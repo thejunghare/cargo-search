@@ -18,8 +18,9 @@ module.exports = (emitter, state) => {
     frame.setAttribute('sandbox', '');
     frame.setAttribute('title', 'Landing page preview');
     frame.srcdoc = source;
-    const body = html`<div class="studio-preview panel-body"></div>`;
-    body.append(frame);
+    const code = html`<pre class="studio-source"><code></code></pre>`;
+    code.querySelector('code').textContent = source;
+    const body = html`<div class="studio-preview landing-preview panel-body"><section class="studio-pane"><h2>HTML</h2>${code}</section><section class="studio-pane"><h2>Preview</h2>${frame}</section></div>`;
     const close = alert.panel('Landing page preview', body, { emitter, className: 'studio-panel' });
     const actions = html`<footer><button class="btn" onclick=${async () => {
       const saved = await window.electronAPI.invoke('export', name('landing-page', '.html'), source);

@@ -58,5 +58,18 @@ module.exports = {
     const m = /^\/([\w-]+)(?:\s+([\s\S]*))?$/.exec(text.trim());
     const skill = m && this.all().find(s => s.name == m[1].toLowerCase());
     return skill ? { skill, rest: (m[2] || '').trim() } : null;
+  },
+  // Only leading slash commands are special; slash text in the request stays text.
+  parseAll(text) {
+    let rest = text.trim();
+    const found = [];
+    for (;;) {
+      const match = /^\/([\w-]+)(?:\s+|$)/.exec(rest);
+      const skill = match && this.all().find(s => s.name == match[1].toLowerCase());
+      if (!skill) break;
+      found.push(skill);
+      rest = rest.slice(match[0].length).trimStart();
+    }
+    return found.length ? { skills: found, rest: rest.trim() } : null;
   }
 };

@@ -36,7 +36,7 @@ test(
         );
       });
     });
-    await new Promise(resolve => server.listen(3001, '127.0.0.1', resolve));
+    await new Promise(resolve => server.listen(31415, '127.0.0.1', resolve));
     const t = await start();
     try {
       const change = (label, value) =>

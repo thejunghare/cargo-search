@@ -111,7 +111,8 @@ const titles = {
   settings: 'Settings',
   chat: 'Chat',
   studio: 'Studio',
-  notes: 'Notes'
+  notes: 'Notes',
+  reader: 'Read & Learn'
 };
 
 module.exports = { home, about, chat, studio, error, crash, mac, titles };

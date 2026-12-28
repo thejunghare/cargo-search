@@ -49,7 +49,6 @@
     "concurrently": "^10.1.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
-    "electron-chrome-extensions": "^4.10.0",
     "electron-debug": "^5.0.0",
     "electron-reload": "^2.0.0-alpha.1",
     "esbuild": "^0.28.2",
@@ -129,6 +128,7 @@
     "tar": "^8.2.0"
   },
   "dependencies": {
+    "electron-chrome-extensions": "^4.10.0",
     "pptxgenjs": "^3.12.0"
   }
 }

@@ -2,6 +2,8 @@
 const skills = require('../skills');
 const store = require('../utils/store');
 const studio = require('../../utils/studio');
+const actions = require('../../utils/chat-actions');
+const browserAction = require('../../utils/browser-action');
 const tree = require('./tree');
 const { api, id } = require('./panel');
 
@@ -36,12 +38,32 @@ module.exports = (emitter, state, ui) => {
 
   const running = new Map();
 
+  const performAction = action =>
+    new Promise(resolve => {
+      let timer;
+      const receive = (id, result) => {
+        if (id != action.id) return;
+        clearTimeout(timer);
+        emitter.off('browser-action-result', receive);
+        resolve(result);
+      };
+      emitter.on('browser-action-result', receive);
+      timer = setTimeout(() => {
+        emitter.off('browser-action-result', receive);
+        resolve({ ok: false, message: 'The page action timed out.' });
+      }, 20000);
+      emitter.emit('browser-action', action);
+    });
+
   const run = async node => {
     const its = ui.chat;
     const parent = its.nodes[node.parent];
-    const { provider, chatModels, chatBase, chatSearch, chatResearch, chatHistory } = state.settings;
+    const { chatModels, chatBase, chatSearch, chatResearch, chatHistory } = state.settings;
+    const provider = its.provider || state.settings.provider;
+    const model = its.model || chatModels[provider];
     Object.assign(node, {
       by: provider,
+      model,
       status: 'writing',
       text: '',
       thinking: '',
@@ -66,7 +88,7 @@ module.exports = (emitter, state, ui) => {
         history: chatHistory ? state.history().slice(0, 500) : [],
         query: parent.text,
         provider,
-        model: chatModels[provider],
+        model,
         base: chatBase,
         studio: node.studio || null
       });
@@ -80,8 +102,28 @@ module.exports = (emitter, state, ui) => {
     }
     if (result.text !== undefined) node.text = result.text;
     if (result.provider) node.by = result.provider;
+    if (result.model !== undefined) node.model = result.model;
     node.warning = result.warning || null;
     node.research = result.sources || [];
+    node.actions = (result.actions || []).map((action, index) => ({
+      ...action,
+      id: `${node.id}-${index}`,
+      tabId: parent.sourceTabId
+    }));
+    if (!node.actions.length && parent.sourceTabId) {
+      const fallback = browserAction.parse(node.text);
+      if (fallback) {
+        node.actions.push({ ...fallback, id: `${node.id}-browser`, tabId: parent.sourceTabId });
+        node.text =
+          fallback.type == 'gmail-draft'
+            ? 'Preparing the reply in the open Gmail thread.'
+            : fallback.type == 'message-draft'
+              ? 'Preparing the message in the open conversation.'
+              : fallback.type == 'sheets-clear'
+                ? `Cargo is ready to clear ${fallback.range} after you confirm.`
+                : 'Preparing the requested change in the open page.';
+      }
+    }
     node.compatibility = result.compatibility || null;
     delete node.note;
     node.text = node.text.trim();
@@ -112,6 +154,32 @@ module.exports = (emitter, state, ui) => {
       ui.drawComposer();
     }
 
+    if (node.actions?.some(action => action.needsConfirmation)) {
+      node.actionResult = 'This action changes sheet data. Review it and confirm before Cargo continues.';
+      if (its == ui.chat) {
+        ui.save();
+        ui.refresh(node);
+      } else if (!store.incognito) api.invoke('chat-save', its).catch(() => {});
+    } else if (node.actions?.length && !result.error && !result.stopped) {
+      const outcomes = [];
+      for (const action of node.actions) {
+        const outcome = await performAction(action);
+        action.status = outcome.ok ? 'done' : 'failed';
+        action.outcome = outcome.message;
+        outcomes.push(outcome);
+      }
+      const combined = {
+        ok: outcomes.every(outcome => outcome.ok),
+        message: outcomes.map(outcome => outcome.message).join('\n')
+      };
+      node.actionResult = combined.message;
+      if (its == ui.chat) {
+        ui.save();
+        ui.refresh(node);
+      } else if (!store.incognito) api.invoke('chat-save', its).catch(() => {});
+      await actionFinal(node, combined, its);
+    }
+
     // Messages sent in the meantime were waiting for this answer.
     for (const other of Object.values(its.nodes)) {
       if (other.status == 'queued' && its.nodes[other.parent].parent == node.id && its == ui.chat) run(other);
@@ -121,17 +189,20 @@ module.exports = (emitter, state, ui) => {
   let sending = false;
   const submit = async (value = ui.input.value) => {
     const said = value.trim();
-    const auto = ui.page();
+    const refreshPage = /\b(reply|draft|email|thread|conversation|message|whatsapp|linkedin)\b/i.test(said);
+    const auto = ui.page(refreshPage);
     const known = ui.context(ui.above());
-    const list = [...known, ...(auto ? [auto] : []), ...ui.attached];
+    const attached = auto ? ui.attached.filter(item => item.view != auto.view) : ui.attached;
+    const list = [...known, ...(auto ? [auto] : []), ...attached];
     if (sending || (!said && !ui.attached.length)) {
       if (!said) stop();
       return;
     }
     sending = true;
     const its = ui.chat;
-    const skill = skills.parse(said);
-    const text = skill ? skill.rest : said;
+    const selectedSkills = skills.parseAll(said);
+    const text = selectedSkills ? selectedSkills.rest : said;
+    const action = actions.chatGPT(text);
     const artifact = studio.intent(text);
     const to = ui.target;
     ui.input.value = '';
@@ -149,7 +220,44 @@ module.exports = (emitter, state, ui) => {
         }
       }
       const content = await ui.blocks(list);
-      const prompt = skill ? `${skill.skill.prompt}${text ? `\n\n${text}` : ''}` : text;
+      if (its != ui.chat) return;
+      if (auto?.refresh) {
+        const escapedUrl = auto.url.replace(
+          /[<>&"]/g,
+          character => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[character]
+        );
+        const snapshot = content.find(
+          block =>
+            block.type == 'text' &&
+            block.text.startsWith('<page title=') &&
+            block.text.includes(`url="${escapedUrl}"`)
+        );
+        const previous = tree
+          .path(its, ui.above())
+          .reverse()
+          .find(node => node.role == 'user' && (node.attachments || []).some(item => item.url == auto.url));
+        if (snapshot && previous && Array.isArray(previous.content)) {
+          let updated = false;
+          previous.content = previous.content.map(block => {
+            if (
+              !updated &&
+              block.type == 'text' &&
+              block.text.startsWith('<page title=') &&
+              block.text.includes(`url="${escapedUrl}"`)
+            ) {
+              updated = true;
+              return snapshot;
+            }
+            return block;
+          });
+          const attachment = previous.attachments.find(item => item.url == auto.url);
+          if (attachment) attachment.cut = auto.cut;
+          if (updated) content.splice(content.indexOf(snapshot), 1);
+        }
+      }
+      const prompt = selectedSkills
+        ? `${selectedSkills.skills.map(skill => skill.prompt).join('\n\n')}${text ? `\n\n${text}` : ''}`
+        : text;
       content.push({ type: 'text', text: prompt || 'What is this?' });
       if (its != ui.chat) return;
 
@@ -175,14 +283,16 @@ module.exports = (emitter, state, ui) => {
         text,
         content,
         ...(known.length ? { context: Object.fromEntries(known.map(k => [k.kind, k.is])) } : {}),
-        skill: skill ? skill.skill.name : null,
+        skill: selectedSkills ? selectedSkills.skills.map(skill => skill.name).join(' /') : null,
+        skills: selectedSkills ? selectedSkills.skills.map(skill => skill.name) : [],
         studio: artifact,
+        sourceTabId: (auto || ui.attached.find(a => a.view))?.view?.id || ui.beside()?.id || null,
         attachments: list.map(({ kind, title: name, url, cut }) => ({ kind, title: name, url, cut }))
       });
       if (!ui.chat.title)
         ui.chat.title = (
           text ||
-          (skill && `/${skill.skill.name}`) ||
+          (selectedSkills && selectedSkills.skills.map(skill => `/${skill.name}`).join(' ')) ||
           (list[known.length] && list[known.length].title) ||
           'Chat'
         )
@@ -199,10 +309,21 @@ module.exports = (emitter, state, ui) => {
         studio: artifact,
         status: waiting ? 'queued' : 'writing'
       });
+      if (action) {
+        answer.text =
+          action.kind == 'close'
+            ? 'Closed the active ChatGPT tab.'
+            : `Opened ChatGPT in a new tab with your question: “${action.question}”`;
+        answer.content = [{ type: 'text', text: answer.text }];
+        answer.status = 'done';
+        answer.stop = 'end_turn';
+        if (action.kind == 'close') emitter.emit('tabs-close-site', { host: 'chatgpt.com' });
+        else emitter.emit('tabs-open', { url: action.url });
+      }
       ui.target = thread ? { thread } : null;
       ui.save();
-      if (waiting) ui.draw();
-      else run(answer);
+      if (waiting || action) ui.draw();
+      else if (!action) run(answer);
       ui.drawComposer();
       const node = ui.messages.querySelector('.busy');
       if (thread && node) node.scrollIntoView({ block: 'nearest' });
@@ -218,5 +339,57 @@ module.exports = (emitter, state, ui) => {
     );
   const stop = () => mine().forEach(r => api.send('chat-stop', r.node.id));
 
-  Object.assign(ui, { running, run, submit, mine });
+  const actionFinal = async (node, result, chat = ui.chat) => {
+    const question = chat.nodes[node.parent];
+    if (!question || node.finalizing) return;
+    node.finalizing = true;
+    node.actionResult = result.message;
+    if (chat == ui.chat) {
+      ui.save();
+      ui.refresh(node);
+    } else if (!store.incognito) api.invoke('chat-save', chat).catch(() => {});
+    const { chatBase } = state.settings;
+    try {
+      const final = await api.invoke('chat-send', {
+        id: `${node.id}-final`,
+        messages: [
+          { role: 'user', content: question.text },
+          { role: 'assistant', content: node.text || 'Cargo proposed an approved browser action.' },
+          {
+            role: 'user',
+            content: `<cargo_action_result status="${result.ok ? 'verified' : 'failed'}">${result.message}</cargo_action_result> Give a concise final status based only on this result. Do not propose or execute another action.`
+          }
+        ],
+        search: false,
+        research: false,
+        history: [],
+        query: question.text,
+        provider: node.by || chat.provider || state.settings.provider,
+        model:
+          node.model || chat.model || state.settings.chatModels[chat.provider || state.settings.provider],
+        base: chatBase,
+        studio: null,
+        allowActions: false
+      });
+      if (final.text) {
+        node.text = final.text;
+        node.content = [{ type: 'text', text: final.text }];
+      }
+      if (chat == ui.chat) {
+        ui.save();
+        ui.refresh(node);
+      } else if (!store.incognito) api.invoke('chat-save', chat).catch(() => {});
+    } catch (err) {
+      node.actionResult = `${result.message} Final response unavailable: ${err.message}`;
+      if (chat == ui.chat) {
+        ui.save();
+        ui.refresh(node);
+      } else if (!store.incognito) api.invoke('chat-save', chat).catch(() => {});
+    }
+    node.finalizing = false;
+    if (chat == ui.chat) ui.save();
+    else if (!store.incognito) api.invoke('chat-save', chat).catch(() => {});
+  };
+
+  Object.assign(ui, { running, run, submit, mine, actionFinal });
 };

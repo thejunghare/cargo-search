@@ -109,7 +109,7 @@ const search = async ({ query, key, emit, signal }) => {
 // same sourced context Cargo gives to every answer model.
 const freeSearch = async ({ query, key, base, emit, signal }) => {
   if (!key) return { text: '', sources: [] };
-  emit({ type: 'status', text: 'Searching the web with FreeLLMAPI' });
+  emit({ type: 'status', text: 'Searching the web' });
   const answer = await session.fromPartition('cargo-chat').fetch(`${base.replace(/\/+$/, '')}/search`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },

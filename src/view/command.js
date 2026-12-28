@@ -21,6 +21,7 @@ module.exports = (emitter, state) => {
         { title: 'Open PDF…', url: '', id: 'pdf-open' },
         { title: 'Export tabs as Markdown', url: '', id: 'tabs-export' },
         { title: 'Open Studio documentation', url: '', id: 'studio-open' },
+        { title: 'Read & Learn this page', url: '', id: 'reader-open' },
         { title: 'Open notes', url: '', id: 'notes-open' }
       );
 

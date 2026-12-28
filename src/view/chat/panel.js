@@ -23,15 +23,20 @@ module.exports = (emitter, state, ui) => {
   const input = html`<textarea rows="1" placeholder="Ask" aria-label="Message"></textarea>`;
   const sendButton = html`<button class="send" onclick=${() => ui.submit()}></button>`;
   const title = html`<button class="chat-title" title="All chats" onclick=${() => ui.toggleList()}><span></span>${icon('chevron')}</button>`;
+  const modelButton = html`<button class="chat-model" title="Choose provider and model"><span></span>${icon('chevron')}</button>`;
+  const provider = html`<select class="field" aria-label="Chat provider">${Object.entries(require('../../utils/providers').providers).map(([id, about]) => html`<option value="${id}">${about.name}</option>`)}</select>`;
+  const model = html`<select class="field" aria-label="Chat model"><option value="">Choose a model</option></select>`;
+  const modelPicker = html`<div class="model-picker" hidden="hidden"><label>Provider${provider}</label><label>Model${model}</label></div>`;
   const expand = html`<button class="tool" onclick=${() => emitter.emit('chat-tab')}></button>`;
   const element = html`<aside id="chat" aria-label="Chat">
     <div class="grip"></div>
-    <header>${title}
+    <header>${title}${modelButton}
       <button class="tool" title="To-dos" onclick=${() => ui.toggleTodos()}>${icon('todo')}</button>
       <button class="tool" title="New chat" onclick=${() => emitter.emit('chat-new')}>${icon('plus')}</button>
       ${expand}
       <button class="tool" title="Close chat" onclick=${() => toggle(false)}>${icon('close')}</button>
     </header>
+    ${modelPicker}
     ${messages}
     <div class="composer">${picker}${where}${chips}${input}
       <div class="composer-tools">
@@ -49,6 +54,58 @@ module.exports = (emitter, state, ui) => {
     </div>
   </aside>`;
   state.frame.appendChild(element);
+
+  let loaded = '';
+  const toggleModelPicker = (open = modelPicker.hidden) => {
+    modelPicker.hidden = !open;
+    if (open) provider.focus();
+  };
+  const configure = () => {
+    const chat = ui.chat;
+    const selectedProvider = chat.provider || state.settings.provider;
+    const selectedModel = chat.model || state.settings.chatModels[selectedProvider] || '';
+    provider.value = selectedProvider;
+    modelButton.firstChild.textContent = `${require('../../utils/providers').providers[selectedProvider].name}${selectedModel ? ` · ${selectedModel}` : ''}`;
+    const key = `${selectedProvider}\n${state.settings.chatBase}\n${selectedModel}`;
+    if (key == loaded) return;
+    loaded = key;
+    model.replaceChildren(
+      html`<option value="">Choose a model</option>`,
+      selectedModel ? html`<option value="${selectedModel}">${selectedModel}</option>` : ''
+    );
+    model.value = selectedModel;
+    api
+      .invoke('chat-models', selectedProvider, state.settings.chatBase)
+      .then(list => {
+        if (loaded != key) return;
+        model.replaceChildren(
+          html`<option value="">Choose a model</option>`,
+          ...list.map(item => html`<option value="${item.id}">${item.id}</option>`)
+        );
+        model.value = selectedModel;
+      })
+      .catch(() => {});
+  };
+  provider.addEventListener('change', () => {
+    ui.chat.provider = provider.value;
+    ui.chat.model = state.settings.chatModels[provider.value] || '';
+    loaded = '';
+    ui.save();
+    configure();
+  });
+  model.addEventListener('change', () => {
+    if (!model.value) return;
+    ui.chat.model = model.value;
+    ui.save();
+    configure();
+    toggleModelPicker(false);
+  });
+  modelButton.addEventListener('click', () => toggleModelPicker());
+  element.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (!element.contains(document.activeElement)) toggleModelPicker(false);
+    }, 0);
+  });
 
   /*
     Opening and closing
@@ -142,6 +199,11 @@ module.exports = (emitter, state, ui) => {
     input,
     sendButton,
     title,
+    provider,
+    model,
+    modelButton,
+    modelPicker,
+    configure,
     element,
     isOpen,
     toggle

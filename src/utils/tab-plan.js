@@ -40,4 +40,19 @@ const parse = source => {
   }
 };
 
-module.exports = { parse };
+// A deliberately tiny, reviewable action format for opening a public site.
+// The renderer still owns the click; model output never gets browser control.
+const open = source => {
+  const match = /```cargo-open\s*\n([\s\S]*?)\n?```/i.exec(String(source || ''));
+  if (!match) return null;
+  try {
+    const value = JSON.parse(match[1]);
+    const url = new URL(String(value.url || ''));
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
+    return { url: url.href, title: text(value.title || url.hostname, 80) };
+  } catch (err) {
+    return null;
+  }
+};
+
+module.exports = { parse, open };
