@@ -10,5 +10,6 @@ bridge/target
 
 .court
 tests/phone/target
+rust-chat-desktop/target/
 supabase/.temp
 supabase/.branches
