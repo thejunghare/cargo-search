@@ -58,13 +58,40 @@ impl ChatApp {
         runtime: Arc<Runtime>,
     ) -> Self {
         let mut visuals = egui::Visuals::light();
-        visuals.panel_fill = Color32::from_rgb(250, 249, 246);
-        visuals.window_fill = Color32::from_rgb(255, 255, 255);
-        visuals.extreme_bg_color = Color32::from_rgb(255, 255, 255);
-        visuals.faint_bg_color = Color32::from_rgb(245, 244, 240);
-        visuals.selection.bg_fill = Color32::from_rgb(215, 231, 227);
-        visuals.selection.stroke.color = Color32::from_rgb(53, 108, 98);
+        let ink = Color32::from_rgb(26, 26, 27);
+        let faint = Color32::from_rgb(243, 243, 243);
+        let line = Color32::from_rgb(224, 224, 226);
+        let accent = Color32::from_rgb(190, 25, 49);
+        visuals.panel_fill = Color32::WHITE;
+        visuals.window_fill = Color32::WHITE;
+        visuals.extreme_bg_color = Color32::WHITE;
+        visuals.faint_bg_color = faint;
+        visuals.selection.bg_fill = Color32::from_rgb(248, 232, 234);
+        visuals.selection.stroke.color = accent;
+        visuals.widgets.noninteractive.fg_stroke.color = ink;
+        visuals.widgets.noninteractive.bg_fill = Color32::WHITE;
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, line);
+        visuals.widgets.inactive.fg_stroke.color = ink;
+        visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::NONE;
+        visuals.widgets.inactive.corner_radius = egui::CornerRadius::same(9);
+        visuals.widgets.hovered.fg_stroke.color = ink;
+        visuals.widgets.hovered.weak_bg_fill = faint;
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::NONE;
+        visuals.widgets.hovered.corner_radius = egui::CornerRadius::same(9);
+        visuals.widgets.active.fg_stroke.color = ink;
+        visuals.widgets.active.weak_bg_fill = Color32::from_rgb(234, 234, 234);
+        visuals.widgets.active.bg_stroke = egui::Stroke::NONE;
+        visuals.widgets.active.corner_radius = egui::CornerRadius::same(9);
+        visuals.widgets.open.fg_stroke.color = ink;
+        visuals.widgets.open.weak_bg_fill = faint;
+        visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0, line);
+        visuals.widgets.open.corner_radius = egui::CornerRadius::same(9);
         cc.egui_ctx.set_visuals(visuals);
+        let mut style = (*cc.egui_ctx.style_of(egui::Theme::Light)).clone();
+        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.spacing.button_padding = egui::vec2(10.0, 4.0);
+        cc.egui_ctx.set_style_of(egui::Theme::Light, style);
 
         for provider in Provider::ALL {
             data.configs
@@ -476,47 +503,40 @@ impl ChatApp {
 
     fn show_sidebar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::left("chat_sidebar")
+            .frame(
+                egui::Frame::new()
+                    .fill(Color32::from_rgb(244, 244, 243))
+                    .inner_margin(egui::Margin::same(16)),
+            )
             .resizable(true)
-            .default_size(266.0)
+            .default_size(252.0)
             .size_range(220.0..=360.0)
             .show(ui, |ui| {
-                ui.add_space(12.0);
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("C")
-                            .strong()
-                            .size(20.0)
-                            .color(Color32::from_rgb(49, 105, 94)),
-                    );
-                    ui.vertical(|ui| {
-                        ui.label(RichText::new("Cargo Chat").strong().size(16.0));
-                        ui.label(
-                            RichText::new("Native Rust edition")
-                                .small()
-                                .color(Color32::GRAY),
-                        );
-                    });
-                });
-                ui.add_space(14.0);
+                ui.label(RichText::new("Cargo").size(18.0).strong());
+                ui.add_space(16.0);
                 if ui
                     .add_sized(
-                        [ui.available_width(), 34.0],
-                        egui::Button::new("＋   New chat"),
+                        [ui.available_width(), 32.0],
+                        egui::Button::new(RichText::new("＋   New chat").size(13.0)).frame(false),
                     )
                     .clicked()
                 {
                     self.new_chat();
                 }
-                ui.add_space(12.0);
-                ui.add(TextEdit::singleline(&mut self.search).hint_text("Search chats"));
                 ui.add_space(8.0);
-                ui.label(
-                    RichText::new("RECENT")
-                        .small()
-                        .strong()
-                        .color(Color32::GRAY),
+                ui.add_sized(
+                    [ui.available_width(), 32.0],
+                    TextEdit::singleline(&mut self.search)
+                        .hint_text("Search chats")
+                        .margin(egui::vec2(10.0, 6.0)),
                 );
-                ui.add_space(4.0);
+                ui.add_space(16.0);
+                ui.label(
+                    RichText::new("Chats")
+                        .size(12.0)
+                        .color(Color32::from_gray(105)),
+                );
+                ui.add_space(6.0);
                 let mut chats = self
                     .data
                     .chats
@@ -532,12 +552,16 @@ impl ChatApp {
                         }
                         let selected = self.selected_chat.as_deref() == Some(id.as_str());
                         let is_running = self.running.contains_key(&id);
+                        let row_width = ui.available_width();
                         ui.horizontal(|ui| {
-                            let text_width = (ui.available_width() - 58.0).max(96.0);
+                            let text_width = (row_width - 36.0).max(120.0);
                             if ui
                                 .add_sized(
                                     [text_width, 32.0],
-                                    egui::Button::selectable(selected, format!("  {title}")),
+                                    egui::Button::selectable(
+                                        selected,
+                                        RichText::new(title).size(13.0),
+                                    ),
                                 )
                                 .clicked()
                             {
@@ -548,25 +572,63 @@ impl ChatApp {
                             let delete = ui
                                 .add_enabled(
                                     !is_running,
-                                    egui::Button::new("Delete").min_size([52.0, 30.0].into()),
+                                    egui::Button::new("")
+                                        .frame(false)
+                                        .min_size([28.0, 28.0].into()),
                                 )
                                 .on_hover_text(if is_running {
                                     "Wait for the response to finish"
                                 } else {
                                     "Delete this chat"
                                 });
+                            let icon = delete.rect.shrink(9.0);
+                            let icon_color = if delete.hovered() {
+                                Color32::from_rgb(26, 26, 27)
+                            } else {
+                                Color32::from_rgb(106, 106, 110)
+                            };
+                            let stroke = egui::Stroke::new(1.25, icon_color);
+                            let painter = ui.painter();
+                            painter.line_segment(
+                                [
+                                    egui::pos2(icon.left() + 1.0, icon.top() + 3.0),
+                                    egui::pos2(icon.right() - 1.0, icon.top() + 3.0),
+                                ],
+                                stroke,
+                            );
+                            painter.line_segment(
+                                [
+                                    egui::pos2(icon.center().x - 2.0, icon.top() + 1.0),
+                                    egui::pos2(icon.center().x + 2.0, icon.top() + 1.0),
+                                ],
+                                stroke,
+                            );
+                            painter.line_segment(
+                                [
+                                    egui::pos2(icon.left() + 2.0, icon.top() + 4.0),
+                                    egui::pos2(icon.left() + 3.0, icon.bottom() - 1.0),
+                                ],
+                                stroke,
+                            );
+                            painter.line_segment(
+                                [
+                                    egui::pos2(icon.right() - 2.0, icon.top() + 4.0),
+                                    egui::pos2(icon.right() - 3.0, icon.bottom() - 1.0),
+                                ],
+                                stroke,
+                            );
+                            painter.line_segment(
+                                [
+                                    egui::pos2(icon.left() + 3.0, icon.bottom() - 1.0),
+                                    egui::pos2(icon.right() - 3.0, icon.bottom() - 1.0),
+                                ],
+                                stroke,
+                            );
                             if delete.clicked() {
                                 self.pending_delete = Some(id.clone());
                             }
                         });
                     }
-                });
-                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                    ui.label(
-                        RichText::new("Chats are stored on this device.")
-                            .small()
-                            .color(Color32::GRAY),
-                    );
                 });
             });
     }
@@ -586,213 +648,211 @@ impl ChatApp {
             })
             .unwrap_or_else(|| ("New chat".into(), Vec::new(), false));
 
-        ui.add_space(14.0);
+        let available = ui.available_size();
+        let content_width = available.x.min(760.0);
+        let side_space = ((available.x - content_width) * 0.5).max(0.0);
         ui.horizontal(|ui| {
-            ui.vertical(|ui| {
-                ui.label(RichText::new(title).strong().size(20.0));
-                ui.label(
-                    RichText::new("A separate Rust-native chat workspace")
-                        .small()
-                        .color(Color32::GRAY),
-                );
-            });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("⚙ Providers").clicked() {
-                    let provider = self
-                        .data
-                        .chats
-                        .iter()
-                        .find(|chat| chat.id == chat_id)
-                        .map(|chat| chat.provider)
-                        .unwrap_or(self.data.default_provider);
-                    self.open_settings(provider);
-                }
-            });
-        });
-        ui.add_space(12.0);
-        self.show_route_controls(ui, chat_id, running);
-        ui.separator();
+            ui.add_space(side_space);
+            ui.allocate_ui_with_layout(
+                egui::vec2(content_width, available.y),
+                egui::Layout::top_down(egui::Align::Min),
+                |ui| {
+                    ui.add_space(12.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(&title).size(16.0).strong());
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let provider = self
+                                .data
+                                .chats
+                                .iter()
+                                .find(|chat| chat.id == chat_id)
+                                .map(|chat| chat.provider)
+                                .unwrap_or(self.data.default_provider);
+                            if ui.add(egui::Button::new("Settings").frame(false)).clicked() {
+                                self.open_settings(provider);
+                            }
+                            self.show_route_controls(ui, chat_id, running);
+                        });
+                    });
+                    ui.add_space(8.0);
+                    ui.separator();
 
-        let mut retry = false;
-        let composer_height = 196.0;
-        let message_height = (ui.available_height() - composer_height).max(120.0);
-        let message_width = ui.available_width();
-        ui.allocate_ui_with_layout(
-            egui::Vec2::new(message_width, message_height),
-            egui::Layout::top_down(egui::Align::Min),
-            |ui| {
-                ScrollArea::vertical()
-                    .auto_shrink([false, false])
-                    .stick_to_bottom(true)
-                    .show(ui, |ui| {
-                        ui.add_space(8.0);
-                        if messages.is_empty() {
-                            ui.add_space(64.0);
-                            ui.vertical_centered(|ui| {
-                                ui.label(
-                                    RichText::new("What can I help with?").size(28.0).strong(),
-                                );
-                                ui.add_space(8.0);
-                                ui.label("Choose a model above, then send a message.");
-                            });
-                            ui.add_space(28.0);
-                            ui.horizontal_wrapped(|ui| {
-                                for idea in [
-                                    "Explain a hard idea simply",
-                                    "Help me plan a project",
-                                    "Summarize a long text",
-                                ] {
-                                    if ui.button(idea).clicked() {
-                                        self.input = idea.to_string();
-                                    }
-                                }
-                            });
-                        } else {
-                            for (index, message) in messages.iter().enumerate() {
-                                ui.add_space(8.0);
-                                let assistant = message.role == MessageRole::Assistant;
-                                let fill = if assistant {
-                                    Color32::from_rgb(255, 255, 255)
-                                } else {
-                                    Color32::from_rgb(242, 241, 237)
-                                };
-                                egui::Frame::group(ui.style()).fill(fill).show(ui, |ui| {
-                                    ui.set_width(ui.available_width());
-                                    ui.horizontal(|ui| {
-                                        ui.label(
-                                            RichText::new(if assistant { "Cargo" } else { "You" })
-                                                .strong()
-                                                .color(if assistant {
-                                                    Color32::from_rgb(49, 105, 94)
-                                                } else {
-                                                    Color32::from_rgb(88, 88, 86)
-                                                }),
+                    let mut retry = false;
+                    let composer_height = 156.0;
+                    let message_height = (ui.available_height() - composer_height).max(120.0);
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(content_width, message_height),
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| {
+                            ScrollArea::vertical()
+                                .id_salt(("messages", chat_id))
+                                .auto_shrink([false, false])
+                                .stick_to_bottom(true)
+                                .show(ui, |ui| {
+                                    for (index, message) in messages.iter().enumerate() {
+                                        let assistant = message.role == MessageRole::Assistant;
+                                        let mut marker_rect = egui::Rect::NOTHING;
+                                        let mut row_bottom = 0.0;
+                                        ui.horizontal_top(|ui| {
+                                            let (rect, _) = ui.allocate_exact_size(
+                                                egui::vec2(16.0, 18.0),
+                                                egui::Sense::hover(),
+                                            );
+                                            marker_rect = rect;
+                                            ui.add_space(4.0);
+                                            let frame = if assistant {
+                                                egui::Frame::NONE
+                                            } else {
+                                                egui::Frame::new()
+                                                    .fill(Color32::from_rgb(243, 243, 243))
+                                                    .corner_radius(12)
+                                                    .inner_margin(egui::Margin::same(10))
+                                            };
+                                            let shown = frame.show(ui, |ui| {
+                                                ui.set_max_width(ui.available_width());
+                                                retry |= render_message(
+                                                    ui,
+                                                    message,
+                                                    running && index + 1 == messages.len(),
+                                                    index + 1 == messages.len(),
+                                                );
+                                            });
+                                            row_bottom = shown.response.rect.bottom();
+                                        });
+                                        let center = egui::pos2(
+                                            marker_rect.center().x,
+                                            marker_rect.top() + 8.0,
+                                        );
+                                        let line_end = if index + 1 < messages.len() {
+                                            row_bottom + 28.0
+                                        } else {
+                                            row_bottom
+                                        };
+                                        ui.painter().line_segment(
+                                            [center, egui::pos2(center.x, line_end)],
+                                            egui::Stroke::new(
+                                                1.5,
+                                                Color32::from_rgb(185, 185, 189),
+                                            ),
                                         );
                                         if assistant {
-                                            if let (Some(provider), Some(model)) =
-                                                (message.provider, message.model.as_deref())
-                                            {
-                                                ui.label(
-                                                    RichText::new(format!(
-                                                        "{} · {model}",
-                                                        provider.label()
-                                                    ))
-                                                    .small()
-                                                    .color(Color32::GRAY),
-                                                );
-                                            }
+                                            ui.painter().circle_filled(
+                                                center,
+                                                5.0,
+                                                Color32::from_rgb(190, 25, 49),
+                                            );
+                                        } else {
+                                            ui.painter().circle(
+                                                center,
+                                                5.0,
+                                                Color32::WHITE,
+                                                egui::Stroke::new(
+                                                    2.0,
+                                                    Color32::from_rgb(185, 185, 189),
+                                                ),
+                                            );
                                         }
-                                        ui.with_layout(
-                                            egui::Layout::right_to_left(egui::Align::Center),
-                                            |ui| {
-                                                if !message.text.is_empty()
-                                                    && ui.small_button("Copy").clicked()
-                                                {
-                                                    ui.ctx().copy_text(message.text.clone());
-                                                }
-                                            },
-                                        );
-                                    });
-                                    ui.add_space(4.0);
-                                    if !message.text.is_empty() {
-                                        render_text(ui, &message.text);
-                                    } else if assistant && running && index + 1 == messages.len() {
-                                        ui.label(
-                                            RichText::new("Thinking…")
-                                                .italics()
-                                                .color(Color32::GRAY),
-                                        );
+                                        ui.add_space(20.0);
                                     }
-                                    if !message.attachments.is_empty() {
-                                        ui.add_space(4.0);
-                                        ui.horizontal_wrapped(|ui| {
-                                            for attachment in &message.attachments {
-                                                ui.label(
-                                                    RichText::new(format!(
-                                                        "{} · {}",
-                                                        attachment_badge(attachment),
-                                                        attachment.name
-                                                    ))
-                                                    .small()
-                                                    .color(Color32::from_rgb(82, 101, 97)),
-                                                );
-                                            }
-                                        });
-                                    }
-                                    if let Some(error) = &message.error {
-                                        ui.add_space(6.0);
-                                        ui.colored_label(Color32::from_rgb(155, 74, 61), error);
-                                        if index + 1 == messages.len()
-                                            && ui
-                                                .button(
-                                                    "Retry this message with the selected model",
-                                                )
-                                                .clicked()
+                                });
+                        },
+                    );
+                    if retry {
+                        self.retry_last(chat_id);
+                    }
+
+                    ui.add_space(8.0);
+                    let mut remove_attachment = None;
+                    let mut send = false;
+                    egui::Frame::new()
+                        .fill(Color32::WHITE)
+                        .stroke(egui::Stroke::new(1.0, Color32::from_rgb(224, 224, 226)))
+                        .corner_radius(14)
+                        .inner_margin(egui::Margin::same(8))
+                        .show(ui, |ui| {
+                            if !self.pending_attachments.is_empty() {
+                                ui.horizontal_wrapped(|ui| {
+                                    for (index, attachment) in
+                                        self.pending_attachments.iter().enumerate()
+                                    {
+                                        if ui
+                                            .small_button(format!(
+                                                "{} · {} ×",
+                                                attachment_badge(attachment),
+                                                attachment.name
+                                            ))
+                                            .clicked()
                                         {
-                                            retry = true;
+                                            remove_attachment = Some(index);
                                         }
                                     }
                                 });
+                                ui.add_space(4.0);
                             }
-                        }
-                        ui.add_space(10.0);
-                    });
-            },
-        );
-        if retry {
-            self.retry_last(chat_id);
-        }
-
-        ui.separator();
-        let mut remove_attachment = None;
-        if !self.pending_attachments.is_empty() {
-            ui.horizontal_wrapped(|ui| {
-                for (index, attachment) in self.pending_attachments.iter().enumerate() {
-                    if ui
-                        .small_button(format!(
-                            "{}  {}  ×",
-                            attachment_badge(attachment),
-                            attachment.name
-                        ))
-                        .clicked()
-                    {
-                        remove_attachment = Some(index);
+                            let response = ui.add_sized(
+                                [ui.available_width(), 52.0],
+                                TextEdit::multiline(&mut self.input)
+                                    .frame(egui::Frame::NONE)
+                                    .margin(egui::vec2(4.0, 4.0))
+                                    .hint_text("Ask")
+                                    .desired_rows(2),
+                            );
+                            if self.focus_composer {
+                                response.request_focus();
+                                self.focus_composer = false;
+                            }
+                            let shortcut = response.has_focus()
+                                && ui.input(|input| {
+                                    input.modifiers.command && input.key_pressed(Key::Enter)
+                                });
+                            ui.horizontal(|ui| {
+                                if ui
+                                    .add(
+                                        egui::Button::new("＋  Attach")
+                                            .frame(false)
+                                            .min_size([72.0, 28.0].into()),
+                                    )
+                                    .clicked()
+                                {
+                                    self.add_attachments();
+                                }
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        let send_button = egui::Button::new(
+                                            RichText::new("↑").size(16.0).color(Color32::WHITE),
+                                        )
+                                        .fill(Color32::from_rgb(26, 26, 27))
+                                        .stroke(egui::Stroke::NONE)
+                                        .corner_radius(9)
+                                        .min_size([32.0, 32.0].into());
+                                        let clicked =
+                                            ui.add_enabled(!running, send_button).clicked();
+                                        send = (shortcut || clicked) && !running;
+                                    },
+                                );
+                            });
+                        });
+                    if let Some(index) = remove_attachment {
+                        self.pending_attachments.remove(index);
                     }
-                }
-            });
-        }
-        if let Some(index) = remove_attachment {
-            self.pending_attachments.remove(index);
-        }
-        ui.horizontal(|ui| {
-            if ui.button("＋ Attach").clicked() {
-                self.add_attachments();
-            }
-            let text_width = (ui.available_width() - 102.0).max(180.0);
-            let response = ui.add_sized(
-                [text_width, 72.0],
-                TextEdit::multiline(&mut self.input)
-                    .hint_text("Message Cargo Chat…   (⌘/Ctrl + Enter to send)")
-                    .desired_rows(3),
+                    if send {
+                        self.submit();
+                    }
+                    if self.status != "Choose a provider and model, then start a chat."
+                        && self.status != "Response complete."
+                        && !self.status.is_empty()
+                    {
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new(&self.status)
+                                .size(11.0)
+                                .color(Color32::from_rgb(106, 106, 110)),
+                        );
+                    }
+                },
             );
-            if self.focus_composer {
-                response.request_focus();
-                self.focus_composer = false;
-            }
-            let shortcut = response.has_focus()
-                && ui.input(|input| input.modifiers.command && input.key_pressed(Key::Enter));
-            let clicked = ui
-                .add_enabled(
-                    !running,
-                    egui::Button::new("Send  ↗").min_size([78.0, 38.0].into()),
-                )
-                .clicked();
-            if (shortcut || clicked) && !running {
-                self.submit();
-            }
         });
-        ui.label(RichText::new(&self.status).small().color(Color32::GRAY));
-        ui.add_space(8.0);
     }
 
     fn show_route_controls(&mut self, ui: &mut egui::Ui, chat_id: &str, running: bool) {
@@ -809,31 +869,51 @@ impl ChatApp {
             .cloned()
             .unwrap_or_default();
         let mut discover = false;
-        ui.horizontal(|ui| {
-            ui.label(RichText::new("Answer with").strong());
-            egui::ComboBox::from_id_salt(("provider", chat_id))
-                .selected_text(old_provider.label())
+        let selected_model = if old_model.is_empty() {
+            "Choose model".to_owned()
+        } else {
+            old_model.clone()
+        };
+        ui.scope(|ui| {
+            ui.style_mut().visuals.widgets.inactive.weak_bg_fill = Color32::WHITE;
+            ui.style_mut().visuals.widgets.inactive.bg_stroke =
+                egui::Stroke::new(1.0, Color32::from_rgb(224, 224, 226));
+            ui.style_mut().visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(243, 243, 243);
+            ui.style_mut().visuals.widgets.hovered.bg_stroke =
+                egui::Stroke::new(1.0, Color32::from_rgb(210, 210, 212));
+            egui::ComboBox::from_id_salt(("chat_model", chat_id))
+                .selected_text(format!("{} · {selected_model}", old_provider.label()))
+                .width(250.0)
                 .show_ui(ui, |ui| {
+                    ui.label(
+                        RichText::new("Provider")
+                            .size(11.0)
+                            .color(Color32::from_gray(105)),
+                    );
                     for provider in Provider::ALL {
                         ui.selectable_value(&mut provider_choice, provider, provider.label());
                     }
-                });
-            if !models.is_empty() {
-                egui::ComboBox::from_id_salt(("model_list", chat_id))
-                    .selected_text("Model list")
-                    .show_ui(ui, |ui| {
-                        for model in &models {
-                            ui.selectable_value(&mut model_choice, model.clone(), model);
-                        }
+                    ui.separator();
+                    ui.label(
+                        RichText::new("Model")
+                            .size(11.0)
+                            .color(Color32::from_gray(105)),
+                    );
+                    for model in &models {
+                        ui.selectable_value(&mut model_choice, model.clone(), model);
+                    }
+                    ui.add_enabled_ui(!running, |ui| {
+                        ui.add_sized(
+                            [232.0, 30.0],
+                            TextEdit::singleline(&mut model_choice)
+                                .hint_text("Enter model ID")
+                                .margin(egui::vec2(8.0, 5.0)),
+                        );
+                        discover = ui
+                            .add(egui::Button::new("Discover models").frame(false))
+                            .clicked();
                     });
-            }
-            ui.add_enabled_ui(!running, |ui| {
-                ui.add_sized(
-                    [240.0, 28.0],
-                    TextEdit::singleline(&mut model_choice).hint_text("Model ID"),
-                );
-                discover = ui.small_button("↻ Models").clicked();
-            });
+                });
         });
         if provider_choice != old_provider && !running {
             self.set_chat_provider(chat_id, provider_choice);
@@ -1058,8 +1138,10 @@ fn render_text(ui: &mut egui::Ui, text: &str) {
     for line in text.lines() {
         if line.trim_start().starts_with("```") {
             if in_code {
-                egui::Frame::group(ui.style())
-                    .fill(Color32::from_rgb(246, 246, 244))
+                egui::Frame::new()
+                    .fill(Color32::from_rgb(243, 243, 243))
+                    .corner_radius(10)
+                    .inner_margin(egui::Margin::same(12))
                     .show(ui, |ui| {
                         ui.label(RichText::new(code_lines.join("\n")).monospace());
                     });
@@ -1096,12 +1178,83 @@ fn render_text(ui: &mut egui::Ui, text: &str) {
         }
     }
     if in_code {
-        egui::Frame::group(ui.style())
-            .fill(Color32::from_rgb(246, 246, 244))
+        egui::Frame::new()
+            .fill(Color32::from_rgb(243, 243, 243))
+            .corner_radius(10)
+            .inner_margin(egui::Margin::same(12))
             .show(ui, |ui| {
                 ui.label(RichText::new(code_lines.join("\n")).monospace())
             });
     }
+}
+
+fn render_message(ui: &mut egui::Ui, message: &Message, running: bool, is_last: bool) -> bool {
+    let assistant = message.role == MessageRole::Assistant;
+    let mut retry = false;
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(if assistant { "Cargo" } else { "You" })
+                .size(12.0)
+                .strong()
+                .color(if assistant {
+                    Color32::from_rgb(190, 25, 49)
+                } else {
+                    Color32::from_rgb(106, 106, 110)
+                }),
+        );
+        if assistant {
+            if let (Some(provider), Some(model)) = (message.provider, message.model.as_deref()) {
+                ui.label(
+                    RichText::new(format!("{} · {model}", provider.label()))
+                        .size(11.0)
+                        .color(Color32::from_rgb(130, 130, 134)),
+                );
+            }
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if !message.text.is_empty()
+                && ui
+                    .add(egui::Button::new("Copy").frame(false).small())
+                    .clicked()
+            {
+                ui.ctx().copy_text(message.text.clone());
+            }
+        });
+    });
+    ui.add_space(3.0);
+    if !message.text.is_empty() {
+        render_text(ui, &message.text);
+    } else if assistant && running {
+        ui.label(RichText::new("Thinking…").color(Color32::from_rgb(106, 106, 110)));
+    }
+    if !message.attachments.is_empty() {
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            for attachment in &message.attachments {
+                ui.label(
+                    RichText::new(format!(
+                        "{} · {}",
+                        attachment_badge(attachment),
+                        attachment.name
+                    ))
+                    .size(11.0)
+                    .color(Color32::from_rgb(106, 106, 110)),
+                );
+            }
+        });
+    }
+    if let Some(error) = &message.error {
+        ui.add_space(6.0);
+        ui.colored_label(Color32::from_rgb(155, 58, 49), error);
+        if is_last
+            && ui
+                .add(egui::Button::new("Retry with selected model").frame(false))
+                .clicked()
+        {
+            retry = true;
+        }
+    }
+    retry
 }
 
 fn file_mime(path: &std::path::Path) -> Option<&'static str> {
